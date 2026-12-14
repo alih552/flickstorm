@@ -38,6 +38,11 @@
   var want = { music: false, mode: 'menu', I: 0, biome: 0, slow: false, sfxV: 1, musV: 1 };
   var E = null;            // realtime engine
   var listening = false;
+  // iPhone and iPad (also an iPad that calls itself a Mac). Their web audio can stay silent after the app has been in the
+  // background, with a context that still says "running" or never resumes. So there the engine is dropped when the page
+  // is hidden and a fresh one is built inside the first gesture after the return.
+  var IOS = (function () { try { var n = navigator; return /iP(hone|ad|od)/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1); } catch (er) { return false; } })();
+  var rebuilds = 0;
 
   /* ============================== utils ============================== */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -1347,6 +1352,23 @@
   }
 
   function stopTimer(e) { if (e.timer) { try { clearInterval(e.timer); } catch (er) {} e.timer = 0; } }
+  function drop(e) {   // throw an engine away; unlock() builds a new one from `want`
+    try { stopTimer(e); if (e.wt) { clearTimeout(e.wt); e.wt = 0; } } catch (er) {}
+    try { if (e.ac.state !== 'closed' && typeof e.ac.close === 'function') quiet(e.ac.close()); } catch (er) {}
+    if (E === e) { E = null; want.slow = false; rebuilds++; }
+  }
+  function watch(e) {   // after a resume attempt in a gesture: two failures in a row mark the context dead
+    if (e.wt || typeof setTimeout !== 'function') return;
+    e.wt = setTimeout(function () {
+      e.wt = 0;
+      try {
+        if (E !== e || (typeof document !== 'undefined' && document.hidden)) return;
+        var st = e.ac.state;
+        if (st === 'running' || st === 'closed') { e.fail = 0; return; }
+        e.fail = (e.fail || 0) + 1; if (e.fail >= 2) e.dead = true;
+      } catch (er) {}
+    }, 600);
+  }
   function tick(e) {
     try {
       var M = e.M, ac = e.ac;
@@ -1426,6 +1448,7 @@
         if (!E) return;
         var ac = E.ac;
         if (document.hidden) {
+          if (IOS) { drop(E); return; }
           if (ac.state === 'running' && typeof ac.suspend === 'function') { E.autoSusp = true; quiet(ac.suspend()); }
         } else if (E.autoSusp) {
           E.autoSusp = false;
@@ -1450,7 +1473,7 @@
   window.FXA = {
     unlock: function () {
       try {
-        if (E && E.ac.state === 'closed') { stopTimer(E); E = null; }
+        if (E && (E.ac.state === 'closed' || E.dead)) drop(E);
         if (!E) {
           if (!ACtor) return;
           var ac;
@@ -1459,7 +1482,7 @@
           listen();
         }
         var c = E.ac;
-        if (c.state !== 'running') { quiet(c.resume()); silentPing(c); }
+        if (c.state !== 'running') { quiet(c.resume()); silentPing(c); watch(E); }
         if (want.music && !E.M.on) musicStart(E, c.currentTime, want.mode, want.biome, want.I);
       } catch (er) {}
     },
@@ -1528,6 +1551,7 @@
       } catch (er) {}
     },
     get ctx() { return E ? E.ac : null; },
+    get rebuilds() { return rebuilds; },
 
     /* ---- debug / test helpers (not needed by the game) ---- */
     _names: NAMES.slice(),

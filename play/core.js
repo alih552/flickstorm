@@ -1,6 +1,6 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=69;
+const BUILD=70;
 const VERSION='1.0.3';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
@@ -53,7 +53,8 @@ function sfx(n,o){if(!G.set.sfx)return;try{window.FXA&&window.FXA.sfx(n,o)}catch
 function mus(fn,a){try{const m=window.FXA&&window.FXA.music;if(m&&typeof m[fn]==='function')m[fn](a)}catch(e){}}
 function applyVol(){try{window.FXA&&window.FXA.setVolumes&&window.FXA.setVolumes(G.set.sfx?1:0,G.set.music);if(audioOn)mus(G.set.music>0?'start':'stop')}catch(e){}}
 let audioOn=false;
-function unlockAudio(){try{if(window.FXA){window.FXA.unlock();const ac=window.FXA.ctx;if(ac&&!ac.__fsI){ac.__fsI=1;ac.addEventListener('statechange',()=>{if(ac.state==='interrupted'&&state==='play'&&typeof openMenu==='function')openMenu()})}if(!audioOn){audioOn=true;applyVol()}}}catch(e){}}
+function unlockAudio(){try{if(window.FXA){window.FXA.unlock();const ac=window.FXA.ctx;if(ac&&!ac.__fsI){ac.__fsI=1;ac.addEventListener('statechange',()=>{if(ac.state==='interrupted'&&state==='play'&&typeof openMenu==='function')openMenu()})}if(!audioOn){audioOn=true;applyVol()}if(!audChk){audChk=setTimeout(()=>{audChk=0;try{const c=window.FXA.ctx,st=c?c.state:'none';if(st!=='running'&&!document.hidden&&!audSeen[st]){audSeen[st]=1;tel('audio',{st,rb:window.FXA.rebuilds|0})}}catch(e){}},1500)}}}catch(e){}}
+let audChk=0;const audSeen={};
 
 /* ---------- canvas ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');
