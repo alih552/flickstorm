@@ -10,6 +10,10 @@
 
    Nothing else needs editing. (The press kit's iPhone release date is a
    separate line in press.html, marked with a comment.)
+
+   Worth doing on the same day, but not needed for the switch: in
+   scripts/site/build-landing.cjs add "iOS" to gamePlatform and operatingSystem
+   (the data for search engines), and run it.
    ========================================================================== */
 .appstore-live{display:none!important}
 
@@ -52,7 +56,20 @@ header.site nav a:hover{border-bottom-color:var(--line)}
 header.site nav a[aria-current]{border-bottom-color:var(--yel)}
 footer{margin-top:56px;color:var(--dim);font-size:14px;border-top:2px solid var(--line);padding-top:16px}
 footer p{color:var(--dim);margin:0 0 6px}
-footer .links a{margin-right:18px;white-space:nowrap}
+footer .links a{display:inline-block;margin-right:18px}
+
+/* language links under the header: plain links, no script */
+.lang{display:flex;flex-wrap:wrap;gap:0 10px;margin:-12px 0 14px -6px;font-size:14px}
+.lang a{color:var(--dim);font-weight:700;text-decoration:none;padding:5px 6px;border-bottom:2px solid transparent}
+.lang .name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lang a:hover{color:var(--paper)}
+.lang a[aria-current]{color:var(--paper);border-bottom-color:var(--line)}
+
+/* Russian: the self-hosted fonts have no Cyrillic letters, so the Russian page uses the device's own font
+   for text and headings (the logo and the big numbers stay in Bungee). Delete these two lines if font
+   files with Cyrillic are ever added. */
+html:lang(ru){--ft:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
+html:lang(ru) .wide h2,html:lang(ru) .store b{font-family:var(--ft);font-weight:700;letter-spacing:0}
 
 /* ---------- panels ---------- */
 .card{background:var(--panel);border:2px solid var(--ink);border-radius:10px;box-shadow:0 5px 0 var(--ink);padding:16px 20px;margin:18px 0}
@@ -80,7 +97,10 @@ footer .links a{margin-right:18px;white-space:nowrap}
 .hero .lede{margin:0 auto 22px;color:var(--dim);font-size:17.5px;max-width:34em}
 .fine{color:var(--dim);font-size:15px;margin:16px 0 0}
 .fine b{color:var(--paper)}
-.heroart{display:none}
+/* gameplay loop (a silent video started by loop.js) with one screenshot behind it on wide screens */
+.heroart{width:min(72vw,270px);margin:0 auto}
+.heroart .back{display:none}
+.loop{display:block;width:100%;height:auto;aspect-ratio:9/16;border:3px solid var(--ink);border-radius:14px;box-shadow:5px 6px 0 var(--ink);background:var(--panel)}
 
 /* store buttons: plain text, no badge artwork */
 .stores{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
@@ -103,7 +123,11 @@ a.store:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .rift-t{font-size:clamp(19px,5vw,23px);line-height:1.4;margin:0 0 4px;overflow-wrap:anywhere}
 .rift-t b{color:var(--yel)}
 .rift-q{font:400 clamp(22px,6vw,30px)/1.2 var(--fd);letter-spacing:.5px;margin:10px 0 16px}
-.rift .stores{justify-content:flex-start}
+.rift .stores,.about .stores,.cta .stores,.stores.lost{justify-content:flex-start}
+
+/* "play in your browser" text and the closing buttons */
+.about p{max-width:62ch}
+.about .stores,.stores.lost{margin-top:20px}
 
 /* screenshot strip */
 .strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;margin:14px calc(0px - var(--gut)) 0;padding:6px var(--gut) 16px;scrollbar-color:var(--line) transparent}
@@ -144,6 +168,7 @@ figcaption{color:var(--dim);font-size:14.5px;line-height:1.35;margin-top:12px}
 .gallery{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;padding:0;margin:18px 0 0}
 .gallery a{display:block;border-radius:14px}
 .gallery span{display:block;color:var(--dim);font-size:14px;line-height:1.35;margin-top:10px}
+.clip{margin:22px 0 0}
 .art{display:grid;gap:22px;margin-top:18px;align-items:start}
 .art figure{margin:0}
 .art img{display:block;border:3px solid var(--ink);box-shadow:5px 6px 0 var(--ink);background:var(--panel)}
@@ -157,7 +182,9 @@ figcaption{color:var(--dim);font-size:14.5px;line-height:1.35;margin-top:12px}
 @media (min-width:600px){
   header.site nav{gap:4px 22px}
   header.site nav a{font-size:15.5px}
-  .nums{grid-template-columns:repeat(4,1fr)}
+  .lang .code{display:none}
+  .lang .name{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+  .nums{grid-template-columns:repeat(3,1fr)}
   .grid{grid-template-columns:1fr 1fr}
   .faq{grid-template-columns:1fr 1fr}
   .facts{grid-template-columns:190px 1fr}
@@ -176,10 +203,11 @@ figcaption{color:var(--dim);font-size:14.5px;line-height:1.35;margin-top:12px}
   .logo i{box-shadow:7px 7px 0 var(--ink)}
   .hero .lede{margin-left:0}
   .stores{justify-content:flex-start}
-  .heroart{display:block;position:relative;height:540px}
-  .heroart img{position:absolute;width:250px;border:3px solid var(--ink);border-radius:16px;box-shadow:8px 9px 0 var(--ink);background:var(--panel)}
-  .heroart img:first-child{right:16px;top:60px;transform:rotate(5deg)}
-  .heroart img:last-child{left:26px;top:20px;transform:rotate(-4deg)}
+  .lang{justify-content:flex-end;margin:-14px -6px 14px 0}
+  .heroart{position:relative;width:auto;height:540px;margin:0}
+  .heroart .back{display:block;position:absolute;left:6px;top:74px;width:230px;border:3px solid var(--ink);border-radius:16px;box-shadow:8px 9px 0 var(--ink);background:var(--panel);transform:rotate(-5deg)}
+  .loop{position:absolute;right:16px;top:20px;width:270px;border-radius:16px;box-shadow:8px 9px 0 var(--ink)}
+  .nums{grid-template-columns:repeat(6,1fr)}
   .strip{margin:14px -6px 0;padding:6px 6px 18px}
   .grid{grid-template-columns:repeat(3,1fr)}
 }
