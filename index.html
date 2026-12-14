@@ -1,26 +1,212 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flickstorm: support</title><meta name="description" content="Flickstorm, a slingshot roguelite. Support and contact.">
-<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head>
-<body>
-<header><img src="icon.png" alt="Flickstorm icon"><div><b>Flickstorm</b><span>A slingshot roguelite</span></div></header>
-<nav><a href="index.html">Support</a><a href="privacy.html">Privacy policy</a></nav>
+<!--
+  Flickstorm landing page. This is also the "Support URL" on both app stores:
+  keep the Support section (id="support") and the contact address working.
 
-<h1>Support</h1>
-<p>Pull back, let go, and do not slow down. While your comet is fast it breaks everything it touches; when it slows down, everything that touches it costs you a heart.</p>
+  APP STORE SWITCH: to turn "Coming soon to the App Store" into a real link,
+  change ONE word at the top of style.css (see the comment there).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Flickstorm: a slingshot roguelite you play with one hand</title>
+<meta name="description" content="Pull back, let go, smash the swarm. A free one-hand arcade roguelite with 68 upgrade cards, 4 bosses and a new Daily Rift every day. No ads, no purchases.">
+<meta name="theme-color" content="#10141d">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://alih552.github.io/flickstorm/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flickstorm">
+<meta property="og:title" content="Flickstorm: a slingshot roguelite you play with one hand">
+<meta property="og:description" content="Pull back, let go, smash the swarm. A free arcade roguelite with 68 upgrade cards, 4 bosses and a new Daily Rift every day. No ads, no purchases.">
+<meta property="og:url" content="https://alih552.github.io/flickstorm/">
+<meta property="og:image" content="https://alih552.github.io/flickstorm/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Flickstorm logo beside three screenshots of the game: a comet smashing through swarms of round enemies.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Flickstorm: a slingshot roguelite you play with one hand">
+<meta name="twitter:description" content="Pull back, let go, smash the swarm. A free arcade roguelite with 68 upgrade cards, 4 bosses and a new Daily Rift every day. No ads, no purchases.">
+<meta name="twitter:image" content="https://alih552.github.io/flickstorm/og.png">
+<meta name="twitter:image:alt" content="The Flickstorm logo beside three screenshots of the game: a comet smashing through swarms of round enemies.">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/bungee-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="share.js" defer></script>
+</head>
+<body class="wide">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <a class="brand" href="index.html"><img src="icon.png" alt="" width="44" height="44"><span>Flickstorm</span></a>
+  <nav aria-label="Site">
+    <a href="index.html" aria-current="page">Game</a>
+    <a href="#support">Support</a>
+    <a href="press.html">Press kit</a>
+    <a href="privacy.html">Privacy policy</a>
+  </nav>
+</header>
 
-<div class="card">
-<h2 style="margin-top:0">Contact</h2>
-<p>Questions, bug reports and feedback: <a href="mailto:alihmuthanna@gmail.com?subject=Flickstorm">alihmuthanna@gmail.com</a></p>
-<p>It helps to include your device model, the system version, and the game version shown at the bottom of the title screen.</p>
+<main id="main">
+
+<!-- Daily Rift share banner. Stays hidden unless share.js finds valid ?rift=&h=&w=&s= values. -->
+<section id="rift" class="rift" aria-label="Daily Rift challenge" hidden>
+  <p class="rift-k">Daily Rift challenge</p>
+  <p class="rift-t"><b id="rift-hero"></b> reached wave <b id="rift-wave"></b> in the Daily Rift of <span id="rift-date"></span> with <b id="rift-score"></b> points.</p>
+  <p class="rift-q">Can you beat it?</p>
+  <div class="stores">
+    <a class="store play" href="https://play.google.com/store/apps/details?id=com.flickstorm.game"><small>Get it on</small> <b>Google Play</b></a>
+    <span class="store soon appstore-soon"><small>Coming soon to the</small> <b>App Store</b></span>
+    <a class="store ios appstore-live" href="https://apps.apple.com/app/id6847053475"><small>Download on the</small> <b>App Store</b></a>
+  </div>
+</section>
+
+<div class="hero">
+  <div>
+    <h1 class="logo"><span class="vh">Flickstorm</span><span aria-hidden="true"><span class="l1">FLICK</span><span class="l2">ST<i></i>RM</span></span></h1>
+    <p class="pitch"><span>Fast, you are the weapon.</span> <span>Slow, you are the target.</span></p>
+    <p class="lede">A slingshot roguelite for one hand. Drag back, let go, and your comet smashes through the swarm. Draft upgrade cards between waves, take down four bosses, and play a new Daily Rift every day.</p>
+    <div class="stores">
+      <a class="store play" href="https://play.google.com/store/apps/details?id=com.flickstorm.game"><small>Get it on</small> <b>Google Play</b></a>
+      <span class="store soon appstore-soon"><small>Coming soon to the</small> <b>App Store</b></span>
+      <a class="store ios appstore-live" href="https://apps.apple.com/app/id6847053475"><small>Download on the</small> <b>App Store</b></a>
+    </div>
+    <p class="fine"><b>Free.</b> No ads. No purchases. No account. Works offline.</p>
+  </div>
+  <div class="heroart" aria-hidden="true">
+    <img src="shots/05_boss.webp" width="540" height="960" alt="" loading="lazy" decoding="async">
+    <img src="shots/02_chain.webp" width="540" height="960" alt="" loading="lazy" decoding="async">
+  </div>
 </div>
 
-<h2>Common questions</h2>
-<p><b>How do I play?</b> Touch anywhere, drag back like a slingshot and release. Time slows while you aim. "How to play" on the title screen explains the rest.</p>
-<p><b>Does it need the internet?</b> No. The game works fully offline. When it is online it sends anonymous play statistics, which you can switch off in Settings (see the <a href="privacy.html">privacy policy</a>).</p>
-<p><b>Where is my progress stored?</b> On your device only. If you delete the game, the progress goes with it unless your device backup restores it. Settings has "Copy save code" and "Load save code" to move progress to another device by hand.</p>
-<p><b>Is there anything to buy?</b> No. There are no ads and no purchases.</p>
-<p><b>The sound is off.</b> On iPhone, check the ring/silent switch and the volume. In the game, the pause menu and Settings have sound and music switches.</p>
+<section aria-labelledby="shots-h">
+  <h2 id="shots-h">Screenshots</h2>
+  <p class="sub">Eight moments from a run. Swipe or scroll sideways.</p>
+  <div class="strip" role="region" aria-label="Screenshots, scrolls sideways" tabindex="0">
+    <figure><img class="shot" src="shots/01_aim.webp" width="540" height="960" decoding="async" alt="Aiming a shot: the comet is pulled back like a slingshot, a dotted line points at a cluster of enemies, and the chain counter reads 18."><figcaption>Time slows while you aim.</figcaption></figure>
+    <figure><img class="shot" src="shots/02_chain.webp" width="540" height="960" decoding="async" alt="The comet streaks across the arena past two bumpers toward a swarm of purple and orange enemies. The chain counter reads 30."><figcaption>Flick again mid-flight to keep the chain alive.</figcaption></figure>
+    <figure><img class="shot" src="shots/03_cards.webp" width="540" height="960" loading="lazy" decoding="async" alt="The level up screen offers three cards: Twin Comet, Thunderstorm and Wildfire, with Reroll, Banish and Skip buttons below."><figcaption>Pick one card every level.</figcaption></figure>
+    <figure><img class="shot" src="shots/04_fire.webp" width="540" height="960" loading="lazy" decoding="async" alt="Wave 25 in the lava region: the comet leaves a long winding trail of fire behind it that burns the enemies it passes."><figcaption>Wildfire: leave a trail that burns.</figcaption></figure>
+    <figure><img class="shot" src="shots/05_boss.webp" width="540" height="960" loading="lazy" decoding="async" alt="A boss fight on wave 30. The boss Eclipse, a large white ball, is enraged and fills the arena with small red shots."><figcaption>Four bosses, each with its own tricks.</figcaption></figure>
+    <figure><img class="shot" src="shots/06_twin.webp" width="540" height="960" loading="lazy" decoding="async" alt="Wave 15 in a teal region: the comet and a ghost twin beside it smash through green and orange enemies. The chain counter reads 19."><figcaption>Twin Comet: a ghost comet flies beside you.</figcaption></figure>
+    <figure><img class="shot" src="shots/07_chest.webp" width="540" height="960" loading="lazy" decoding="async" alt="A chest opened between waves gives five cards at once: Capacitor, Frostbite, Wildfire, Impact Wave and Mass."><figcaption>Chests hand out several cards at once.</figcaption></figure>
+    <figure><img class="shot" src="shots/08_home.webp" width="540" height="960" loading="lazy" decoding="async" alt="The title screen: the Flickstorm logo, a large Play button, then Boss Rush, Daily Rift, Heroes, Workshop, Missions, Star Forge, Trophies, How to play and Settings."><figcaption>Boss Rush, the Daily Rift and more on the title screen.</figcaption></figure>
+  </div>
+</section>
 
-<footer>Flickstorm. <a href="privacy.html">Privacy policy</a></footer>
-</body></html>
+<section aria-labelledby="feat-h">
+  <h2 id="feat-h">One move, a lot of depth</h2>
+  <p class="sub">While your comet is fast, everything it touches breaks. When it slows down, everything that touches it costs you a heart.</p>
+  <ul class="nums">
+    <li><b>68</b> upgrade cards</li>
+    <li><b>16</b> kinds of enemies</li>
+    <li><b>7</b> heroes</li>
+    <li><b>4</b> bosses</li>
+  </ul>
+  <div class="grid">
+    <div class="card">
+      <h3>The flick</h3>
+      <ul>
+        <li>Time slows while you aim, so shots are planned, not twitched.</li>
+        <li>Flick again mid-flight to keep a chain alive. Longer chains pay more gold and XP.</li>
+        <li>Bank off walls and bumpers to hit shielded enemies from behind.</li>
+      </ul>
+    </div>
+    <div class="card y">
+      <h3>Build something broken</h3>
+      <ul>
+        <li>68 cards: stat boosts, abilities, curses and boss relics.</li>
+        <li>Leave a trail of fire, split into twin comets, open black holes, call down lightning.</li>
+        <li>Two matching abilities can fuse into a stronger one.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>A run is never the same</h3>
+      <ul>
+        <li>4 regions with their own hazards: ice fields, lava vents and portals.</li>
+        <li>16 kinds of enemies, elite waves and 4 bosses.</li>
+        <li>Pick your path between waves: safe doors, dangerous doors, and the one with a question mark.</li>
+      </ul>
+    </div>
+    <div class="card y">
+      <h3>Keep going</h3>
+      <ul>
+        <li>7 heroes that change how you play.</li>
+        <li>A workshop of permanent upgrades.</li>
+        <li>Boss Rush, Heat levels for when it gets too easy, and 17 trophies to earn.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The Daily Rift</h3>
+      <ul>
+        <li>A new rift every day, with a set hero and its own rules.</li>
+        <li>It is the same for every player, so a score is a fair comparison.</li>
+      </ul>
+    </div>
+    <div class="card y">
+      <h3>Fair and simple</h3>
+      <ul>
+        <li>No ads. No purchases. No account.</li>
+        <li>Works fully offline.</li>
+        <li>One hand, portrait, short runs.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="support" aria-labelledby="support-h">
+  <h2 id="support-h">Support</h2>
+  <p class="sub">Questions, bug reports and feedback are welcome.</p>
+  <div class="card contact">
+    <h3>Contact</h3>
+    <p><a class="mail" href="mailto:alihmuthanna@gmail.com?subject=Flickstorm">alihmuthanna@gmail.com</a></p>
+    <p>It helps to include your device model, the system version, and the game version shown at the bottom of the title screen.</p>
+  </div>
+
+  <div class="faq">
+    <div class="qa">
+      <h3>How do I play?</h3>
+      <p>Touch anywhere, drag back like a slingshot and release. Time slows while you aim. "How to play" on the title screen explains the rest.</p>
+    </div>
+    <div class="qa">
+      <h3>Which devices does it run on?</h3>
+      <p>Android phones and tablets with Android 8.0 or later, from Google Play. <span class="appstore-soon">The iPhone and iPad version is waiting for Apple's review.</span><span class="appstore-live">iPhone and iPad, from the App Store.</span> It is played in portrait with one hand.</p>
+    </div>
+    <div class="qa">
+      <h3>Where is my progress stored?</h3>
+      <p>On your device only. If you delete the game, the progress goes with it unless your device backup restores it. Settings has "Copy save code" and "Load save code" to move progress to another device by hand.</p>
+    </div>
+    <div class="qa">
+      <h3>How do I reset my progress?</h3>
+      <p>Open Settings in the game, scroll to the bottom and tap "Reset all progress". The game asks twice, then erases every unlock, upgrade and record. This cannot be undone, so use "Copy save code" first if you might want the progress back.</p>
+    </div>
+    <div class="qa">
+      <h3>Does it need the internet?</h3>
+      <p>No. The game works fully offline. When it is online it sends anonymous play statistics, such as waves reached and errors, so the game can be improved.</p>
+    </div>
+    <div class="qa">
+      <h3>How do I switch play statistics off?</h3>
+      <p>Open Settings in the game, scroll to "Play statistics" and set it to Off. Nothing more is recorded or sent after that, and the game plays the same. The <a href="privacy.html">privacy policy</a> has the details.</p>
+    </div>
+    <div class="qa">
+      <h3>Is there anything to buy?</h3>
+      <p>No. There are no ads and no purchases.</p>
+    </div>
+    <div class="qa">
+      <h3>The sound is off.</h3>
+      <p>On iPhone, check the ring/silent switch and the volume. In the game, the pause menu and Settings have sound and music switches.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p class="links"><a href="#support">Support</a><a href="press.html">Press kit</a><a href="privacy.html">Privacy policy</a></p>
+  <p>Flickstorm. © 2026 the Flickstorm developer.</p>
+  <p>Google Play is a trademark of Google LLC. App Store, iPhone and iPad are trademarks of Apple Inc.</p>
+</footer>
+</body>
+</html>
