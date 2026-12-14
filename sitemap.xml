@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every page of the site that should be found. Add a line when a page is added.
+     Search engines learn about this file when it is submitted in their webmaster tools
+     (Google Search Console, Bing Webmaster Tools): see robots.txt for why. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://alih552.github.io/flickstorm/</loc></url>
+  <url><loc>https://alih552.github.io/flickstorm/pt-br/</loc></url>
+  <url><loc>https://alih552.github.io/flickstorm/es/</loc></url>
+  <url><loc>https://alih552.github.io/flickstorm/id/</loc></url>
+  <url><loc>https://alih552.github.io/flickstorm/ru/</loc></url>
+  <url><loc>https://alih552.github.io/flickstorm/play/</loc></url>
+  <url><loc>https://alih552.github.io/flickstorm/press.html</loc></url>
+  <url><loc>https://alih552.github.io/flickstorm/privacy.html</loc></url>
+</urlset>

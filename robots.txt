@@ -1,0 +1,14 @@
+# Read this first. Crawlers only ever fetch robots.txt from the top of a host:
+#   https://alih552.github.io/robots.txt
+# This file is published one level down, at /flickstorm/robots.txt, where no
+# crawler looks. So today it changes nothing, and the Sitemap line below is
+# not seen either. What works instead on a GitHub Pages project site:
+#   - submit sitemap.xml by hand in Google Search Console and Bing Webmaster Tools;
+#   - to keep a page out of search, put <meta name="robots" content="noindex"> in it.
+# The file is here so the rules are already right if the site ever moves to its
+# own domain (then change the Sitemap address to the new one).
+
+User-agent: *
+Allow: /
+
+Sitemap: https://alih552.github.io/flickstorm/sitemap.xml

@@ -39,10 +39,10 @@
 <body class="wide">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site">
-  <a class="brand" href="index.html"><img src="icon.png" alt="" width="44" height="44"><span>Flickstorm</span></a>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="44" height="44"><span>Flickstorm</span></a>
   <nav aria-label="Site">
-    <a href="index.html">Game</a>
-    <a href="index.html#support">Support</a>
+    <a href="./">Game</a>
+    <a href="./#support">Support</a>
     <a href="press.html" aria-current="page">Press kit</a>
     <a href="privacy.html">Privacy policy</a>
   </nav>
@@ -73,6 +73,11 @@
         iPhone and iPad: <span class="appstore-soon">to be announced.</span><span class="appstore-live">out now.</span></dd>
       <dt>Price</dt>
       <dd>Free. No ads and no purchases.</dd>
+      <!-- THE NUMBERS: this line is the only place on this page that states them. -->
+      <dt>In numbers</dt>
+      <dd>68 upgrade cards, 16 kinds of enemies, 7 heroes, 4 bosses, 4 regions, 17 trophies.</dd>
+      <dt>Language</dt>
+      <dd>English. The website is also in Portuguese, Spanish, Indonesian and Russian.</dd>
       <dt>How it plays</dt>
       <dd>One hand, portrait, short runs. Works fully offline.</dd>
       <dt>Website</dt>
@@ -90,8 +95,8 @@
   <h3>Long</h3>
   <p>Flickstorm is an arcade roguelite played with one move: the flick. Drag back like a slingshot and your comet tears across the arena. While it is fast, everything it touches breaks. When it slows down, everything that touches it costs you a heart.</p>
   <p>Time slows while you aim, so shots are planned, not twitched. Flick again mid-flight to keep a chain alive, bank off walls and bumpers to hit shielded enemies from behind, and fill the STORM meter to spend on a few seconds of free, unstoppable flicks.</p>
-  <p>Between waves you build your comet from 68 cards: stat boosts, abilities, curses and boss relics. Leave a trail of fire, split into twin comets, open black holes or call down lightning. Two matching abilities can fuse into a stronger one.</p>
-  <p>A run crosses 4 regions with their own hazards and meets 16 kinds of enemies, elite waves and 4 bosses, and you pick your path between waves. Outside a run there are 7 heroes, a workshop of permanent upgrades, Boss Rush, Heat levels and 17 trophies. The Daily Rift is a new challenge every day, and it is the same for every player.</p>
+  <p>Between waves you build your comet from upgrade cards: stat boosts, abilities, curses and boss relics. Leave a trail of fire, split into twin comets, open black holes or call down lightning. Two matching abilities can fuse into a stronger one.</p>
+  <p>A run crosses regions with their own hazards and meets many kinds of enemies, elite waves and bosses, and you pick your path between waves. Outside a run there are heroes that change how you play, a workshop of permanent upgrades, Boss Rush, Heat levels and trophies to earn. The Daily Rift is a new challenge every day, and it is the same for every player.</p>
   <p>The game is free, with no ads, no purchases and no account. It is played in portrait with one hand, in short runs, and works fully offline.</p>
 </section>
 
@@ -110,7 +115,7 @@
     <div>
       <h3>Build something broken</h3>
       <ul>
-        <li>68 cards: stat boosts, abilities, curses and boss relics.</li>
+        <li>Upgrade cards come as stat boosts, abilities, curses and boss relics.</li>
         <li>Leave a trail of fire, split into twin comets, open black holes, call down lightning.</li>
         <li>Two matching abilities can fuse into a stronger one.</li>
         <li>Reroll an offer, or banish a card you never want to see again.</li>
@@ -119,8 +124,8 @@
     <div>
       <h3>A run is never the same</h3>
       <ul>
-        <li>4 regions with their own hazards: ice fields, lava vents and portals.</li>
-        <li>16 kinds of enemies, elite waves and 4 bosses.</li>
+        <li>Each region has its own hazards: ice fields, lava vents and portals.</li>
+        <li>Many kinds of enemies, elite waves and bosses.</li>
         <li>Pick your path between waves: safe doors, dangerous doors, and the one with a question mark.</li>
         <li>Chests, a travelling merchant, and wave events that change the rules.</li>
       </ul>
@@ -128,10 +133,10 @@
     <div>
       <h3>Keep going</h3>
       <ul>
-        <li>7 heroes that change how you play.</li>
+        <li>Heroes that change how you play.</li>
         <li>A workshop of permanent upgrades.</li>
         <li>Boss Rush, a new Daily Rift every day, and Heat levels for when it gets too easy.</li>
-        <li>17 trophies to earn.</li>
+        <li>Trophies to earn.</li>
       </ul>
     </div>
     <div>
@@ -158,6 +163,8 @@
     <li><a href="press/flickstorm-screenshot-07-chest.png"><img class="shot" src="shots/07_chest.webp" width="540" height="960" loading="lazy" decoding="async" alt="A chest opened between waves gives five cards at once: Capacitor, Frostbite, Wildfire, Impact Wave and Mass."></a><span>07 A chest (186 KB)</span></li>
     <li><a href="press/flickstorm-screenshot-08-home.png"><img class="shot" src="shots/08_home.webp" width="540" height="960" loading="lazy" decoding="async" alt="The title screen: the Flickstorm logo, a large Play button, then Boss Rush, Daily Rift, Heroes, Workshop, Missions, Star Forge, Trophies, How to play and Settings."></a><span>08 Title screen (207 KB)</span></li>
   </ul>
+  <!-- GAMEPLAY CLIP: the file is made by scripts/site/build-loop.cjs. If its length or size changes, update this line. -->
+  <p class="clip"><a href="media/loop.mp4">Gameplay clip</a>: MP4, 540 × 960 pixels, 8.5 seconds, no sound (726 KB). It is the loop shown on the front page.</p>
 </section>
 
 <section aria-labelledby="art-h">
@@ -183,7 +190,7 @@
 </main>
 
 <footer>
-  <p class="links"><a href="index.html#support">Support</a><a href="press.html">Press kit</a><a href="privacy.html">Privacy policy</a></p>
+  <p class="links"><a href="./#support">Support</a><a href="press.html">Press kit</a><a href="privacy.html">Privacy policy</a></p>
   <p>Flickstorm. © 2026 the Flickstorm developer.</p>
   <p>Google Play is a trademark of Google LLC. App Store, iPhone and iPad are trademarks of Apple Inc.</p>
 </footer>
