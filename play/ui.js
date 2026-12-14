@@ -348,7 +348,7 @@ function renderHome2(){
 
 /* ---------- sheets ---------- */
 let sheetClose=null;
-function openSheet(title,html,onClose){$('sheet').hidden=false;$('shT').textContent=title;$('shB').innerHTML=html;$('shG').innerHTML=gd(G.gold);$('shG').style.visibility=/^(Settings|How to play)$/.test(title)?'hidden':'';$('shB').scrollTop=0;sheetClose=onClose||null}
+function openSheet(title,html,onClose){/* a sheet that redraws itself (after a purchase, a claim, a switch) keeps its scroll position */const keep=!$('sheet').hidden&&$('shT').textContent===title?$('shB').scrollTop:0;$('sheet').hidden=false;$('shT').textContent=title;$('shB').innerHTML=html;$('shG').innerHTML=gd(G.gold);$('shG').style.visibility=/^(Settings|How to play)$/.test(title)?'hidden':'';$('shB').scrollTop=keep;sheetClose=onClose||null}
 function closeSheet(silent){if($('sheet').hidden)return;$('sheet').hidden=true;const f=sheetClose;sheetClose=null;if(!silent&&f)f();if(!silent&&state==='home')renderHome2()}
 $('shX').onclick=()=>{sfx('ui');closeSheet()};
 function openWorkshop(){
