@@ -90,6 +90,8 @@ footer .links a{margin-right:18px;white-space:nowrap}
 .store.play{background:var(--yel);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
 .store.play:hover{background:var(--yel2);color:var(--ink)}
 .store.ios{background:var(--paper);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.store.web{background:var(--teal);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.store.web:hover{background:#5fdccf;color:var(--ink)}
 .store.ios:hover{background:#fff;color:var(--ink)}
 a.store:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .store.soon{background:var(--panel);color:var(--paper);border:3px dashed var(--line)}

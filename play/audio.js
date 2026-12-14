@@ -1,0 +1,1570 @@
+/* FLICKSTORM audio: procedural sound effects + adaptive synthwave music. Pure WebAudio, no asset files.
+ *
+ * window.FXA
+ *   unlock()                  Call from a user gesture (touchstart / pointerdown / click). Creates or resumes the
+ *                             AudioContext (iOS only allows that inside a gesture). Idempotent and cheap, so it is
+ *                             fine to call it on every touchstart.
+ *   sfx(name, opts)           opts (all optional): pitch (frequency multiplier, default 1), vol (0..2, default 1),
+ *                             combo (chain count), size (0..1 power / importance), pan (-1..1).
+ *                             Unknown names are ignored.
+ *   music.start() / stop()    start is idempotent (~1.2s fade-in); stop fades out (~0.8s).
+ *   music.setMode(m)          'menu' | 'battle' | 'boss' | 'shop'. Switches on the next beat.
+ *   music.setIntensity(v)     0..1, smoothed. Battle layers: drums > .25, bass > .45, lead + 16th arp > .7.
+ *   music.setBiome(i)         0..3 (violet nebula, ice, ember, void). Switches on the next bar.
+ *   music.setSlowmo(on)       Lowpass (~500Hz) + small dip on the music bus only. SFX stay unfiltered.
+ *   setVolumes(sfx01, mus01)  0..1 each (squared for a perceptual curve). Nothing is persisted.
+ *   ctx                       The AudioContext, or null before unlock().
+ *
+ * Every call is safe before unlock(): sfx are dropped, music state is remembered and applied on unlock.
+ * Nothing throws into the caller. Music pauses while document.hidden and resyncs on return.
+ */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || window.FXA) return;
+
+  var ACtor = window.AudioContext || window.webkitAudioContext;
+  var OACtor = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  var R = Math.random, HAS = Object.prototype.hasOwnProperty, EMPTY = {};
+
+  /* ============================== tuning ============================== */
+  // SFX compressor. WebAudio adds automatic makeup gain; TRIM undoes it so quiet sounds keep their level.
+  var C_THR = -14, C_KNEE = 8, C_RATIO = 4, C_ATK = 0.003, C_REL = 0.2, TRIM = 0.58;
+  var SOFT = 40, HARD = 110;              // live sfx voice caps: droppable sounds / important sounds
+  var MUS_OUT = 0.74;                     // music master gain (calibrated: ~-20 dBFS RMS in full battle)
+  var FADE_IN = 1.2, FADE_OUT = 0.8, AHEAD = 0.4, TICK_MS = 80;
+  var SLOW_HZ = 500, SLOW_DIP = 0.72;
+
+  // Desired state, remembered before unlock() and applied when the engine is built.
+  var want = { music: false, mode: 'menu', I: 0, biome: 0, slow: false, sfxV: 1, musV: 1 };
+  var E = null;            // realtime engine
+  var listening = false;
+
+  /* ============================== utils ============================== */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function num(v, d, lo, hi) {
+    if (typeof v !== 'number' || !isFinite(v)) v = d;
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+  function semi(n) { return Math.pow(2, n / 12); }
+  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function cut(n) { try { if (n) n.disconnect(); } catch (e) {} }
+  function ss(a, b, x) { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+  function volCurve(v) { return v * v; }
+  function quiet(pr) { try { if (pr && typeof pr.then === 'function') pr.then(null, function () {}); } catch (e) {} }
+  // Freeze a param at its current value at time t so new ramps start from where it really is.
+  function hold(p, t) {
+    try { if (typeof p.cancelAndHoldAtTime === 'function') { p.cancelAndHoldAtTime(t); return; } } catch (e) {}
+    var v = p.value;
+    p.cancelScheduledValues(t);
+    p.setValueAtTime(v, t);
+  }
+  function gn(ac, v) { var g = ac.createGain(); g.gain.value = v; return g; }
+  function flt(ac, type, f, q) { var n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }
+  function dly(ac, t) { var d = ac.createDelay(2); d.delayTime.value = t; return d; }
+  function send(ac, a, b, v) { var g = gn(ac, v); a.connect(g); g.connect(b); return g; }
+
+  /* ============================== buffers / curves ============================== */
+  function noiseBuf(ac, sr, sec) {
+    var n = Math.floor(sr * sec), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = R() * 2 - 1;
+    return b;
+  }
+  // Sparse crackle: short random grains with gaps (fire, electricity, debris).
+  function crackleBuf(ac, sr, sec) {
+    var n = Math.floor(sr * sec), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), i = 0;
+    while (i < n) {
+      i += Math.floor(sr * (0.002 + R() * 0.018));
+      var a = 0.3 + R() * 0.7, len = 6 + Math.floor(R() * 50);
+      for (var j = 0; j < len && i + j < n; j++) d[i + j] = a * (R() * 2 - 1) * Math.exp(-4 * j / len);
+    }
+    return b;
+  }
+  // Synthetic stereo reverb impulse: decaying noise that darkens over time.
+  function irBuf(ac, sr, sec, damp) {
+    var n = Math.floor(sr * sec), b = ac.createBuffer(2, n, sr), pre = Math.floor(sr * 0.012);
+    var m = Math.exp(-6.9 / n);
+    for (var c = 0; c < 2; c++) {
+      var d = b.getChannelData(c), lp = 0, env = 1;
+      for (var i = 0; i < n; i++) {
+        var k = 0.9 - damp * (i / n);
+        lp += (R() * 2 - 1 - lp) * (k < 0.06 ? 0.06 : k);
+        env *= m;
+        d[i] = i < pre ? 0 : lp * env;
+      }
+    }
+    return b;
+  }
+  // Master soft clipper (fed at half level): transparent below 0.8, smooth knee up to 1.0.
+  function clipCurve() {
+    var n = 4097, c = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var u = (i / (n - 1)) * 4 - 2, a = Math.abs(u), y = a < 0.8 ? a : 0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2);
+      c[i] = u < 0 ? -y : y;
+    }
+    return c;
+  }
+  function driveCurve(k) {
+    var n = 2049, c = new Float32Array(n), t = Math.tanh(k);
+    for (var i = 0; i < n; i++) { var x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(k * x) / t; }
+    return c;
+  }
+
+  /* ============================== engine ============================== */
+  function mkEngine(ac, dest, offline) {
+    var sr = ac.sampleRate || 44100;
+    var e = { ac: ac, sr: sr, maxF: Math.min(16000, sr * 0.45), topF: Math.min(20000, sr * 0.49), offline: !!offline,
+      live: [], liveHi: [], cur: null, last: {}, heat: {}, heatT: {}, busy: 0, busyT: 0, resumeT: 0, timer: 0, autoSusp: false };
+    e.nb = noiseBuf(ac, sr, 1);
+    e.cb = crackleBuf(ac, sr, 1);
+    var master = e.master = gn(ac, 1);
+    try {
+      var pre = gn(ac, 0.5), sh = ac.createWaveShaper();
+      sh.curve = clipCurve(); sh.oversample = 'none';
+      master.connect(pre); pre.connect(sh); sh.connect(dest);
+    } catch (er) { master.connect(dest); }
+    buildSfx(e);
+    buildMusic(e);
+    return e;
+  }
+
+  function buildSfx(e) {
+    var ac = e.ac, t0 = ac.currentTime;
+    var vol = e.sfxVol = gn(ac, volCurve(want.sfxV));
+    vol.connect(e.master);
+    var inp = e.inp = gn(ac, 1);
+    var shelf = flt(ac, 'highshelf', 7000, 0.7);
+    shelf.gain.value = -3;
+    inp.connect(shelf);
+    var comp = null;
+    try {
+      if (typeof ac.createDynamicsCompressor === 'function') {
+        comp = ac.createDynamicsCompressor();
+        comp.threshold.value = C_THR; comp.knee.value = C_KNEE; comp.ratio.value = C_RATIO;
+        comp.attack.value = C_ATK; comp.release.value = C_REL;
+      }
+    } catch (er) { comp = null; }
+    var trim = gn(ac, 1);
+    if (comp) {
+      // A fresh compressor starts clamped and needs ~0.2s to release. Bridge it with a dry path that
+      // crossfades out, so the very first sounds after unlock are not muted.
+      var dry = gn(ac, 1);
+      trim.gain.setValueAtTime(0, t0); trim.gain.setValueAtTime(0, t0 + 0.12); trim.gain.linearRampToValueAtTime(TRIM, t0 + 0.32);
+      dry.gain.setValueAtTime(1, t0); dry.gain.setValueAtTime(1, t0 + 0.12); dry.gain.linearRampToValueAtTime(0, t0 + 0.32);
+      shelf.connect(comp); comp.connect(trim); shelf.connect(dry); dry.connect(vol);
+    } else shelf.connect(trim);
+    trim.connect(vol);
+
+    // Five fixed pan buses shared by all voices (no per-voice panner).
+    e.pans = null;
+    try {
+      if (typeof ac.createStereoPanner === 'function') {
+        var PP = [-0.75, -0.35, 0, 0.35, 0.75], arr = [];
+        for (var i = 0; i < 5; i++) {
+          if (!PP[i]) { arr.push(inp); continue; }
+          var p = ac.createStereoPanner(); p.pan.value = PP[i]; p.connect(inp); arr.push(p);
+        }
+        e.pans = arr;
+      }
+    } catch (er) { e.pans = null; }
+
+    // Shared distortion bus (crunch for hits, hurt, laser).
+    var dIn = e.dirt = gn(ac, 1), ws = ac.createWaveShaper(), dOut = gn(ac, 0.45);
+    ws.curve = driveCurve(3); ws.oversample = 'none';
+    dIn.connect(ws); ws.connect(dOut); dOut.connect(inp);
+
+    // Shared reverb for reward / big moments (send only).
+    var vIn = e.vIn = gn(ac, 0.6), cv = ac.createConvolver(), vRet = gn(ac, 0.42);
+    cv.buffer = irBuf(ac, e.sr, 1.3, 0.7);
+    vIn.connect(cv); cv.connect(vRet); vRet.connect(vol);
+  }
+
+  // Live sfx voices, counted by scheduled end time.
+  function prune(L, now) { var j = 0; for (var i = 0; i < L.length; i++) if (L[i] > now) L[j++] = L[i]; L.length = j; return j; }
+  function load(e, now) { return prune(e.live, now) + prune(e.liveHi, now); }
+
+  /* ============================== sfx primitives ============================== */
+  var S = null;        // engine the primitives write to (set by every entry point)
+  var SEND = false;    // when true, new sfx voices also feed the sfx reverb
+
+  function bus(p) {
+    var b = S.pans;
+    if (!b) return S.inp;
+    var i = Math.round((p + 1) * 2);
+    return b[i < 0 ? 0 : i > 4 ? 4 : i];
+  }
+  function rpan() { return bus((R() * 2 - 1) * 0.8); }
+  function fcl(f) { return f < 25 ? 25 : f > S.maxF ? S.maxF : f; }
+  // Linear attack from 0, exponential decay to 1e-4 (never to 0).
+  function env(p, t, v, a, d) {
+    p.setValueAtTime(0, t);
+    p.linearRampToValueAtTime(v, t + a);
+    p.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+  function wire(g, out) { g.connect(out || S.inp); if (SEND) g.connect(S.vIn); }
+  function fin(src, nodes, end) {
+    (S.cur || S.live).push(end);
+    src.onended = function () {
+      src.onended = null; cut(src);
+      for (var i = 0; i < nodes.length; i++) cut(nodes[i]);
+    };
+  }
+
+  // Oscillator voice. f2/gl: exponential glide target and its duration. lp: optional static lowpass.
+  function tone(t, type, f, v, a, d, f2, gl, out, lp) {
+    if (!(f >= 20 && f <= S.maxF && v > 0.00001)) return;
+    var ac = S.ac, o = ac.createOscillator(), g = ac.createGain(), fl = null, end = t + a + d + 0.02;
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (f2 > 0 && f2 !== f) o.frequency.exponentialRampToValueAtTime(fcl(f2), t + (gl || a + d));
+    env(g.gain, t, v, a, d);
+    if (lp) { fl = flt(ac, 'lowpass', fcl(lp), 0.7); o.connect(fl); fl.connect(g); } else o.connect(g);
+    wire(g, out);
+    o.start(t); o.stop(end);
+    fin(o, [fl, g], end);
+  }
+
+  // Filtered noise voice from a shared looped buffer. f2: exponential filter sweep target.
+  function noise(t, v, a, d, type, f, f2, q, rate, out, buf) {
+    if (!(v > 0.00001)) return;
+    var ac = S.ac, s = ac.createBufferSource(), fl = flt(ac, type, fcl(f), q || 0.7), g = ac.createGain(), end = t + a + d + 0.02;
+    s.buffer = buf || S.nb; s.loop = true; s.playbackRate.value = rate || 1;
+    fl.frequency.setValueAtTime(fcl(f), t);
+    if (f2 > 0) fl.frequency.exponentialRampToValueAtTime(fcl(f2), t + a + d);
+    env(g.gain, t, v, a, d);
+    s.connect(fl); fl.connect(g); wire(g, out);
+    s.start(t, R() * 0.9); s.stop(end);
+    fin(s, [fl, g], end);
+  }
+
+  // FM voice: sine carrier, sine modulator at mf (Hz) with depth dep -> dep2 (Hz). Metallic tings, warbles.
+  function fmv(t, f, f2, mf, dep, dep2, v, a, d, out) {
+    if (!(f >= 20 && f <= S.maxF && mf > 0 && mf < S.sr * 0.45 && v > 0.00001)) return;
+    var ac = S.ac, c = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain(), end = t + a + d + 0.02;
+    c.frequency.setValueAtTime(f, t);
+    if (f2 > 0 && f2 !== f) c.frequency.exponentialRampToValueAtTime(fcl(f2), t + a + d);
+    m.frequency.setValueAtTime(mf, t);
+    mg.gain.setValueAtTime(dep, t);
+    mg.gain.exponentialRampToValueAtTime(Math.max(0.5, dep2), t + a + d * 0.5);
+    m.connect(mg); mg.connect(c.frequency); c.connect(g);
+    env(g.gain, t, v, a, d); wire(g, out);
+    m.start(t); c.start(t); m.stop(end); c.stop(end);
+    fin(c, [m, mg, g], end);
+  }
+  // Metallic ting: modulator at f * ratio, index decays fast.
+  function fm(t, f, ratio, idx, v, a, d, out) { fmv(t, f, 0, f * ratio, idx * f * ratio, idx * f * ratio * 0.03, v, a, d, out); }
+
+  // Oscillator that jumps between frequencies every dt (electric buzz).
+  function steps(t, type, fs, dt, v, d, out, lp) {
+    var ac = S.ac, o = ac.createOscillator(), g = ac.createGain(), fl = flt(ac, 'lowpass', fcl(lp || 3000), 0.8), end = t + d + 0.02;
+    o.type = type;
+    for (var i = 0; i < fs.length; i++) o.frequency.setValueAtTime(fcl(fs[i]), t + i * dt);
+    env(g.gain, t, v, 0.002, d);
+    o.connect(fl); fl.connect(g); wire(g, out);
+    o.start(t); o.stop(end);
+    fin(o, [fl, g], end);
+  }
+
+  // Several sawtooth notes through one sweeping resonant lowpass: f0 -> f1 at tPeak, then -> f2 at the end.
+  function sawSweep(t, fs, v, a, d, f0, f1, tPeak, f2, q, out, det) {
+    var ac = S.ac, fl = flt(ac, 'lowpass', fcl(f0), q), g = ac.createGain(), end = t + a + d + 0.03, first = null;
+    fl.frequency.setValueAtTime(fcl(f0), t);
+    fl.frequency.exponentialRampToValueAtTime(fcl(f1), t + tPeak);
+    fl.frequency.exponentialRampToValueAtTime(fcl(f2), t + a + d);
+    env(g.gain, t, v, a, d);
+    fl.connect(g); wire(g, out);
+    for (var i = 0; i < fs.length; i++) {
+      for (var j = 0; j < 2; j++) {
+        var o = ac.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(fs[i], t);
+        o.detune.setValueAtTime(j ? (det || 7) : -(det || 7), t);
+        o.connect(fl); o.start(t); o.stop(end);
+        if (!first) first = o; else fin(o, [], end);
+      }
+    }
+    if (first) fin(first, [fl, g], end + 0.01);
+  }
+
+  // Choir-ish "aah": detuned saws through two vowel formants plus a warm lowpassed body.
+  function choir(t, fs, v, a, hl, rel, out) {
+    var ac = S.ac, fIn = gn(ac, 1), b1 = flt(ac, 'bandpass', 750, 3), b2 = flt(ac, 'bandpass', 1150, 4),
+      b3 = flt(ac, 'lowpass', 650, 0.7), fo = gn(ac, 2.2), end = t + a + hl + rel + 0.03, first = null;
+    fIn.connect(b1); fIn.connect(b2); fIn.connect(b3);
+    b1.connect(fo); b2.connect(fo); b3.connect(fo);
+    wire(fo, out);
+    for (var i = 0; i < fs.length; i++) {
+      for (var j = 0; j < 2; j++) {
+        var o = ac.createOscillator(), g = ac.createGain(), p = g.gain;
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(fs[i], t);
+        o.detune.setValueAtTime((j ? 9 : -9) + (R() - 0.5) * 6, t);
+        p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + a);
+        p.setValueAtTime(v, t + a + hl); p.linearRampToValueAtTime(0, t + a + hl + rel);
+        o.connect(g); g.connect(fIn); o.start(t); o.stop(end);
+        if (!first) first = o; else fin(o, [g], end);
+        if (first === o) first.__g = g;
+      }
+    }
+    if (first) fin(first, [first.__g, fIn, b1, b2, b3, fo], end + 0.01);
+  }
+
+  // Musical glass bell: triangle body + quick two-octave sine glint.
+  function bell(t, f, v, d, out) {
+    tone(t, 'triangle', f, v, 0.003, d, 0, 0, out);
+    if (f * 4 < S.maxF) tone(t, 'sine', f * 4, v * 0.12, 0.002, d * 0.3, 0, 0, out);
+  }
+  function shard(t, f, v, d, out) { tone(t, 'sine', f, v, 0.001, d, 0, 0, out || rpan()); }
+
+  /* ============================== sfx table ============================== */
+  // name: [min re-trigger s, priority (0 = droppable under load), fatigue (gain drop per recent repeat), level trim dB]
+  var CFG = {
+    flick: [0.05, 1, 0.08, 0], bounce: [0.035, 0, 0.12, 2.5], hit: [0.03, 0, 0.12, 0], kill: [0.022, 0, 0.09, 5.5],
+    crit: [0.045, 0, 0.12, 6], bigkill: [0.06, 1, 0.1, 0], explode: [0.05, 1, 0.12, 0], zap: [0.05, 0, 0.15, 7],
+    burn: [0.05, 0, 0.2, 7], xp: [0.02, 0, 0.12, 5], coin: [0.035, 0, 0.1, 7], levelup: [0.3, 1, 0, 8],
+    card: [0.05, 1, 0.05, 8.5], pick: [0.15, 1, 0, 3], legend: [0.4, 1, 0, 0], tick: [0.018, 1, 0.02, 4],
+    jackpot: [0.5, 1, 0, 1.5], hurt: [0.12, 1, 0.05, 0], shield: [0.08, 1, 0.1, 1], heal: [0.15, 1, 0.1, 5.5],
+    focusIn: [0.08, 1, 0.1, 3.5], focusOut: [0.06, 1, 0.1, 5.5], charge: [0.06, 1, 0.1, 5], empty: [0.08, 1, 0.1, 4],
+    spawn: [0.06, 0, 0.15, 3.5], shot: [0.04, 0, 0.15, 3.5], parry: [0.04, 0, 0.12, 5], laserCharge: [0.2, 1, 0, 4],
+    laser: [0.15, 1, 0.1, 0], bossIntro: [0.8, 1, 0, 0], bossDie: [0.8, 1, 0, 0], waveStart: [0.4, 1, 0, 0],
+    waveClear: [0.4, 1, 0, 5.5], gameOver: [1, 1, 0, 5.5], victory: [1, 1, 0, 1], ui: [0.03, 1, 0.05, 6.5],
+    buy: [0.08, 1, 0, 6.5], deny: [0.1, 1, 0, 5.5], bumper: [0.03, 0, 0.1, 3], shockwave: [0.06, 1, 0.12, 0], chest: [0.15, 1, 0, 2], golden: [0.3, 1, 0, 8],
+    portal: [0.1, 1, 0.06, 2], vent: [0.1, 1, 0.12, -3], ventWarn: [0.06, 1, 0.25, 3], inhale: [0.8, 1, 0, -3],
+    relic: [0.5, 1, 0, 4], door: [0.25, 1, 0, -1], drain: [0.08, 1, 0.1, 6], shieldBreak: [0.06, 1, 0.1, 4],
+    blink: [0.05, 0, 0.15, 7], fade: [0.05, 0, 0.2, 3]
+  };
+  (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
+  var PENT = [0, 3, 5, 7, 10];   // minor pentatonic over the biome's tonic
+
+  // q: P pitch mult, g gain (vol * anti-fatigue), sz size, cb combo, out fixed pan bus or null,
+  //    kr ratio that moves C-major jingles into the biome's key, key tonic Hz (330..660) for kill/xp scales.
+  var SND = {
+    flick: function (t, q) {
+      var z = q.sz, g = q.g, P = q.P, o = q.out || S.inp, len = 0.12 + 0.14 * z;
+      noise(t, (0.06 + 0.08 * z) * g, 0.015, len, 'bandpass', (520 - 160 * z) * P, (2600 + 2600 * z) * P, 1.4, 1, o);
+      tone(t, 'triangle', (220 - 60 * z) * P, (0.035 + 0.03 * z) * g, 0.004, len * 0.8, (900 + 700 * z) * P, len * 0.7, o);
+      noise(t + 0.03, 0.022 * g * (0.5 + z), 0.03, len, 'highpass', 4000, 7000, 0.7, 1.2, o);
+      if (z > 0.5) tone(t, 'sine', 95 * P, 0.16 * (z - 0.4) * g, 0.003, 0.12, 50 * P, 0.1);
+    },
+    bounce: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      tone(t, 'sine', 210 * P, 0.12 * g, 0.002, 0.09, 85 * P, 0.07, o);
+      tone(t, 'triangle', 760 * P, 0.035 * g, 0.001, 0.07, 0, 0, o);
+      tone(t, 'sine', 1526 * P, 0.012 * g, 0.001, 0.05, 0, 0, o);
+      noise(t, 0.045 * g, 0.0008, 0.018, 'lowpass', 3000, 0, 0.7, 1, o);
+    },
+    hit: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      noise(t, 0.13 * g, 0.001, 0.07, 'lowpass', 3200 * P, 500 * P, 1.2, 0.9, o);
+      tone(t, 'sine', 240 * P, 0.11 * g, 0.002, 0.08, 95 * P, 0.07, o);
+      tone(t, 'square', 130 * P, 0.04 * g, 0.001, 0.05, 70 * P, 0.05, S.dirt);
+      noise(t, 0.035 * g, 0.0005, 0.012, 'highpass', 2500, 0, 0.7, 1.3, o);
+    },
+    kill: function (t, q) {
+      // Shepard-style pop: each chain step climbs the pentatonic; three octave partials crossfade so the
+      // pitch keeps "rising" forever without getting shrill. Big chains add a small glint.
+      var g = q.g, o = q.out || rpan(), cb = q.cb, n = cb > 0 ? cb - 1 : (R() * 2) | 0;
+      var s = PENT[n % 5] + (R() - 0.5) * 0.08, x = s / 12, f = q.key * semi(s) * q.P, d = 0.055 + R() * 0.02;
+      var tier = cb >= 50 ? 3 : cb >= 25 ? 2 : cb >= 10 ? 1 : 0;
+      for (var k = 0; k < 3; k++) {
+        var w = Math.sin(Math.PI * (k + x) / 3), fk = f * (1 << k);
+        w *= w;
+        if (w > 0.05) tone(t, k ? 'sine' : 'triangle', fk * 0.8, 0.055 * w * g, 0.0015, d * (1 - 0.15 * k), fk, 0.016, o);
+      }
+      noise(t, 0.05 * g, 0.0005, 0.028, 'bandpass', 2200 * q.P, 700 * q.P, 1.1, 1, o);
+      if (tier && (n & 1) === 0) shard(t + 0.012, Math.min(9000, f * 8), (0.004 + 0.002 * tier) * g, 0.05 + 0.02 * tier, o);
+    },
+    crit: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan(), f = (2100 + R() * 150) * P;
+      fm(t, f, 2.76, 1.6, 0.045 * g, 0.001, 0.22, o);
+      tone(t, 'sine', f * 1.5, 0.016 * g, 0.001, 0.12, 0, 0, o);
+      noise(t, 0.04 * g, 0.0005, 0.02, 'highpass', 6000, 0, 0.7, 1, o);
+      tone(t, 'triangle', 600 * P, 0.03 * g, 0.001, 0.05, 1200 * P, 0.03, o);
+    },
+    bigkill: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      tone(t, 'sine', 140 * P, 0.17 * g, 0.003, 0.45, 38 * P, 0.38);
+      tone(t, 'triangle', 280 * P, 0.04 * g, 0.002, 0.14, 80 * P, 0.12);
+      noise(t, 0.14 * g, 0.002, 0.3, 'lowpass', 3000 * P, 300 * P, 0.8, 0.8);
+      noise(t, 0.11 * g, 0.001, 0.14, 'bandpass', 1400 * P, 500 * P, 0.9, 1, S.dirt);
+      noise(t, 0.04 * g, 0.001, 0.08, 'highpass', 4000, 0, 0.7, 1.2, o);
+      for (var i = 0; i < 3; i++) shard(t + R() * 0.05, (1800 + R() * 2400) * P, 0.012 * g, 0.08 + R() * 0.06);
+      bell(t + 0.05, q.key * 4 * q.P, 0.016 * g, 0.18, o);
+    },
+    explode: function (t, q) {
+      var z = q.sz, P = q.P * (1.15 - 0.3 * z), k = (0.6 + 0.6 * z) * q.g;
+      if (z > 0.7) SEND = true;
+      tone(t, 'sine', 150 * P, 0.17 * k, 0.004, 0.35 + 0.35 * z, 36 * P, 0.3 + 0.2 * z);
+      tone(t, 'triangle', 300 * P, 0.04 * k, 0.003, 0.16, 80 * P, 0.14);
+      noise(t, 0.17 * k, 0.003, 0.35 + 0.4 * z, 'lowpass', 2800 * P, 200 * P, 0.8, 0.75);
+      noise(t, 0.07 * k, 0.001, 0.12 + 0.1 * z, 'bandpass', 1200 * P, 400, 0.8, 1, S.dirt);
+      noise(t, 0.03 * k, 0.001, 0.07, 'highpass', 3600, 0, 0.7, 1.2, q.out || rpan());
+      if (z > 0.3) noise(t + 0.04, 0.06 * k * z, 0.01, 0.4 * z, 'highpass', 2000, 0, 0.7, 1, q.out || rpan(), S.cb);
+      SEND = false;
+    },
+    zap: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan(), fs = [];
+      for (var i = 0; i < 8; i++) fs.push((500 + R() * 1800) * P);
+      steps(t, 'sawtooth', fs, 0.011, 0.032 * g, 0.09, o, 2800);
+      noise(t, 0.07 * g, 0.001, 0.09, 'highpass', 2500, 0, 0.8, 1, o, S.cb);
+      tone(t, 'square', 2200 * P, 0.01 * g, 0.001, 0.04, 700 * P, 0.04, o, 5000);
+    },
+    burn: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      noise(t, 0.035 * g, 0.012, 0.08, 'bandpass', (1100 + R() * 600) * P, 700 * P, 0.6, 0.8, o);
+      noise(t, 0.04 * g, 0.001, 0.05, 'highpass', 2500, 0, 0.7, 1, o, S.cb);
+    },
+    xp: function (t, q) {
+      var n = Math.min(q.cb, 10), o = q.out || rpan();
+      var f = q.key * 2 * semi(PENT[n % 5] + 12 * Math.floor(n / 5)) * q.P;
+      while (f > 6000) f /= 2;
+      tone(t, 'sine', f, 0.02 * q.g, 0.001, 0.05, 0, 0, o);
+      tone(t, 'sine', f * 2, 0.006 * q.g, 0.001, 0.025, 0, 0, o);
+    },
+    coin: function (t, q) {
+      var P = q.P * (1 + (R() - 0.5) * 0.03), g = q.g, o = q.out || rpan();
+      bell(t, 1976 * P, 0.032 * g, 0.05, o);
+      bell(t + 0.05, 2637 * P, 0.036 * g, 0.18, o);
+      noise(t + 0.05, 0.012 * g, 0.001, 0.05, 'highpass', 7000, 0, 0.7, 1, o);
+    },
+    levelup: function (t, q) {
+      var K = q.kr * q.P, g = q.g, fs = [523, 659, 784, 1047, 1319, 1568], ch = [523, 659, 784, 1047], sp = [2093, 2637, 3136, 4186], i;
+      SEND = true;
+      for (i = 0; i < 6; i++) {
+        var ti = t + i * 0.06;
+        tone(ti, 'square', fs[i] * K, 0.02 * g, 0.003, 0.14, 0, 0, bus((i - 2.5) / 3), 3000);
+        bell(ti, fs[i] * K, 0.035 * g, i === 5 ? 0.5 : 0.16);
+      }
+      var tc = t + 0.36;
+      for (i = 0; i < 4; i++) tone(tc, 'sawtooth', ch[i] * K, 0.014 * g, 0.015, 0.45, 0, 0, bus(i < 2 ? -0.5 : 0.5), 2600);
+      noise(t, 0.03 * g, 0.3, 0.1, 'bandpass', 700, 6000, 1, 1);
+      for (i = 0; i < 4; i++) shard(tc + 0.05 + i * 0.06, sp[i] * K, 0.012 * g, 0.25);
+      SEND = false;
+    },
+    card: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || S.inp;
+      noise(t, 0.05 * g, 0.006, 0.07, 'bandpass', 900 * P, 4200 * P, 1.6, 1.1, o);
+      tone(t + 0.035, 'triangle', 1250 * P, 0.022 * g, 0.002, 0.06, 1600 * P, 0.04, o);
+    },
+    pick: function (t, q) {
+      var K = q.kr * q.P, g = q.g;
+      tone(t, 'sine', 170, 0.1 * g, 0.002, 0.1, 80, 0.08);
+      bell(t, 784 * K, 0.05 * g, 0.1);
+      bell(t + 0.07, 1175 * K, 0.055 * g, 0.35);
+      tone(t + 0.07, 'square', 587 * K, 0.014 * g, 0.004, 0.18, 0, 0, 0, 2200);
+      noise(t + 0.07, 0.016 * g, 0.004, 0.2, 'highpass', 6500, 0, 0.7, 1);
+      shard(t + 0.12, 2349 * K, 0.012 * g, 0.2);
+    },
+    legend: function (t, q) {
+      var K = q.kr * q.P, g = q.g, sp = [1568, 2093, 2637, 3136, 3951, 4186, 3136, 2637], i;
+      SEND = true;
+      choir(t, [262 * K, 330 * K, 392 * K, 494 * K], 0.022 * g, 0.25, 0.55, 0.7);
+      tone(t, 'sine', 131 * K, 0.06 * g, 0.2, 1.1);
+      for (i = 0; i < 8; i++) shard(t + 0.08 + i * 0.07, sp[i] * K, (0.016 - i * 0.001) * g, 0.3, bus(((i % 3) - 1) * 0.7));
+      noise(t, 0.035 * g, 0.45, 0.8, 'bandpass', 3000, 9000, 1.2, 1);
+      fm(t, 1047 * K, 3.01, 0.6, 0.02 * g, 0.01, 0.9);
+      SEND = false;
+    },
+    tick: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || S.inp, f = (1500 + R() * 120) * P;
+      tone(t, 'triangle', f, 0.045 * g, 0.0008, 0.02, f * 0.6, 0.018, o);
+      noise(t, 0.03 * g, 0.0004, 0.007, 'highpass', 4500, 0, 0.7, 1.2, o);
+    },
+    jackpot: function (t, q) {
+      var K = q.kr * q.P, g = q.g, i, run = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568],
+        ch = [523, 659, 784, 1047, 1319], cs = [2637, 3136, 2349, 3520, 2637, 3136, 2349];
+      SEND = true;
+      for (i = 0; i < 9; i++) {
+        var ti = t + i * 0.035;
+        tone(ti, 'square', run[i] * K, 0.016 * g, 0.002, 0.08, 0, 0, bus((i - 4) / 5), 3200);
+        bell(ti, run[i] * 2 * K, 0.016 * g, 0.08);
+      }
+      var tc = t + 0.33;
+      for (i = 0; i < 5; i++) {
+        tone(tc, 'sawtooth', ch[i] * K, 0.013 * g, 0.01, 0.75, 0, 0, bus((i - 2) / 2.5), 3000);
+        tone(tc, 'triangle', ch[i] * K * 1.003, 0.02 * g, 0.01, 0.8);
+      }
+      tone(tc, 'sine', 160, 0.14 * g, 0.002, 0.22, 50, 0.18);
+      noise(tc, 0.05 * g, 0.002, 0.6, 'highpass', 5000, 0, 0.7, 0.9);
+      for (i = 0; i < 7; i++) {
+        var tt = tc + 0.08 + i * 0.1 + R() * 0.03, o = rpan();
+        bell(tt, cs[i] * K, 0.02 * g, 0.06, o);
+        bell(tt + 0.04, cs[i] * 1.335 * K, 0.018 * g, 0.16, o);
+      }
+      SEND = false;
+    },
+    hurt: function (t, q) {
+      var P = q.P, g = q.g;
+      tone(t, 'sine', 140 * P, 0.22 * g, 0.003, 0.26, 42 * P, 0.22);
+      noise(t, 0.16 * g, 0.002, 0.12, 'lowpass', 1800 * P, 300, 0.9, 0.8, S.dirt);
+      tone(t, 'square', 95 * P, 0.07 * g, 0.002, 0.12, 60 * P, 0.1, S.dirt, 900);
+      tone(t, 'sawtooth', 600 * P, 0.02 * g, 0.002, 0.1, 150 * P, 0.1, 0, 2000);
+      tone(t + 0.19, 'sine', 110 * P, 0.13 * g, 0.004, 0.18, 45 * P, 0.15);
+    },
+    bumper: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      bell(t, 988 * P, 0.06 * g, 0.22, o);
+      tone(t, 'square', 494 * P, 0.022 * g, 0.001, 0.05, 988 * P, 0.04, o, 2600);
+      tone(t, 'sine', 170 * P, 0.09 * g, 0.002, 0.08, 70 * P, 0.07, o);
+      noise(t, 0.03 * g, 0.0008, 0.02, 'highpass', 3500, 0, 0.7, 1, o);
+    },
+    shield: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || S.inp;
+      fm(t, 1250 * P, 1.414, 1.4, 0.05 * g, 0.001, 0.28, o);
+      tone(t, 'sine', 520 * P, 0.04 * g, 0.002, 0.12, 1300 * P, 0.08, o);
+      noise(t, 0.035 * g, 0.001, 0.06, 'highpass', 4800, 0, 0.8, 1, o);
+      tone(t, 'sine', 150 * P, 0.07 * g, 0.002, 0.08, 90 * P, 0.07);
+    },
+    heal: function (t, q) {
+      var K = q.kr * q.P, g = q.g, fs = [523, 659, 784, 1047, 1319];
+      for (var i = 0; i < 5; i++) {
+        tone(t + i * 0.055, 'sine', fs[i] * K, 0.04 * g, 0.015, 0.3, 0, 0, bus((i - 2) / 3));
+        tone(t + i * 0.055, 'sine', fs[i] * 2 * K, 0.008 * g, 0.01, 0.15);
+      }
+      noise(t, 0.012 * g, 0.12, 0.3, 'bandpass', 2000, 7000, 1, 1);
+    },
+    focusIn: function (t, q) {
+      var P = q.P, g = q.g;
+      noise(t, 0.07 * g, 0.04, 0.27, 'bandpass', 3200 * P, 260 * P, 1.3, 1);
+      tone(t, 'sine', 640 * P, 0.045 * g, 0.03, 0.27, 150 * P, 0.28);
+      tone(t, 'triangle', 1280 * P, 0.012 * g, 0.02, 0.22, 300 * P, 0.24);
+      tone(t + 0.05, 'sine', 80 * P, 0.07 * g, 0.06, 0.25, 55 * P, 0.25);
+    },
+    focusOut: function (t, q) {
+      var P = q.P, g = q.g;
+      noise(t, 0.05 * g, 0.01, 0.13, 'bandpass', 450 * P, 3600 * P, 1.3, 1);
+      tone(t, 'sine', 220 * P, 0.035 * g, 0.01, 0.12, 760 * P, 0.12);
+    },
+    charge: function (t, q) {
+      var K = q.kr * q.P, g = q.g;
+      bell(t, 1568 * K, 0.03 * g, 0.16);
+      tone(t, 'sine', 784 * K, 0.02 * g, 0.004, 0.12);
+    },
+    empty: function (t, q) {
+      var P = q.P, g = q.g;
+      tone(t, 'square', 150 * P, 0.05 * g, 0.001, 0.04, 105 * P, 0.035, 0, 800);
+      noise(t, 0.04 * g, 0.0005, 0.02, 'lowpass', 1100, 0, 0.7, 1);
+    },
+    spawn: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      fmv(t, 380 * P, 540 * P, 13, 45 * P, 30 * P, 0.026 * g, 0.08, 0.28, o);
+      noise(t, 0.016 * g, 0.12, 0.2, 'bandpass', 700 * P, 1800 * P, 2, 1, o);
+    },
+    shot: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      tone(t, 'square', 1250 * P, 0.016 * g, 0.001, 0.07, 380 * P, 0.07, o, 2600);
+      tone(t, 'sine', 1250 * P, 0.016 * g, 0.001, 0.06, 420 * P, 0.06, o);
+    },
+    parry: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      fm(t, 2350 * P, 1.5, 1.1, 0.035 * g, 0.001, 0.22, o);
+      bell(t + 0.01, 3520 * P, 0.018 * g, 0.12, o);
+      noise(t, 0.04 * g, 0.001, 0.05, 'highpass', 5500, 0, 0.9, 1.2, o);
+      tone(t, 'triangle', 700 * P, 0.03 * g, 0.001, 0.05, 2200 * P, 0.045, o);
+    },
+    laserCharge: function (t, q) {
+      // Two slightly detuned saws: the beating speeds up as the pitch rises (natural accelerating tremolo).
+      var P = q.P, g = q.g;
+      tone(t, 'sawtooth', 160 * P, 0.035 * g, 0.65, 0.12, 1300 * P, 0.78, 0, 3500);
+      tone(t, 'sawtooth', 162 * P, 0.03 * g, 0.65, 0.12, 1330 * P, 0.78, 0, 3500);
+      tone(t, 'sine', 330 * P, 0.03 * g, 0.6, 0.15, 2700 * P, 0.78);
+      noise(t, 0.03 * g, 0.6, 0.15, 'bandpass', 500, 5000, 3, 1);
+    },
+    laser: function (t, q) {
+      var P = q.P, g = q.g;
+      tone(t, 'sawtooth', 110 * P, 0.07 * g, 0.004, 0.48, 90 * P, 0.48, S.dirt, 2400);
+      tone(t, 'sawtooth', 113.5 * P, 0.06 * g, 0.004, 0.46, 92 * P, 0.46, 0, 2000);
+      tone(t, 'square', 55 * P, 0.06 * g, 0.004, 0.45, 48 * P, 0.45, 0, 900);
+      noise(t, 0.08 * g, 0.002, 0.4, 'lowpass', 4000, 600, 0.9, 1);
+      tone(t, 'sine', 2200 * P, 0.03 * g, 0.001, 0.1, 300 * P, 0.1);
+    },
+    bossIntro: function (t, q) {
+      var P = q.P, g = q.g;
+      SEND = true;
+      tone(t, 'sine', 110 * P, 0.24 * g, 0.004, 0.9, 32 * P, 0.7);
+      noise(t, 0.14 * g, 0.004, 0.9, 'lowpass', 1400 * P, 90, 0.8, 0.7);
+      sawSweep(t, [55 * P, 82.4 * P, 58.3 * P], 0.05 * g, 0.15, 1.3, 180, 1300, 0.4, 220, 5, S.inp, 12);
+      noise(t + 0.05, 0.07 * g, 0.25, 1.1, 'bandpass', 380 * P, 900 * P, 1.6, 0.7, S.dirt);
+      tone(t + 0.1, 'sine', 1480 * P, 0.012 * g, 0.4, 1.0, 1397 * P, 1.3);
+      tone(t + 0.1, 'sine', 1568 * P, 0.01 * g, 0.4, 1.0, 1480 * P, 1.3);
+      SEND = false;
+    },
+    bossDie: function (t, q) {
+      var P = q.P, g = q.g, K = q.kr, st = [0, 0.2, 0.42, 0.7], fs = [392, 523, 659, 784, 1047, 1319], i;
+      SEND = true;
+      for (i = 0; i < 4; i++) {
+        var ti = t + st[i], k = (0.55 + i * 0.12) * g, pp = P * (1.2 - i * 0.08);
+        tone(ti, 'sine', 140 * pp, 0.15 * k, 0.003, 0.35, 40 * pp, 0.3);
+        noise(ti, 0.13 * k, 0.002, 0.3 + i * 0.05, 'lowpass', 3000 * pp, 250, 0.8, 0.8, bus(i % 2 ? 0.6 : -0.6));
+        noise(ti, 0.05 * k, 0.001, 0.12, 'bandpass', 1300 * pp, 400, 0.9, 1, S.dirt);
+      }
+      var tf = t + 0.95;
+      tone(tf, 'sine', 120 * P, 0.26 * g, 0.004, 1.1, 28 * P, 0.9);
+      tone(tf, 'triangle', 240 * P, 0.06 * g, 0.003, 0.4, 60 * P, 0.35);
+      noise(tf, 0.22 * g, 0.003, 1.2, 'lowpass', 4500 * P, 160, 0.7, 0.7);
+      noise(tf, 0.07 * g, 0.002, 0.9, 'highpass', 2500, 0, 0.7, 1, S.inp, S.cb);
+      for (i = 0; i < 6; i++) shard(t + R() * 1.5, (1800 + R() * 3000) * P, 0.012 * g, 0.1 + R() * 0.1);
+      for (i = 0; i < 6; i++) bell(tf + 0.15 + i * 0.07, fs[i] * K, 0.028 * g, i === 5 ? 0.7 : 0.2, bus((i - 2.5) / 3));
+      SEND = false;
+    },
+    waveStart: function (t, q) {
+      var P = q.P, g = q.g, K = q.kr;
+      tone(t, 'sine', 160 * P, 0.2 * g, 0.002, 0.28, 45 * P, 0.14);
+      tone(t, 'triangle', 420 * P, 0.05 * g, 0.001, 0.04, 100 * P, 0.03);
+      noise(t, 0.12 * g, 0.001, 0.16, 'bandpass', 1800, 900, 0.8, 1);
+      noise(t, 0.05 * g, 0.001, 0.1, 'highpass', 5000, 0, 0.7, 1.2);
+      noise(t + 0.08, 0.05 * g, 0.4, 0.06, 'bandpass', 600, 7000, 1.5, 1);
+      tone(t + 0.08, 'sawtooth', 220 * K * P, 0.022 * g, 0.4, 0.06, 880 * K * P, 0.46, 0, 3000);
+      SEND = true;
+      bell(t + 0.5, 1047 * K * P, 0.03 * g, 0.3);
+      shard(t + 0.5, 2093 * K * P, 0.015 * g, 0.25);
+      SEND = false;
+    },
+    waveClear: function (t, q) {
+      var K = q.kr * q.P, g = q.g, fs = [784, 1047, 1319], i;
+      SEND = true;
+      for (i = 0; i < 3; i++) bell(t + i * 0.09, fs[i] * K, 0.045 * g, 0.2, bus((i - 1) * 0.5));
+      var tc = t + 0.27;
+      bell(tc, 1568 * K, 0.05 * g, 0.5);
+      tone(tc, 'triangle', 523 * K, 0.025 * g, 0.02, 0.45);
+      tone(tc, 'triangle', 659 * K, 0.02 * g, 0.02, 0.45);
+      tone(tc, 'triangle', 784 * K, 0.02 * g, 0.02, 0.45);
+      shard(tc + 0.04, 3136 * K, 0.014 * g, 0.35, bus(-0.7));
+      shard(tc + 0.08, 4186 * K, 0.01 * g, 0.35, bus(0.7));
+      noise(tc, 0.014 * g, 0.01, 0.4, 'highpass', 7000, 0, 0.7, 1);
+      SEND = false;
+    },
+    gameOver: function (t, q) {
+      // Descending minor line, then a low chord that droops like a tape stop.
+      var K = q.kr * q.P, g = q.g, fs = [659, 523, 440, 330], ch = [220, 262, 330], i;
+      SEND = true;
+      for (i = 0; i < 4; i++) {
+        var ti = t + i * 0.2;
+        tone(ti, 'sawtooth', fs[i] * K, 0.03 * g, 0.006, 0.22, 0, 0, 0, 2400 - i * 450);
+        tone(ti, 'triangle', fs[i] * K * 0.5, 0.03 * g, 0.006, 0.25);
+      }
+      var tc = t + 0.8;
+      for (i = 0; i < 3; i++) tone(tc, 'sawtooth', ch[i] * K, 0.025 * g, 0.01, 0.75, ch[i] * K * 0.7, 0.75, 0, 1300);
+      tone(tc, 'sine', 110 * K, 0.08 * g, 0.01, 0.7, 70 * K, 0.7);
+      noise(tc, 0.02 * g, 0.05, 0.6, 'lowpass', 900, 200, 0.7, 0.7);
+      SEND = false;
+    },
+    victory: function (t, q) {
+      // Brass fanfare: I I I IV(long) V I(long), drum hits under each stab, crash + sparkles on the last.
+      var K = q.kr * q.P, g = q.g, i, j,
+        CH = [[523, 659, 784], [523, 698, 880], [494, 587, 784], [523, 659, 784, 1047]],
+        seq = [[0, 0.09, 0], [0.14, 0.09, 0], [0.28, 0.09, 0], [0.42, 0.36, 1], [0.84, 0.2, 2], [1.08, 0.85, 3]],
+        sp = [2093, 2637, 3136, 4186, 3136, 4186];
+      SEND = true;
+      for (i = 0; i < seq.length; i++) {
+        var s = seq[i], ts = t + s[0], fs = [], last = i === seq.length - 1;
+        for (j = 0; j < CH[s[2]].length; j++) fs.push(CH[s[2]][j] * K);
+        sawSweep(ts, fs, 0.03 * g, 0.012, s[1] + 0.12, 700, 3400, 0.05, 1300, 1.2, S.inp, 8);
+        tone(ts, 'sine', 150, (last ? 0.2 : 0.1) * g, 0.002, 0.2, 50, 0.15);
+        noise(ts, (last ? 0.09 : 0.05) * g, 0.001, 0.12, 'bandpass', 1900, 900, 0.8, 1);
+      }
+      noise(t + 1.08, 0.05 * g, 0.002, 0.9, 'highpass', 5000, 0, 0.7, 0.9);
+      for (i = 0; i < 6; i++) shard(t + 1.1 + i * 0.08, sp[i] * K, 0.012 * g, 0.35, bus(((i % 3) - 1) * 0.6));
+      SEND = false;
+    },
+    ui: function (t, q) {
+      tone(t, 'sine', 1800 * q.P, 0.03 * q.g, 0.001, 0.03, 1250 * q.P, 0.025);
+      noise(t, 0.008 * q.g, 0.0005, 0.012, 'highpass', 3500, 0, 0.7, 1);
+    },
+    buy: function (t, q) {
+      var P = q.P, g = q.g, tc = t + 0.09;
+      noise(t, 0.05 * g, 0.001, 0.03, 'highpass', 3000, 0, 0.8, 1.1);
+      noise(t + 0.045, 0.04 * g, 0.001, 0.03, 'highpass', 3400, 0, 0.8, 1.2);
+      fm(tc, 2093 * P, 3.5, 0.8, 0.03 * g, 0.001, 0.35);
+      bell(tc, 2637 * P, 0.035 * g, 0.3, bus(-0.4));
+      bell(tc + 0.03, 3136 * P, 0.03 * g, 0.35, bus(0.4));
+      noise(tc, 0.015 * g, 0.002, 0.2, 'highpass', 7000, 0, 0.7, 1);
+    },
+    deny: function (t, q) {
+      var P = q.P, g = q.g;
+      tone(t, 'square', 233 * P, 0.035 * g, 0.003, 0.08, 0, 0, 0, 1100);
+      tone(t + 0.1, 'square', 185 * P, 0.035 * g, 0.003, 0.12, 175 * P, 0.12, 0, 900);
+    },
+    shockwave: function (t, q) {
+      var P = q.P, g = q.g * (0.8 + 0.4 * q.sz);
+      tone(t, 'sine', 130 * P, 0.15 * g, 0.003, 0.3, 42 * P, 0.25);
+      noise(t, 0.1 * g, 0.003, 0.35, 'bandpass', 1100 * P, 160 * P, 1.1, 0.9);
+      fmv(t, 330 * P, 220 * P, 467 * P, 400 * P, 12 * P, 0.035 * g, 0.002, 0.4);
+      noise(t, 0.04 * g, 0.001, 0.06, 'highpass', 3500, 0, 0.7, 1.2);
+    },
+    chest: function (t, q) {
+      var K = q.kr * q.P, g = q.g, fs = [1568, 2093, 2637, 3136];
+      tone(t, 'sine', 170, 0.15 * g, 0.002, 0.2, 60, 0.18);
+      noise(t, 0.08 * g, 0.002, 0.12, 'lowpass', 1600, 300, 0.8, 0.9);
+      SEND = true;
+      for (var i = 0; i < 4; i++) bell(t + 0.06 + i * 0.055, fs[i] * K, 0.026 * g, i === 3 ? 0.4 : 0.14, bus((i - 1.5) / 2));
+      noise(t + 0.06, 0.014 * g, 0.05, 0.35, 'highpass', 6500, 0, 0.7, 1);
+      SEND = false;
+    },
+    golden: function (t, q) {
+      var K = q.kr * q.P, g = q.g;
+      SEND = true;
+      for (var i = 0; i < 6; i++) bell(t + i * 0.065, (i & 1 ? 3520 : 2637) * K, (0.026 - i * 0.002) * g, 0.14, bus(i & 1 ? 0.5 : -0.5));
+      tone(t, 'sine', 1319 * K, 0.02 * g, 0.12, 0.45);
+      tone(t, 'sine', 1760 * K, 0.015 * g, 0.15, 0.45);
+      noise(t, 0.012 * g, 0.15, 0.35, 'highpass', 7500, 0, 0.7, 1);
+      SEND = false;
+    },
+    portal: function (t, q) {
+      // Teleport "whoomp": resonant noise + sine rise for ~0.1s, then fall away; tiny sparkle tail.
+      var P = q.P, g = q.g, K = q.kr * P, o = q.out || S.inp;
+      noise(t, 0.05 * g, 0.09, 0.05, 'bandpass', 350 * P, 2600 * P, 2.2, 1, o);
+      noise(t + 0.1, 0.045 * g, 0.004, 0.17, 'bandpass', 2600 * P, 260 * P, 2.2, 1, o);
+      tone(t, 'sine', 150 * P, 0.07 * g, 0.07, 0.05, 520 * P, 0.11, o);
+      tone(t + 0.1, 'sine', 520 * P, 0.06 * g, 0.004, 0.17, 110 * P, 0.17, o);
+      tone(t, 'triangle', 300 * P, 0.014 * g, 0.05, 0.06, 1250 * P, 0.1, o, 3000);
+      SEND = true;
+      shard(t + 0.14, 2093 * K, 0.011 * g, 0.16);
+      shard(t + 0.19, 3136 * K, 0.008 * g, 0.14);
+      SEND = false;
+    },
+    vent: function (t, q) {
+      // Lava vent eruption: low rumble under a rising whoosh, crackling embers on top.
+      var P = q.P, g = q.g, o = q.out || rpan();
+      tone(t, 'sine', 78 * P, 0.14 * g, 0.02, 0.62, 38 * P, 0.6);
+      tone(t, 'square', 52 * P, 0.035 * g, 0.02, 0.4, 40 * P, 0.4, S.dirt, 500);
+      noise(t, 0.11 * g, 0.01, 0.7, 'lowpass', 1800 * P, 200, 0.8, 0.5);
+      noise(t, 0.07 * g, 0.08, 0.55, 'bandpass', 250 * P, 1400 * P, 1.1, 0.8, o);
+      noise(t + 0.04, 0.05 * g, 0.02, 0.6, 'highpass', 1500, 0, 0.7, 1, o, S.cb);
+      noise(t + 0.02, 0.04 * g, 0.005, 0.35, 'bandpass', 900, 500, 0.8, 0.8, S.dirt, S.cb);
+    },
+    ventWarn: function (t, q) {
+      // Pre-eruption warning: lava bubbles popping over a rising hiss. Quiet; several vents can warn at once.
+      var P = q.P, g = q.g, o = q.out || rpan();
+      noise(t, 0.022 * g, 0.25, 0.3, 'bandpass', 1800 * P, 5200 * P, 0.9, 1, o);
+      tone(t, 'sine', 95 * P, 0.04 * g, 0.12, 0.4, 70 * P, 0.5, o);
+      for (var i = 0; i < 5; i++) {
+        var f = (240 + R() * 200) * P;
+        tone(t + 0.04 + i * 0.09 + R() * 0.03, 'sine', f, 0.03 * g, 0.002, 0.045, f * 1.9, 0.04, o);
+      }
+    },
+    inhale: function (t, q) {
+      // Boss mouth inhaling: airy suck rising over ~1.4s, a rising detuned drone underneath, ends in a gulp.
+      var P = q.P, g = q.g;
+      SEND = true;
+      noise(t, 0.08 * g, 1.15, 0.3, 'bandpass', 200 * P, 2200 * P, 1.4, 0.8);
+      SEND = false;
+      noise(t, 0.07 * g, 1.0, 0.4, 'lowpass', 250 * P, 1100 * P, 0.9, 0.6);
+      tone(t, 'sawtooth', 49 * P, 0.035 * g, 1.1, 0.35, 98 * P, 1.45, 0, 700);
+      tone(t, 'sawtooth', 49.6 * P, 0.03 * g, 1.1, 0.35, 100 * P, 1.45, 0, 700);
+      tone(t, 'sine', 36 * P, 0.09 * g, 0.8, 0.6, 62 * P, 1.4);
+      fmv(t + 0.2, 220 * P, 330 * P, 5.3, 4 * P, 14 * P, 0.012 * g, 0.9, 0.4);
+      tone(t + 1.38, 'sine', 120 * P, 0.07 * g, 0.004, 0.16, 55 * P, 0.14);
+    },
+    relic: function (t, q) {
+      // Run-long relic: Lydian (#4) arpeggio of FM bells over a soft drone; mysterious rather than triumphant.
+      var K = q.kr * q.P, g = q.g, fs = [523, 659, 740, 988, 1175, 1480], i;
+      SEND = true;
+      tone(t, 'sine', 131 * K, 0.06 * g, 0.04, 1.0);
+      tone(t, 'triangle', 262 * K, 0.018 * g, 0.25, 0.75);
+      tone(t, 'triangle', 370 * K, 0.014 * g, 0.3, 0.7);
+      for (i = 0; i < 6; i++) {
+        var ti = t + i * 0.08, b = bus(((i % 3) - 1) * 0.6);
+        fm(ti, fs[i] * K, 3.5, 0.45, 0.018 * g, 0.002, i === 5 ? 0.7 : 0.35, b);
+        bell(ti, fs[i] * K, 0.022 * g, i === 5 ? 0.6 : 0.25, b);
+      }
+      shard(t + 0.52, 2960 * K, 0.01 * g, 0.45, bus(-0.6));
+      shard(t + 0.6, 3951 * K, 0.008 * g, 0.45, bus(0.6));
+      noise(t, 0.012 * g, 0.4, 0.6, 'highpass', 6500, 0, 0.7, 1);
+      SEND = false;
+    },
+    door: function (t, q) {
+      // Path door: heavy stone thunk + short grind, then an energy shimmer as it opens.
+      var P = q.P, g = q.g, K = q.kr * P;
+      tone(t, 'sine', 92 * P, 0.18 * g, 0.003, 0.3, 40 * P, 0.26);
+      tone(t, 'triangle', 190 * P, 0.04 * g, 0.002, 0.1, 70 * P, 0.09);
+      noise(t, 0.1 * g, 0.002, 0.22, 'lowpass', 1400 * P, 180, 0.8, 0.6);
+      noise(t, 0.045 * g, 0.002, 0.12, 'bandpass', 700 * P, 300, 0.9, 0.7, S.dirt);
+      SEND = true;
+      tone(t + 0.04, 'sawtooth', 220 * K, 0.016 * g, 0.06, 0.28, 440 * K, 0.3, 0, 1800);
+      noise(t + 0.05, 0.016 * g, 0.08, 0.28, 'bandpass', 2500, 8000, 1.2, 1);
+      shard(t + 0.09, 1568 * K, 0.014 * g, 0.28, bus(-0.5));
+      shard(t + 0.13, 2349 * K, 0.011 * g, 0.26, bus(0.5));
+      SEND = false;
+    },
+    drain: function (t, q) {
+      // Leech steals charge: a short warbling slurp sliding down, ending on a dull low blip.
+      var P = q.P, g = q.g, o = q.out || rpan();
+      fmv(t, 880 * P, 170 * P, 38 * P, 260 * P, 30 * P, 0.03 * g, 0.006, 0.17, o);
+      tone(t, 'sawtooth', 1100 * P, 0.016 * g, 0.004, 0.16, 180 * P, 0.15, o, 2400);
+      noise(t, 0.035 * g, 0.006, 0.15, 'bandpass', 2600 * P, 350 * P, 3, 1, o);
+      noise(t, 0.018 * g, 0.0008, 0.04, 'highpass', 3000, 0, 0.8, 1, o, S.cb);
+      tone(t + 0.13, 'square', 150 * P, 0.03 * g, 0.002, 0.07, 95 * P, 0.06, o, 700);
+    },
+    shieldBreak: function (t, q) {
+      // Enemy shield shatters: sharp glassy crack, inharmonic ring, a scatter of falling glass shards.
+      var P = q.P, g = q.g, o = q.out || rpan(), i;
+      noise(t, 0.07 * g, 0.0005, 0.045, 'highpass', 2800, 0, 0.8, 1.3, o);
+      noise(t, 0.05 * g, 0.001, 0.12, 'bandpass', 4200 * P, 1600 * P, 1.4, 1, o, S.cb);
+      fm(t, 1650 * P, 2.76, 1.8, 0.035 * g, 0.001, 0.26, o);
+      tone(t, 'triangle', 2700 * P, 0.016 * g, 0.001, 0.22, 1100 * P, 0.22, o);
+      tone(t, 'sine', 190 * P, 0.06 * g, 0.002, 0.08, 85 * P, 0.07, o);
+      for (i = 0; i < 5; i++) shard(t + 0.02 + R() * 0.2, (2600 + R() * 3600) * P, 0.011 * g, 0.06 + R() * 0.08);
+    },
+    blink: function (t, q) {
+      // Enemy teleport "fwip": airy noise flick and a sine that jumps up an octave + fifth mid-way.
+      var P = q.P, g = q.g, o = q.out || rpan();
+      noise(t, 0.035 * g, 0.006, 0.07, 'bandpass', 900 * P, 5200 * P, 1.6, 1.1, o);
+      tone(t, 'sine', 520 * P, 0.02 * g, 0.002, 0.03, 700 * P, 0.03, o);
+      tone(t + 0.032, 'sine', 1560 * P, 0.018 * g, 0.002, 0.05, 1900 * P, 0.05, o);
+    },
+    fade: function (t, q) {
+      // Ghost fades out/in: soft breathy band of air with two faint beating sines. Very quiet.
+      var P = q.P, g = q.g, o = q.out || rpan(), f = (1250 + R() * 150) * P;
+      noise(t, 0.014 * g, 0.07, 0.2, 'bandpass', 1500 * P, 3600 * P, 1.8, 0.9, o);
+      tone(t, 'sine', f, 0.006 * g, 0.06, 0.2, f * 1.06, 0.26, o);
+      tone(t, 'sine', f * 1.5 + 7, 0.004 * g, 0.07, 0.18, 0, 0, o);
+    }
+  };
+
+  var Q = { P: 1, g: 1, sz: 0.5, cb: 0, out: null, kr: 1, key: 440 };
+
+  function play(e, name, o, now) {
+    var c = CFG[name], last = e.last[name];
+    if (last != null && now - last < c[0]) return;
+    var st = e.ac.state, running = e.offline || st === 'running';
+    // While a realtime context is not running its clock is frozen: allow only a few voices so nothing
+    // piles up into a burst on resume.
+    var nLo = prune(e.live, now), nAll = nLo + prune(e.liveHi, now);
+    if (!running ? nAll >= 6 : c[1] ? nAll >= HARD : (nLo >= SOFT || nAll >= HARD)) return;
+    e.last[name] = now;
+    // Recent-rate heat (time constant 0.3s): rapid repeats of the same sound get softer.
+    var hk = last != null ? (e.heat[name] || 0) * Math.exp(-(now - e.heatT[name]) / 0.3) : 0;
+    hk += 1; e.heat[name] = hk; e.heatT[name] = now;
+    e.busy = e.busy * Math.exp(-Math.max(0, now - e.busyT) / 0.3) + 1; e.busyT = now;
+    o = o && typeof o === 'object' ? o : EMPTY;
+    var g = num(o.vol, 1, 0, 2) * c[4] / (1 + c[2] * (hk - 1));
+    if (!c[1]) g /= 1 + 0.012 * Math.max(0, e.busy - 8);   // global business only softens droppable sounds
+    if (g < 0.001) return;
+    S = e; SEND = false; e.cur = c[1] ? e.liveHi : e.live;
+    var b = e.M.biome;
+    Q.P = num(o.pitch, 1, 0.25, 4);
+    Q.sz = num(o.size, 0.5, 0, 1);
+    Q.cb = Math.floor(num(o.combo, 0, 0, 1e6));
+    Q.g = g;
+    Q.out = typeof o.pan === 'number' && isFinite(o.pan) ? bus(clamp(o.pan, -1, 1)) : null;
+    Q.kr = semi(BIOMES[b].maj);
+    Q.key = keyHz(b);
+    try { SND[name](now, Q); } finally { SEND = false; }
+  }
+
+  /* ============================== music data ============================== */
+  function ch(b, t) { return { b: b, t: t }; }
+  // Chords: b = bass root, t = five ascending chord tones; all in semitones from the biome tonic (root).
+  // calm = menu + shop, drive = battle, boss = boss. maj = offset of the C-major reward jingles into this key.
+  var BIOMES = [
+    { // 0 Violet nebula: A minor / C major, bright classic synthwave
+      root: 69, maj: 0,
+      calm: [ch(-4, [-4, 0, 3, 7, 10]), ch(-2, [-2, 2, 5, 7, 12]), ch(-5, [-5, -2, 2, 5, 7]), ch(0, [0, 3, 7, 10, 14])],   // Fmaj9 G6/9 Em7 Am9
+      drive: [ch(0, [0, 3, 7, 12, 15]), ch(-4, [-4, 0, 3, 8, 12]), ch(3, [-2, 3, 7, 10, 15]), ch(-2, [-2, 2, 5, 10, 14])], // Am F C G
+      boss: [ch(0, [0, 3, 7, 12, 15]), ch(-4, [-4, 0, 3, 8, 12]), ch(5, [-7, -4, 0, 5, 8]), ch(-5, [-5, -1, 2, 7, 11])],   // Am F Dm E
+      arpW: 'square', leadW: ['sawtooth', 'sawtooth'], leadDet: 8, padW: 'sawtooth', padDet: 10, bassW: 'sawtooth',
+      bright: 1.0, spark: 0.06, sparkOct: 24, verb: 0.55, fb: 0.55, dirt: 0, vib: 12, sour: 0, bell: 0, lvl: 1.15
+    },
+    { // 1 Ice blue: B minor / dorian, airy, glassy, more echo
+      root: 71, maj: 2,
+      calm: [ch(0, [0, 3, 7, 10, 14]), ch(-4, [-4, 0, 3, 7, 10]), ch(3, [-2, 3, 7, 10, 14]), ch(-2, [-2, 2, 5, 7, 10])],   // Bm9 Gmaj9 Dmaj7 A6
+      drive: [ch(0, [0, 3, 7, 12, 15]), ch(3, [-2, 3, 7, 10, 15]), ch(-2, [-2, 2, 5, 10, 14]), ch(5, [-3, 0, 5, 9, 12])],  // Bm D A E
+      boss: [ch(0, [0, 3, 7, 12, 15]), ch(-2, [-2, 2, 5, 10, 14]), ch(-4, [-4, 0, 3, 8, 12]), ch(-5, [-5, -1, 2, 7, 11])], // Bm A G F#
+      arpW: 'triangle', leadW: ['square', 'triangle'], leadDet: 5, padW: 'triangle', padDet: 7, bassW: 'square',
+      bright: 1.25, spark: 0.16, sparkOct: 24, verb: 0.75, fb: 0.7, dirt: 0, vib: 9, sour: 0, bell: 1, lvl: 1.12
+    },
+    { // 2 Ember: D minor, low, warm, driven bass
+      root: 62, maj: -2,
+      calm: [ch(0, [0, 3, 7, 10, 14]), ch(-4, [-4, 0, 3, 7, 10]), ch(-7, [-7, -4, 0, 3, 7]), ch(-5, [-5, 0, 2, 5, 7])],   // Dm9 Bbmaj9 Gm9 A7sus4
+      drive: [ch(0, [0, 3, 7, 12, 15]), ch(-2, [-2, 2, 5, 10, 14]), ch(-4, [-4, 0, 3, 8, 12]), ch(-2, [-2, 3, 5, 10, 15])], // Dm C Bb Csus4
+      boss: [ch(0, [0, 3, 7, 12, 15]), ch(1, [-4, 1, 5, 8, 13]), ch(-4, [-4, 0, 3, 8, 12]), ch(-5, [-5, -1, 2, 7, 11])],   // Dm Eb Bb A
+      arpW: 'sawtooth', leadW: ['sawtooth', 'square'], leadDet: 12, padW: 'sawtooth', padDet: 14, bassW: 'sawtooth',
+      bright: 0.75, spark: 0.03, sparkOct: 24, verb: 0.45, fb: 0.47, dirt: 1, vib: 14, sour: 0, bell: 0, lvl: 0.95
+    },
+    { // 3 Void: E phrygian, chromatic mediants, sour detune, theremin lead
+      root: 64, maj: 0,
+      calm: [ch(0, [0, 3, 7, 10, 14]), ch(1, [1, 5, 8, 12, 19]), ch(0, [-5, 0, 3, 7, 14]), ch(-4, [-4, -1, 3, 8, 10])],    // Em9 Fmaj7#11 Em(add9) Cm(add9)
+      drive: [ch(0, [0, 3, 7, 12, 15]), ch(-4, [-4, -1, 3, 8, 11]), ch(0, [-5, 0, 3, 7, 12]), ch(1, [-4, 1, 5, 8, 13])],   // Em Cm Em F
+      boss: [ch(0, [0, 3, 7, 12, 15]), ch(-6, [-2, 1, 6, 10, 13]), ch(0, [0, 3, 7, 12, 15]), ch(1, [-4, 1, 5, 8, 13])],    // Em Bb Em F
+      arpW: 'triangle', leadW: ['sine', 'triangle'], leadDet: 18, padW: 'sawtooth', padDet: 22, bassW: 'square',
+      bright: 0.7, spark: 0.05, sparkOct: 12, verb: 0.85, fb: 0.75, dirt: 0.4, vib: 35, sour: 14, bell: 0, lvl: 0.95
+    }
+  ];
+  var MODES = {
+    menu: { bpm: [90, 88, 92, 86], prog: 'calm', arpOct: 0, leadOct: 0, pats: [0, 1, 0, 5] },
+    battle: { bpm: [124, 122, 128, 120], prog: 'drive', arpOct: -12, leadOct: 0, pats: [6, 6, 7, 3] },
+    boss: { bpm: [140, 138, 144, 136], prog: 'boss', arpOct: -12, leadOct: -12, pats: [6, 7, 6, 2] },
+    shop: { bpm: [80, 78, 82, 76], prog: 'calm', arpOct: 0, leadOct: 0, pats: [0, 5, 1, 5] }
+  };
+  // 16-step arpeggio shapes. Index i -> tones[i % 5] + 12 * floor(i / 5).
+  var PATS = [
+    [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 2, 3, 1],
+    [4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 0, 1, 2, 3, 4],
+    [0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 4, 2, 3, 2, 1, 2],
+    [0, 4, 2, 4, 1, 4, 2, 3, 0, 3, 2, 4, 1, 3, 2, 4],
+    [4, 2, 3, 1, 2, 0, 1, 3, 4, 3, 1, 2, 0, 2, 3, 4],
+    [0, 2, 4, 5, 7, 5, 4, 2, 1, 3, 5, 6, 8, 6, 5, 3],
+    [0, 2, 3, 2, 0, 2, 3, 2, 0, 2, 3, 2, 0, 2, 4, 2],
+    [0, 3, 1, 3, 2, 3, 1, 3, 0, 3, 1, 3, 2, 4, 1, 3]
+  ];
+  // Lead motifs: [phrase A, phrase B], 4 bars each, events [step, length in 16ths, chord-tone degree].
+  // Degree d -> tones[d % 5] + 12 * floor(d / 5), so the same contour follows every chord and every biome.
+  var MOT_SRC = {
+    battle: [
+      [[[0, 3, 4], [3, 3, 3], [6, 2, 2], [8, 4, 3], [12, 2, 2], [14, 2, 1]],
+       [[0, 3, 2], [3, 3, 3], [6, 2, 4], [8, 6, 4], [14, 2, 3]],
+       [[0, 3, 4], [3, 3, 3], [6, 2, 2], [8, 4, 3], [12, 2, 4], [14, 2, 5]],
+       [[0, 6, 4], [6, 2, 3], [8, 8, 2]]],
+      [[[0, 2, 2], [2, 2, 3], [4, 4, 4], [8, 2, 3], [10, 2, 2], [12, 4, 1]],
+       [[0, 6, 2], [6, 2, 1], [8, 8, 0]],
+       [[0, 2, 2], [2, 2, 3], [4, 4, 4], [8, 2, 5], [10, 2, 4], [12, 4, 3]],
+       [[0, 8, 2], [8, 4, 1], [12, 4, 0]]]
+    ],
+    menu: [
+      [[[0, 6, 2], [6, 2, 3], [8, 8, 4]],
+       [[0, 4, 3], [4, 4, 2], [8, 8, 1]],
+       [[0, 6, 2], [6, 2, 3], [8, 4, 4], [12, 4, 3]],
+       [[0, 12, 2], [12, 4, 1]]],
+      [[[0, 3, 4], [3, 3, 3], [6, 10, 2]],
+       [[0, 3, 4], [3, 3, 3], [6, 6, 2], [12, 4, 1]],
+       [[0, 4, 1], [4, 4, 2], [8, 4, 3], [12, 4, 4]],
+       [[0, 16, 3]]]
+    ],
+    boss: [
+      [[[0, 2, 3], [2, 2, 3], [4, 2, 4], [6, 2, 3], [8, 4, 2], [12, 2, 3], [14, 2, 1]],
+       [[0, 2, 3], [2, 2, 3], [4, 2, 4], [6, 2, 3], [8, 8, 4]],
+       [[0, 2, 3], [2, 2, 3], [4, 2, 4], [6, 2, 3], [8, 4, 2], [12, 2, 3], [14, 2, 1]],
+       [[0, 4, 4], [4, 4, 3], [8, 4, 2], [12, 4, 1]]],
+      [[[0, 6, 4], [6, 2, 3], [8, 6, 2], [14, 2, 1]],
+       [[0, 6, 3], [6, 2, 2], [8, 8, 1]],
+       [[0, 6, 4], [6, 2, 3], [8, 4, 2], [12, 4, 4]],
+       [[0, 4, 4], [4, 4, 3], [8, 8, 1]]]
+    ]
+  };
+  var MOTS = {};
+  (function () {
+    for (var m in MOT_SRC) {
+      if (!HAS.call(MOT_SRC, m)) continue;
+      var src = MOT_SRC[m], out = [];
+      for (var p = 0; p < src.length; p++) {
+        var ph = [];
+        for (var b = 0; b < src[p].length; b++) {
+          var arr = [], ev = src[p][b], k, j;
+          for (k = 0; k < 16; k++) arr.push(0);
+          for (j = 0; j < ev.length; j++) arr[ev[j][0]] = [ev[j][1], ev[j][2]];
+          ph.push(arr);
+        }
+        out.push(ph);
+      }
+      MOTS[m] = out;
+    }
+  })();
+
+  function keyHz(b) {
+    var f = 440 * semi((BIOMES[b].root % 12) - 9);
+    while (f < 330) f *= 2;
+    while (f >= 660) f /= 2;
+    return f;
+  }
+  function bpmOf(mode, b) { return MODES[mode].bpm[b]; }
+  function layers(md, I) {
+    if (md === 'battle') return { drums: ss(0.2, 0.3, I), bass: ss(0.4, 0.5, I), lead: ss(0.65, 0.75, I) };
+    if (md === 'boss') return { drums: 1, bass: 1, lead: ss(0.35, 0.5, I) };
+    if (md === 'menu') return { drums: 1, bass: 1, lead: 1 };
+    return { drums: 0, bass: 1, lead: 0 };
+  }
+
+  /* ============================== music graph ============================== */
+  function buildMusic(e) {
+    var ac = e.ac, sr = e.sr;
+    var M = e.M = { on: false, fading: false, stopAt: 0, mode: want.mode, pMode: null, biome: want.biome, pBiome: -1,
+      I: want.I, tI: want.I, bpm: 90, nextT: -1, step: 0, bar: 0, barIdx: 0, intro: 0, wall: Date.now(),
+      chord: null, tones: null, next: null, pat: PATS[0], lv: layers(want.mode, want.I), crash: false, roll: false,
+      grp: null, lastF: 0, lastEnd: -1, pf: {} };
+    var vol = e.musVol = gn(ac, volCurve(want.musV));
+    vol.connect(e.master);
+    var sg = M.slowG = gn(ac, want.slow ? SLOW_DIP : 1);
+    sg.connect(vol);
+    var lp = M.slowLP = flt(ac, 'lowpass', want.slow ? SLOW_HZ : e.topF, 0.707);
+    lp.connect(sg);
+    var bio = M.bio = gn(ac, BIOMES[M.biome].lvl);
+    bio.connect(lp);
+    var out = M.out = gn(ac, 0);
+    out.connect(bio);
+
+    // Reverb (send/return).
+    var vIn = M.vIn = gn(ac, 1), cv = ac.createConvolver(), vRet = M.vRet = gn(ac, 0.55);
+    cv.buffer = irBuf(ac, sr, 2.2, 0.75);
+    vIn.connect(cv); cv.connect(vRet); vRet.connect(out);
+
+    // Ping-pong echo: dIn -> A -> lowpass -> (L); lowpass -> B -> (R); B -> fb -> A.
+    var dIn = M.dIn = gn(ac, 1), dA = M.dA = dly(ac, 0.36), dB = M.dB = dly(ac, 0.36), dLP = flt(ac, 'lowpass', 2800, 0.5);
+    var toB = gn(ac, 0.6), fb = M.fb = gn(ac, 0.55), wet = gn(ac, 0.5);
+    dIn.connect(dA); dA.connect(dLP); dLP.connect(toB); toB.connect(dB); dB.connect(fb); fb.connect(dA);
+    var merger = null;
+    try { merger = ac.createChannelMerger(2); } catch (er) { merger = null; }
+    if (merger) { dLP.connect(merger, 0, 0); dB.connect(merger, 0, 1); merger.connect(wet); }
+    else { dLP.connect(wet); dB.connect(wet); }
+    wet.connect(out);
+    send(ac, wet, vIn, 0.25);
+
+    // Pad (sidechain-ducked by the kick), arp, lead, sparkles, bass (optional drive), drums.
+    M.duck = gn(ac, 1); M.duck.connect(out);
+    M.padBus = gn(ac, 1.25); M.padLP = flt(ac, 'lowpass', 1200, 0.6);
+    M.padBus.connect(M.padLP); M.padLP.connect(M.duck); send(ac, M.padLP, vIn, 0.45);
+    M.arpBus = gn(ac, 1.6); M.arpLP = flt(ac, 'lowpass', 1500, 0.9);
+    M.arpBus.connect(M.arpLP); M.arpLP.connect(out); send(ac, M.arpLP, dIn, 0.32); send(ac, M.arpLP, vIn, 0.15);
+    M.leadBus = gn(ac, 1.8); M.leadLP = flt(ac, 'lowpass', 3600, 0.7);
+    M.leadBus.connect(M.leadLP); M.leadLP.connect(out); send(ac, M.leadLP, dIn, 0.28); send(ac, M.leadLP, vIn, 0.25);
+    M.sparkBus = gn(ac, 1);
+    M.sparkBus.connect(out); send(ac, M.sparkBus, dIn, 0.45); send(ac, M.sparkBus, vIn, 0.35);
+    M.bassIn = gn(ac, 1); M.bassDry = gn(ac, 1); M.bassWet = gn(ac, 0);
+    var bsh = ac.createWaveShaper(); bsh.curve = driveCurve(4); bsh.oversample = 'none';
+    M.bassIn.connect(M.bassDry); M.bassIn.connect(bsh); bsh.connect(M.bassWet);
+    M.bassDry.connect(out); M.bassWet.connect(out);
+    M.drum = gn(ac, 0.7); M.drum.connect(out);
+    M.drumV = gn(ac, 1); M.drumV.connect(M.drum); send(ac, M.drumV, vIn, 0.3);
+    M.hatHP = flt(ac, 'highpass', 7500, 0.8); M.hatHP.connect(M.drum);
+    M.snBP = flt(ac, 'bandpass', 1900, 0.7); M.snBP.connect(M.drumV);
+    M.snHP = flt(ac, 'highpass', 5200, 0.7); M.snHP.connect(M.drumV);
+    M.crHP = flt(ac, 'highpass', 4200, 0.6); M.crHP.connect(M.drumV);
+    M.shBP = flt(ac, 'bandpass', 6800, 1.3); M.shBP.connect(M.drum);
+  }
+
+  /* ============================== music voices ============================== */
+  function mPluck(dest, type, f, t, v, a, d, det, f2) {
+    if (!(f > 20 && f < S.maxF && v > 0.0001)) return;
+    var ac = S.ac, o = ac.createOscillator(), g = ac.createGain(), p = g.gain, end = t + a + d + 0.02;
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d * 0.5);
+    if (det) o.detune.setValueAtTime(det, t);
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + a); p.exponentialRampToValueAtTime(0.0001, t + a + d);
+    o.connect(g); g.connect(dest);
+    o.start(t); o.stop(end);
+    o.onended = function () { o.onended = null; cut(o); cut(g); };
+  }
+  // Noise grain into one of the shared drum filters.
+  function nz(t, dest, v, a, d, rate) {
+    var ac = S.ac, s = ac.createBufferSource(), g = ac.createGain(), p = g.gain, end = t + a + d + 0.02;
+    s.buffer = S.nb; s.loop = true; s.playbackRate.value = rate || 1;
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + a); p.exponentialRampToValueAtTime(0.0001, t + a + d);
+    s.connect(g); g.connect(dest);
+    s.start(t, R() * 0.9); s.stop(end);
+    s.onended = function () { s.onended = null; cut(s); cut(g); };
+  }
+  function duck(t, depth) {
+    var p = S.M.duck.gain;
+    p.setTargetAtTime(1 - depth, t, 0.006);
+    p.setTargetAtTime(1, t + 0.035, 0.09);
+  }
+  function kick(t, v, dk) {
+    var M = S.M, ac = S.ac, o = ac.createOscillator(), g = ac.createGain(), p = g.gain;
+    o.type = 'sine';
+    o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + 0.002); p.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    o.connect(g); g.connect(M.drum);
+    o.start(t); o.stop(t + 0.44);
+    o.onended = function () { o.onended = null; cut(o); cut(g); };
+    mPluck(M.drum, 'triangle', 440, t, v * 0.2, 0.001, 0.035, 0, 110);   // knock: audible on phone speakers
+    if (dk) duck(t, dk);
+  }
+  function snare(t, v) {
+    var M = S.M;
+    nz(t, M.snBP, v, 0.001, 0.17);
+    nz(t, M.snHP, v * 0.5, 0.001, 0.09, 1.2);
+    mPluck(M.drum, 'triangle', 220, t, v * 0.35, 0.001, 0.07, 0, 165);
+  }
+  function hat(t, v, open) { nz(t, S.M.hatHP, v, 0.001, open ? 0.2 : 0.035); }
+  function crash(t, v) { nz(t, S.M.crHP, v, 0.002, 1.4, 0.8); }
+  function shaker(t, v) { nz(t, S.M.shBP, v, 0.012, 0.045); }
+  function tom(t, f, v) { mPluck(S.M.drum, 'sine', f, t, v, 0.002, 0.22, 0, f * 0.6); nz(t, S.M.snBP, v * 0.15, 0.001, 0.05); }
+
+  function padV(grp, type, f, t, v, atk, len, rel, det) {
+    var ac = S.ac, o = ac.createOscillator(), g = ac.createGain(), p = g.gain, end = t + len + rel;
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (det) o.detune.setValueAtTime(det, t);
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + atk);
+    p.linearRampToValueAtTime(v * 0.8, t + len); p.linearRampToValueAtTime(0, end);
+    o.connect(g); g.connect(grp);
+    o.start(t); o.stop(end + 0.02);
+    o.onended = function () { o.onended = null; cut(o); cut(g); };
+    return o;
+  }
+  // Whole-bar chord in its own group gain, so a mode switch can release it early without cancelling ramps.
+  function padChord(t, len, v, atk, rel) {
+    var M = S.M, B = BIOMES[M.biome], tn = M.chord.t, grp = gn(S.ac, 1), base = B.root - 12, first = null, i;
+    grp.connect(M.padBus);
+    M.grp = grp;
+    if (base + tn[0] < 50) base += 12;
+    for (i = 0; i < 4; i++) {
+      var f = mtof(base + tn[i]);
+      var o = padV(grp, B.padW, f, t, v, atk, len, rel, -B.padDet);
+      if (!first) first = o;
+      if (i === 0 || i === 2) padV(grp, B.padW, f, t, v * 0.8, atk, len, rel, B.padDet);
+    }
+    var prev = first.onended;
+    first.onended = function () { if (prev) prev(); cut(grp); };
+  }
+  function releasePad(t) {
+    var M = S.M;
+    if (M.grp) { try { M.grp.gain.setTargetAtTime(0, t, 0.06); } catch (er) {} M.grp = null; }
+  }
+  function bassMidi(b) {
+    var m = BIOMES[S.M.biome].root - 24 + b;
+    while (m < 36) m += 12;
+    while (m >= 48) m -= 12;
+    return m;
+  }
+  // Plucky bass: oscillator -> lowpass with a decaying envelope -> optional drive.
+  function bassN(t, midi, len, v, bright) {
+    var M = S.M, B = BIOMES[M.biome], ac = S.ac, o = ac.createOscillator(), fl = flt(ac, 'lowpass', 400, 2.5), g = ac.createGain(), p = g.gain;
+    var hi = (220 + 2400 * bright * bright) * B.bright, lo = 150 + 260 * bright;
+    o.type = M.mode === 'shop' ? 'triangle' : B.bassW;
+    o.frequency.setValueAtTime(mtof(midi), t);
+    fl.frequency.setValueAtTime(Math.max(hi, lo + 20), t);
+    fl.frequency.exponentialRampToValueAtTime(lo, t + Math.min(len, 0.22) + 0.02);
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + 0.006);
+    p.setTargetAtTime(v * 0.6, t + 0.006, Math.max(0.05, len * 0.5));
+    p.setTargetAtTime(0, t + len, 0.015);
+    o.connect(fl); fl.connect(g); g.connect(M.bassIn);
+    o.start(t); o.stop(t + len + 0.1);
+    o.onended = function () { o.onended = null; cut(o); cut(fl); cut(g); };
+  }
+  function arpN(t, ix, v, dec, oct, bellish) {
+    var M = S.M, B = BIOMES[M.biome], tn = M.tones;
+    if (R() < 0.08) ix = Math.max(0, ix + (R() < 0.5 ? -1 : 1));
+    var m = B.root + oct + tn[ix % 5] + 12 * Math.floor(ix / 5);
+    while (m > 98) m -= 12;
+    var f = mtof(m), det = B.sour ? (R() * 2 - 1) * B.sour : 0;
+    mPluck(M.arpBus, B.arpW, f, t + R() * 0.004, v, 0.004, dec, det);
+    if ((B.bell || bellish) && f * 3 < 8000) mPluck(M.sparkBus, 'sine', f * (B.bell ? 3 : 2), t, v * 0.16, 0.003, dec * 0.4, 0);
+  }
+  // Lead: two detuned oscillators, legato glide from the previous note, delayed vibrato on long notes.
+  function leadN(t, f, len, v) {
+    var M = S.M, B = BIOMES[M.biome], ac = S.ac, g = ac.createGain(), p = g.gain, end = t + len + 0.15, oscs = [], i;
+    var glide = M.lastF > 0 && Math.abs(t - M.lastEnd) < 0.05;
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v * 0.5, t + 0.012);
+    p.setTargetAtTime(v * 0.35, t + 0.012, 0.15);
+    p.setTargetAtTime(0, t + len * 0.92, 0.03);
+    g.connect(M.leadBus);
+    for (i = 0; i < 2; i++) {
+      var o = ac.createOscillator();
+      o.type = B.leadW[i];
+      if (glide) { o.frequency.setValueAtTime(M.lastF, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.045); }
+      else o.frequency.setValueAtTime(f, t);
+      o.detune.setValueAtTime(i ? B.leadDet : -B.leadDet, t);
+      o.connect(g); o.start(t); o.stop(end);
+      oscs.push(o);
+    }
+    var lfo = null, lg = null;
+    if (len > 0.28 && B.vib) {
+      lfo = ac.createOscillator(); lg = ac.createGain();
+      lfo.frequency.value = B.vib > 20 ? 4.2 : 5.4;
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(B.vib, t + 0.25);
+      lfo.connect(lg); lg.connect(oscs[0].detune); lg.connect(oscs[1].detune);
+      lfo.start(t); lfo.stop(end);
+    }
+    oscs[0].onended = function () { oscs[0].onended = null; cut(oscs[0]); cut(oscs[1]); cut(lfo); cut(lg); cut(g); };
+    M.lastF = f; M.lastEnd = t + len * 0.92;
+  }
+  function leadAt(k, t, v) {
+    var M = S.M, mot = MOTS[M.mode];
+    if (!mot) return;
+    var ev = mot[(M.barIdx >> 2) & 1][M.barIdx & 3][k];
+    if (!ev) return;
+    var B = BIOMES[M.biome], tn = M.tones, d = ev[1];
+    var m = B.root + MODES[M.mode].leadOct + tn[d % 5] + 12 * Math.floor(d / 5);
+    while (m > 93) m -= 12;
+    leadN(t, mtof(m), ev[0] * 15 / M.bpm, v);
+  }
+  function sparkle(k, t, amt) {
+    var M = S.M, B = BIOMES[M.biome];
+    if ((k & 1) || R() >= B.spark * amt) return;
+    var m = B.root + M.tones[(R() * 5) | 0] + B.sparkOct;
+    while (m > 100) m -= 12;
+    mPluck(M.sparkBus, 'sine', mtof(m), t + (R() < 0.3 ? 30 / M.bpm : 0), 0.03 + R() * 0.02, 0.01, 0.8, 0);
+  }
+
+  /* ============================== sequencer ============================== */
+  function chordAt(bar) {
+    var M = S.M, prog = BIOMES[M.biome][MODES[M.mode].prog], bi = bar & 3;
+    // battle / menu: second 8 bars rotate the loop by two chords (a B section over the same motif)
+    if ((M.mode === 'battle' || M.mode === 'menu') && ((bar >> 3) & 1)) bi = (bi + 2) & 3;
+    return prog[bi];
+  }
+  function setDelay(t) {
+    var M = S.M, d = 45 / M.bpm;   // dotted eighth
+    M.dA.delayTime.setTargetAtTime(d, t, 0.05);
+    M.dB.delayTime.setTargetAtTime(d, t, 0.05);
+  }
+  function applyBiome(t) {
+    var M = S.M, B = BIOMES[M.biome];
+    M.bio.gain.setTargetAtTime(B.lvl, t, 0.1);
+    M.vRet.gain.setTargetAtTime(B.verb, t, 0.2);
+    M.fb.gain.setTargetAtTime(B.fb, t, 0.1);
+    M.bassDry.gain.setTargetAtTime(1 - 0.6 * B.dirt, t, 0.05);
+    M.bassWet.gain.setTargetAtTime(0.5 * B.dirt, t, 0.05);
+    M.pf = {};
+  }
+  function setF(node, f, key, t, tau) {
+    var M = S.M, old = M.pf[key];
+    if (old && Math.abs(f - old) < old * 0.03) return;
+    M.pf[key] = f;
+    node.frequency.setTargetAtTime(f, t, tau || 0.15);
+  }
+  function params(t) {
+    var M = S.M, B = BIOMES[M.biome], I = M.I, md = M.mode, br = B.bright;
+    var af = md === 'battle' ? 900 * Math.pow(2, 1.9 * I) : md === 'boss' ? 1100 * Math.pow(2, 1.5 * I) : md === 'menu' ? 2400 : 1700;
+    var pf = md === 'battle' ? 700 + 1600 * I : md === 'boss' ? 800 + 1000 * I : md === 'menu' ? 1500 : 950;
+    var lf = md === 'menu' ? 2000 : md === 'boss' ? 2800 : 3600;
+    setF(M.arpLP, clamp(af * br, 300, 9000), 'a', t);
+    setF(M.padLP, clamp(pf * br, 300, 6000), 'p', t);
+    setF(M.leadLP, clamp(lf * br, 800, 8000), 'l', t);
+  }
+  function beginBar(t) {
+    var M = S.M;
+    if (M.pBiome >= 0) {
+      M.biome = M.pBiome; M.pBiome = -1; M.bar = 0;
+      M.bpm = bpmOf(M.mode, M.biome);
+      applyBiome(t); setDelay(t);
+    }
+    var old = M.lv, mo = MODES[M.mode];
+    M.barIdx = M.bar;
+    M.chord = chordAt(M.bar);
+    M.next = chordAt(M.bar + 1);
+    M.tones = M.chord.t;
+    M.pat = PATS[((M.bar & 7) >= 4 && R() < 0.2) ? (R() * PATS.length) | 0 : mo.pats[M.bar & 3]];
+    M.lv = layers(M.mode, M.I);
+    // crash on phrase starts and when a layer enters
+    M.crash = M.lv.drums >= 0.5 && ((M.barIdx > 0 && (M.barIdx & 7) === 0) ||
+      (old.drums < 0.5 && M.mode === 'battle') || (old.lead < 0.5 && M.lv.lead >= 0.5 && M.mode !== 'menu'));
+    M.roll = false;
+    if (M.intro > 0) M.intro--;
+    M.bar++;
+  }
+  function switchMode(t) {
+    var M = S.M, prevLv = M.lv;
+    M.mode = M.pMode; M.pMode = null;
+    releasePad(t);
+    M.step = 0; M.bar = 0; M.intro = M.mode === 'menu' ? 2 : 0;
+    M.bpm = bpmOf(M.mode, M.biome);
+    M.pf = {};
+    setDelay(t);
+    M.lv = { drums: 1, bass: 1, lead: 1 };   // suppress the entry crash in beginBar; accents handled here
+    if (M.mode === 'boss') { kick(t, 0.5, 0); crash(t, 0.12); mPluck(M.drum, 'sine', 90, t, 0.28, 0.003, 0.9, 0, 32); }
+    else if (M.mode === 'battle' && M.I > 0.25) crash(t, 0.08);
+    else M.lv = prevLv;
+  }
+
+  function stepMusic(k, t) {
+    var M = S.M, md = M.mode, I = M.I, L = M.lv, sd = 15 / M.bpm, c = M.chord, bi = M.barIdx, mo = MODES[md];
+    if (md === 'menu') {
+      if (k === 0) padChord(t, 16 * sd, 0.04, 0.45, 1.0);
+      if (k === 0) bassN(t, bassMidi(c.b), 6 * sd, 0.13, 0.25);
+      else if (k === 6) bassN(t, bassMidi(c.b), 2 * sd, 0.08, 0.2);
+      else if (k === 8) bassN(t, bassMidi(c.b) + 12, 4 * sd, 0.1, 0.25);
+      else if (k === 12) bassN(t, bassMidi(c.b + 7), 4 * sd, 0.1, 0.25);
+      if (M.intro <= 0) {
+        if (k === 0 || k === 10 || (k === 7 && R() < 0.25)) kick(t, k === 0 ? 0.42 : 0.3, 0.3);
+        if (k === 8) snare(t, 0.24);
+        if ((k & 1) === 0) hat(t, (k & 3) === 2 ? 0.07 : 0.045, false);
+        else if (R() < 0.18) hat(t, 0.022, false);
+        if (k === 14 && (bi & 3) === 3) hat(t, 0.05, true);
+      }
+      if ((k & 1) === 0) arpN(t, M.pat[k], k === 0 ? 0.095 : 0.085, 0.35, mo.arpOct);
+      if ((bi & 15) >= 8) leadAt(k, t, 0.06);
+      sparkle(k, t, 0.6);
+    } else if (md === 'battle') {
+      var Ld = L.drums, Lb = L.bass, Ll = L.lead;
+      if (k === 0) padChord(t, 16 * sd, 0.03 + 0.012 * (1 - Lb), 0.12, 0.5);
+      var a16 = Ll > 0.5 || (I > 0.55 && R() < (I - 0.5) * 1.4);
+      if ((k & 1) === 0 || a16) {
+        var av = (k & 1) ? 0.05 : 0.075;
+        if ((k & 3) === 0) av *= 1.15;
+        arpN(t, M.pat[k], av * (1.05 + 0.15 * I) * (Ll > 0.5 ? 0.85 : 1), Ll > 0.5 ? 0.14 : 0.22, mo.arpOct);
+      }
+      if (Ld > 0.02) {
+        if ((k & 3) === 0) kick(t, 0.42 * Ld, 0.45 * Ld);
+        if (k === 14 && I > 0.8 && R() < 0.4) kick(t, 0.26 * Ld, 0);
+        if (k === 4 || k === 12) snare(t, 0.24 * Ld);
+        if ((k & 3) === 2) hat(t, 0.07 * Ld, I > 0.85);
+        else if ((k & 1) && I > 0.5) hat(t, 0.035 * Ld * ss(0.5, 0.8, I), false);
+        if ((bi & 7) === 7 && k >= 12) snare(t, (0.1 + 0.05 * (k - 12)) * Ld);
+        if (k === 0 && M.crash) crash(t, 0.09 * Ld);
+      } else {
+        // drums about to enter: snare roll into the next bar
+        if (k === 12 && ss(0.2, 0.3, M.I) > 0.5) M.roll = true;
+        if (M.roll && k >= 12) snare(t, 0.06 + 0.05 * (k - 12));
+      }
+      if (Lb > 0.02) {
+        if ((k & 1) === 0) bassN(t, bassMidi(c.b) + ((k & 3) === 2 ? 12 : 0), 1.7 * sd, 0.15 * Lb, 0.45 + 0.4 * I);
+        else if (I > 0.82) bassN(t, bassMidi(c.b), 0.8 * sd, 0.08 * Lb, 0.4);
+      }
+      if (Ll > 0.02) leadAt(k, t, 0.065 * Ll);
+      sparkle(k, t, 0.5 + I);
+    } else if (md === 'boss') {
+      if (k === 0) padChord(t, 16 * sd, 0.028, 0.08, 0.4);
+      arpN(t, M.pat[k], (0.045 + 0.035 * I) * ((k & 3) === 0 ? 1.2 : 1), 0.12, mo.arpOct);
+      if ((k & 3) === 0) kick(t, 0.45, 0.45);
+      if (k === 10 || (k === 14 && I > 0.6)) kick(t, 0.3, 0.25);
+      if (k === 4 || k === 12) snare(t, 0.25);
+      if (k === 15 && R() < 0.5) snare(t, 0.08);
+      hat(t, ((k & 1) ? 0.03 : 0.055) * (0.6 + 0.4 * I), (k & 3) === 2 && I > 0.7);
+      if (k === 0 && (bi & 3) === 0) crash(t, 0.1);
+      if ((bi & 7) === 7 && k >= 12) tom(t, 230 - 35 * (k - 12), 0.28);
+      var gk = k & 3;
+      if (gk !== 1) {   // gallop: x . x x
+        var bn = k === 15 ? bassMidi(M.next.b) - 1 : bassMidi(c.b) + (k === 14 ? 12 : 0);
+        bassN(t, bn, (gk === 0 ? 1.6 : 0.85) * sd, gk === 0 ? 0.17 : 0.12, 0.5 + 0.4 * I);
+      }
+      if (L.lead > 0.02) leadAt(k, t, 0.06 * L.lead);
+      sparkle(k, t, 0.4);
+    } else {   // shop
+      if (k === 0) padChord(t, 16 * sd, 0.042, 0.9, 1.4);
+      if (k === 0) bassN(t, bassMidi(c.b), 11 * sd, 0.1, 0.12);
+      if (k === 12) bassN(t, bassMidi(c.b + 7), 3.5 * sd, 0.06, 0.12);
+      if ((k & 1) === 0 && (k === 0 || R() < 0.72)) arpN(t, M.pat[k], 0.07, 0.6, mo.arpOct, true);
+      if ((k & 1) === 0) shaker(t, (k & 3) === 2 ? 0.035 : 0.02);
+      sparkle(k, t, 0.8);
+    }
+  }
+
+  // Schedule 16th steps until `until`. Mode switches land on a beat, biome switches on a bar.
+  function pump(until) {
+    var M = S.M, guard = 0;
+    while (M.nextT < until && guard++ < 96) {
+      var t = M.nextT;
+      if (!M.on && (!M.fading || t >= M.stopAt)) break;
+      if (M.pMode && (M.step & 3) === 0) switchMode(t);
+      if (M.step === 0) beginBar(t);
+      if ((M.step & 3) === 0) params(t);
+      try { stepMusic(M.step, t); } catch (er) {}
+      M.nextT = t + 15 / M.bpm;
+      M.step = (M.step + 1) & 15;
+    }
+  }
+
+  function stopTimer(e) { if (e.timer) { try { clearInterval(e.timer); } catch (er) {} e.timer = 0; } }
+  function tick(e) {
+    try {
+      var M = e.M, ac = e.ac;
+      if (ac.state === 'closed' || (!M.on && !M.fading)) { stopTimer(e); return; }
+      var now = ac.currentTime, wall = Date.now(), dt = clamp((wall - M.wall) / 1000, 0, 0.5);
+      M.wall = wall;
+      M.I += (M.tI - M.I) * (1 - Math.exp(-dt / (M.tI > M.I ? 0.35 : 1.4)));
+      S = e; e.cur = null;
+      if (M.fading && now >= M.stopAt) { M.fading = false; releasePad(now); stopTimer(e); return; }
+      if ((typeof document !== 'undefined' && document.hidden) || ac.state !== 'running') return;
+      // Fell behind (hidden tab, stalled main thread, clock jump): restart on a fresh bar, never catch up.
+      if (M.nextT < now + 0.015 || M.nextT > now + 5) { releasePad(now); M.nextT = now + 0.08; M.step = 0; }
+      pump(now + AHEAD);
+    } catch (er) {}
+  }
+  function ensureTimer(e) {
+    if (e.offline || e.timer) return;
+    e.timer = setInterval(function () { tick(e); }, TICK_MS);
+    tick(e);
+  }
+
+  function musicStart(e, t, mode, biome, I) {
+    var M = e.M, p = M.out.gain;
+    S = e;
+    if (M.on) return;
+    if (M.fading) {   // restarted during the fade-out: just fade back up
+      M.on = true; M.fading = false;
+      hold(p, t); p.linearRampToValueAtTime(MUS_OUT, t + 0.4);
+      ensureTimer(e);
+      return;
+    }
+    M.on = true; M.mode = mode; M.pMode = null; M.biome = biome; M.pBiome = -1;
+    M.I = M.tI = I; M.wall = Date.now();
+    M.bpm = bpmOf(mode, biome); M.step = 0; M.bar = 0; M.intro = mode === 'menu' ? 2 : 0;
+    M.lv = layers(mode, I); M.nextT = t + 0.06; M.lastF = 0; M.pf = {};
+    applyBiome(t); setDelay(t);
+    hold(p, t); p.linearRampToValueAtTime(MUS_OUT, t + FADE_IN);
+    ensureTimer(e);
+  }
+  function musicStop(e, t) {
+    var M = e.M, p = M.out.gain;
+    if (!M.on) return;
+    M.on = false; M.fading = true; M.stopAt = t + FADE_OUT;
+    hold(p, t); p.linearRampToValueAtTime(0, t + FADE_OUT);
+  }
+  function musicMode(e, m) {
+    var M = e.M;
+    if (!M.on && !M.fading) { M.mode = m; M.pMode = null; return; }
+    M.pMode = m === M.mode ? null : m;
+  }
+  function musicBiome(e, i, t) {
+    var M = e.M;
+    S = e;
+    if (!M.on && !M.fading) { M.biome = i; M.pBiome = -1; applyBiome(t); return; }
+    M.pBiome = i === M.biome ? -1 : i;
+  }
+  function applySlow(e, on, t) {
+    var M = e.M, f = M.slowLP.frequency, g = M.slowG.gain;
+    hold(f, t); hold(g, t);
+    if (on) { f.exponentialRampToValueAtTime(SLOW_HZ, t + 0.12); g.linearRampToValueAtTime(SLOW_DIP, t + 0.12); }
+    else { f.exponentialRampToValueAtTime(e.topF, t + 0.2); g.linearRampToValueAtTime(1, t + 0.2); }
+  }
+
+  /* ============================== lifecycle ============================== */
+  function silentPing(ac) {   // older iOS needs a sound started inside the gesture to unlock output
+    try {
+      var b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource();
+      s.buffer = b; s.connect(ac.destination); s.start(0);
+      s.onended = function () { s.onended = null; cut(s); };
+    } catch (er) {}
+  }
+  function listen() {
+    if (listening || typeof document === 'undefined' || !document.addEventListener) return;
+    listening = true;
+    document.addEventListener('visibilitychange', function () {
+      try {
+        if (!E) return;
+        var ac = E.ac;
+        if (document.hidden) {
+          if (ac.state === 'running' && typeof ac.suspend === 'function') { E.autoSusp = true; quiet(ac.suspend()); }
+        } else if (E.autoSusp) {
+          E.autoSusp = false;
+          if (ac.state !== 'running' && ac.state !== 'closed') quiet(ac.resume());
+        }
+      } catch (er) {}
+    });
+  }
+  function nudge(e) {   // a context that dropped out (iOS interruption) gets a resume attempt at most once a second
+    try {
+      var ac = e.ac, st = ac.state, w = Date.now();
+      if (st !== 'running' && st !== 'closed' && w - e.resumeT > 1000 && !(typeof document !== 'undefined' && document.hidden)) {
+        e.resumeT = w; quiet(ac.resume());
+      }
+    } catch (er) {}
+  }
+
+  /* ============================== public API ============================== */
+  var NAMES = [];
+  for (var nm in CFG) if (HAS.call(CFG, nm)) NAMES.push(nm);
+
+  window.FXA = {
+    unlock: function () {
+      try {
+        if (E && E.ac.state === 'closed') { stopTimer(E); E = null; }
+        if (!E) {
+          if (!ACtor) return;
+          var ac;
+          try { ac = new ACtor({ latencyHint: 'interactive' }); } catch (er) { ac = new ACtor(); }
+          E = mkEngine(ac, ac.destination, false);
+          listen();
+        }
+        var c = E.ac;
+        if (c.state !== 'running') { quiet(c.resume()); silentPing(c); }
+        if (want.music && !E.M.on) musicStart(E, c.currentTime, want.mode, want.biome, want.I);
+      } catch (er) {}
+    },
+    sfx: function (name, opts) {
+      try {
+        var e = E;
+        if (!e || typeof name !== 'string' || !HAS.call(CFG, name)) return;
+        var st = e.ac.state;
+        if (st === 'closed') return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (st !== 'running') nudge(e);
+        play(e, name, opts, e.ac.currentTime);
+      } catch (er) {}
+    },
+    music: {
+      start: function () {
+        try { want.music = true; if (E) musicStart(E, E.ac.currentTime, want.mode, want.biome, want.I); } catch (er) {}
+      },
+      stop: function () {
+        try { want.music = false; if (E) musicStop(E, E.ac.currentTime); } catch (er) {}
+      },
+      setMode: function (m) {
+        try {
+          if (typeof m !== 'string' || !HAS.call(MODES, m)) return;
+          want.mode = m;
+          if (E) musicMode(E, m);
+        } catch (er) {}
+      },
+      setIntensity: function (v) {
+        try {
+          v = +v;
+          if (v !== v) return;
+          want.I = clamp(v, 0, 1);
+          if (E) E.M.tI = want.I;
+        } catch (er) {}
+      },
+      setBiome: function (i) {
+        try {
+          i = +i;
+          if (i !== i) return;
+          i = clamp(Math.floor(i), 0, BIOMES.length - 1);
+          want.biome = i;
+          if (E) musicBiome(E, i, E.ac.currentTime);
+        } catch (er) {}
+      },
+      setSlowmo: function (on) {
+        try {
+          on = !!on;
+          if (on === want.slow) return;
+          want.slow = on;
+          if (E) applySlow(E, on, E.ac.currentTime);
+        } catch (er) {}
+      },
+      get playing() { try { return !!(E && E.M.on); } catch (er) { return false; } },
+      get mode() { return want.mode; }
+    },
+    setVolumes: function (s, m) {
+      try {
+        want.sfxV = num(s, want.sfxV, 0, 1);
+        want.musV = num(m, want.musV, 0, 1);
+        if (E) {
+          var t = E.ac.currentTime;
+          E.sfxVol.gain.setTargetAtTime(volCurve(want.sfxV), t, 0.03);
+          E.musVol.gain.setTargetAtTime(volCurve(want.musV), t, 0.03);
+        }
+      } catch (er) {}
+    },
+    get ctx() { return E ? E.ac : null; },
+
+    /* ---- debug / test helpers (not needed by the game) ---- */
+    _names: NAMES.slice(),
+    get _voices() { try { return E ? load(E, E.ac.currentTime) : 0; } catch (er) { return 0; } },
+    // Render offline: cfg {dur, sr, music: bool, mode, biome, intensity, noFade, events: [[t, kind, a, b]]}
+    // kinds: 'sfx' name opts | 'mode' m | 'intensity' v | 'biome' i | 'slowmo' on | 'stop' | 'start'.
+    // Resolves to the rendered AudioBuffer.
+    _offline: function (cfg) {
+      try {
+        cfg = cfg || {};
+        var sr = cfg.sr || 44100, dur = cfg.dur || 4, oac = new OACtor(2, Math.ceil(sr * dur), sr);
+        var e = mkEngine(oac, oac.destination, true), M = e.M, evs = (cfg.events || []).slice(), i;
+        evs.sort(function (a, b) { return a[0] - b[0]; });
+        e.sfxVol.gain.value = 1; e.musVol.gain.value = 1;   // offline renders ignore the user volumes
+        if (cfg.mute) for (i = 0; i < cfg.mute.length; i++) if (M[cfg.mute[i]] && M[cfg.mute[i]].gain) M[cfg.mute[i]].gain.value = 0;
+        if (cfg.music) {
+          musicStart(e, 0, cfg.mode || 'battle', cfg.biome || 0, cfg.intensity || 0);
+          if (cfg.noFade) { M.out.gain.cancelScheduledValues(0); M.out.gain.setValueAtTime(MUS_OUT, 0); }
+        }
+        var pumpTo = function (u) {   // pump() caps steps per call; offline needs to cover long spans
+          for (var g = 0; g < 1000 && (M.on || M.fading) && M.nextT < u; g++) { S = e; pump(Math.min(u, M.nextT + 4)); }
+        };
+        for (i = 0; i < evs.length; i++) {
+          var ev = evs[i], t = ev[0];
+          pumpTo(t);
+          S = e;
+          if (ev[1] === 'sfx') play(e, ev[2], ev[3], t);
+          else if (ev[1] === 'mode') musicMode(e, ev[2]);
+          else if (ev[1] === 'intensity') M.I = M.tI = clamp(+ev[2], 0, 1);
+          else if (ev[1] === 'biome') musicBiome(e, ev[2], t);
+          else if (ev[1] === 'slowmo') applySlow(e, !!ev[2], t);
+          else if (ev[1] === 'stop') musicStop(e, t);
+          else if (ev[1] === 'start') musicStart(e, t, cfg.mode || 'battle', cfg.biome || 0, M.I);
+        }
+        pumpTo(dur);
+        return oac.startRendering();
+      } catch (er) { return Promise.reject(er); }
+    }
+  };
+})();
