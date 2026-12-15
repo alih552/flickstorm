@@ -15,7 +15,7 @@
    scripts/site/build-landing.cjs add "iOS" to gamePlatform and operatingSystem
    (the data for search engines), and run it.
    ========================================================================== */
-.appstore-live{display:none!important}
+.appstore-soon{display:none!important}
 
 /* ---------- fonts (self-hosted, SIL Open Font License, see fonts/) ---------- */
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url(fonts/bungee-400.woff2) format("woff2")}
