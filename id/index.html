@@ -76,7 +76,13 @@
  ],
  "operatingSystem": "Android 8.0 or later, Web browser",
  "playMode": "https://schema.org/SinglePlayer",
- "inLanguage": "en",
+ "inLanguage": [
+  "en",
+  "pt-BR",
+  "es-419",
+  "id",
+  "ru"
+ ],
  "isAccessibleForFree": true,
  "datePublished": "2026-12-14",
  "installUrl": "https://play.google.com/store/apps/details?id=com.flickstorm.game",
@@ -125,9 +131,6 @@
       <a class="store ios appstore-live" href="https://apps.apple.com/app/id6847053475"><small>Download di</small> <b>App Store</b></a>
     </div>
     <p class="fine"><b>Gratis.</b> Tanpa iklan. Tanpa pembelian. Tanpa akun. Bisa offline.</p>
-    <!-- GAME LANGUAGE NOTICE: the game's own text is English today. When the game is translated into this language,
-         set "gameLanguage" to "" in scripts/site/landing/id.json and run build-landing.cjs: this paragraph goes away. -->
-    <p class="fine game-language">Untuk saat ini, teks di dalam game masih berbahasa Inggris.</p>
   </div>
   <div class="heroart">
     <img class="back" src="../shots/05_boss.webp" width="540" height="960" alt="" loading="lazy" decoding="async">
@@ -171,11 +174,11 @@
   <!-- THE NUMBERS: this list is the only place on the page that states them. They come from scripts/site/landing/facts.json. -->
   <ul class="nums">
     <li><b>68</b> kartu upgrade</li>
-    <li><b>16</b> jenis musuh</li>
+    <li><b>22</b> jenis musuh</li>
     <li><b>7</b> hero</li>
     <li><b>4</b> bos</li>
     <li><b>4</b> wilayah</li>
-    <li><b>17</b> trofi</li>
+    <li><b>26</b> trofi</li>
   </ul>
   <div class="grid">
     <div class="card">
@@ -207,13 +210,15 @@
       <ul>
         <li>Hero yang mengubah cara bermainmu.</li>
         <li>Bengkel berisi upgrade permanen.</li>
-        <li>Boss Rush, level Heat kalau permainan mulai terasa terlalu mudah, dan trofi untuk diraih.</li>
+        <li>Level Heat, masing-masing dengan aturan baru, kalau permainan mulai terasa terlalu mudah.</li>
+        <li>Rekor setiap hero, Boss Rush, dan trofi untuk diraih.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Daily Rift</h3>
       <ul>
-        <li>Rift baru setiap hari, dengan hero yang sudah ditentukan dan aturannya sendiri.</li>
+        <li>Rift baru setiap hari, dengan hero yang sudah ditentukan dan dua aturan tambahan sekaligus.</li>
+        <li>Satu run resmi per hari, run latihan kapan saja, dan riwayat tiga puluh hari terakhir.</li>
         <li>Sama untuk semua pemain, jadi skor bisa dibandingkan dengan adil.</li>
       </ul>
     </div>
@@ -223,6 +228,7 @@
         <li>Tanpa iklan. Tanpa pembelian. Tanpa akun.</li>
         <li>Bisa dimainkan sepenuhnya offline.</li>
         <li>Satu tangan, layar tegak, run singkat.</li>
+        <li>Dalam bahasa Indonesia, Inggris, Portugis Brasil, Spanyol Amerika Latin, dan Rusia.</li>
       </ul>
     </div>
   </div>
@@ -251,23 +257,27 @@
   <div class="faq">
     <div class="qa">
       <h3>Bagaimana cara mainnya?</h3>
-      <p>Sentuh layar di mana saja, tarik ke belakang seperti ketapel, lalu lepaskan. Waktu melambat saat kamu membidik. Sisanya dijelaskan di "How to play" pada menu utama.</p>
+      <p>Sentuh layar di mana saja, tarik ke belakang seperti ketapel, lalu lepaskan. Waktu melambat saat kamu membidik. Sisanya dijelaskan di "Cara main" pada menu utama.</p>
     </div>
     <div class="qa">
       <h3>Bisa dicoba tanpa menginstal?</h3>
-      <p>Bisa. <a href="../play/?src=faq-id">Mainkan Flickstorm di browser</a>, di HP atau di komputer. Itu game lengkapnya. Progres di browser tetap tersimpan di browser itu; "Copy save code" di Settings memindahkannya ke aplikasi.</p>
+      <p>Bisa. <a href="../play/?src=faq-id">Mainkan Flickstorm di browser</a>, di HP atau di komputer. Itu game lengkapnya. Progres di browser tetap tersimpan di browser itu; "Salin kode" di Pengaturan memindahkannya ke aplikasi.</p>
     </div>
     <div class="qa">
       <h3>Bisa dimainkan di perangkat apa saja?</h3>
       <p>HP dan tablet Android dengan Android 8.0 atau lebih baru, lewat Google Play. <span class="appstore-soon">Versi iPhone dan iPad sedang menunggu peninjauan Apple.</span><span class="appstore-live">iPhone dan iPad, lewat App Store.</span> Game dimainkan dalam posisi tegak dengan satu tangan.</p>
     </div>
     <div class="qa">
+      <h3>Game ini tersedia dalam bahasa apa saja?</h3>
+      <p>Bahasa Indonesia, Inggris, Portugis Brasil, Spanyol Amerika Latin, dan Rusia. Game memakai bahasa HP atau browser-mu, dan bisa diganti lewat Bahasa di Pengaturan.</p>
+    </div>
+    <div class="qa">
       <h3>Progres game disimpan di mana?</h3>
-      <p>Hanya di perangkatmu. Kalau game dihapus, progresnya ikut hilang, kecuali cadangan perangkatmu memulihkannya. Di Settings ada "Copy save code" dan "Load save code" untuk memindahkan progres ke perangkat lain secara manual.</p>
+      <p>Hanya di perangkatmu. Kalau game dihapus, progresnya ikut hilang, kecuali cadangan perangkatmu memulihkannya. Di Pengaturan ada "Salin kode" dan "Muat kode" untuk memindahkan progres ke perangkat lain secara manual.</p>
     </div>
     <div class="qa">
       <h3>Bagaimana cara mereset progres?</h3>
-      <p>Buka Settings di dalam game, gulir sampai paling bawah, lalu ketuk "Reset all progress". Game akan meminta konfirmasi dua kali, lalu menghapus semua yang sudah terbuka, semua upgrade, dan semua rekor. Ini tidak bisa dibatalkan, jadi gunakan "Copy save code" dulu kalau nanti kamu mungkin ingin progresnya kembali.</p>
+      <p>Buka Pengaturan di dalam game, gulir sampai paling bawah, lalu ketuk "Reset semua progres". Game akan meminta konfirmasi dua kali, lalu menghapus semua yang sudah terbuka, semua upgrade, dan semua rekor. Ini tidak bisa dibatalkan, jadi gunakan "Salin kode" dulu kalau nanti kamu mungkin ingin progresnya kembali.</p>
     </div>
     <div class="qa">
       <h3>Apakah perlu internet?</h3>
@@ -275,7 +285,7 @@
     </div>
     <div class="qa">
       <h3>Bagaimana cara mematikan statistik bermain?</h3>
-      <p>Buka Settings di dalam game, gulir ke "Play statistics", lalu pilih Off. Setelah itu tidak ada lagi yang dicatat atau dikirim, dan permainannya tetap sama. Rinciannya ada di <a href="../privacy.html" hreflang="en">kebijakan privasi</a> (dalam bahasa Inggris).</p>
+      <p>Buka Pengaturan di dalam game, gulir ke "Statistik bermain", lalu pilih Mati. Setelah itu tidak ada lagi yang dicatat atau dikirim, dan permainannya tetap sama. Rinciannya ada di <a href="../privacy.html" hreflang="en">kebijakan privasi</a> (dalam bahasa Inggris).</p>
     </div>
     <div class="qa">
       <h3>Apakah ada pembelian di dalam game?</h3>
@@ -283,7 +293,7 @@
     </div>
     <div class="qa">
       <h3>Suaranya tidak keluar.</h3>
-      <p>Di iPhone, periksa tombol dering/senyap dan volumenya. Di dalam game, tombol suara dan musik ada di menu jeda dan Settings.</p>
+      <p>Di iPhone, periksa tombol dering/senyap dan volumenya. Di dalam game, tombol suara dan musik ada di menu jeda dan Pengaturan. Kalau di iPhone suara tetap mati setelah keluar dari game lalu kembali, perbarui game-nya: masalah ini sudah diperbaiki.</p>
     </div>
   </div>
 </section>

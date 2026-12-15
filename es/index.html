@@ -76,7 +76,13 @@
  ],
  "operatingSystem": "Android 8.0 or later, Web browser",
  "playMode": "https://schema.org/SinglePlayer",
- "inLanguage": "en",
+ "inLanguage": [
+  "en",
+  "pt-BR",
+  "es-419",
+  "id",
+  "ru"
+ ],
  "isAccessibleForFree": true,
  "datePublished": "2026-12-14",
  "installUrl": "https://play.google.com/store/apps/details?id=com.flickstorm.game",
@@ -125,9 +131,6 @@
       <a class="store ios appstore-live" href="https://apps.apple.com/app/id6847053475"><small>Consíguelo en el</small> <b>App Store</b></a>
     </div>
     <p class="fine"><b>Gratis.</b> Sin anuncios. Sin compras. Sin cuenta. Funciona sin conexión.</p>
-    <!-- GAME LANGUAGE NOTICE: the game's own text is English today. When the game is translated into this language,
-         set "gameLanguage" to "" in scripts/site/landing/es.json and run build-landing.cjs: this paragraph goes away. -->
-    <p class="fine game-language">Por ahora, los textos del juego están en inglés.</p>
   </div>
   <div class="heroart">
     <img class="back" src="../shots/05_boss.webp" width="540" height="960" alt="" loading="lazy" decoding="async">
@@ -171,11 +174,11 @@
   <!-- THE NUMBERS: this list is the only place on the page that states them. They come from scripts/site/landing/facts.json. -->
   <ul class="nums">
     <li><b>68</b> cartas de mejora</li>
-    <li><b>16</b> tipos de enemigos</li>
+    <li><b>22</b> tipos de enemigos</li>
     <li><b>7</b> héroes</li>
     <li><b>4</b> jefes</li>
     <li><b>4</b> regiones</li>
-    <li><b>17</b> trofeos</li>
+    <li><b>26</b> trofeos</li>
   </ul>
   <div class="grid">
     <div class="card">
@@ -207,13 +210,15 @@
       <ul>
         <li>Héroes que cambian tu forma de jugar.</li>
         <li>Un taller de mejoras permanentes.</li>
-        <li>Boss Rush, niveles de Heat para cuando se vuelva demasiado fácil y trofeos por ganar.</li>
+        <li>Niveles de Heat, cada uno con una regla nueva, para cuando el juego te resulte demasiado fácil.</li>
+        <li>Récords de cada héroe, Boss Rush y trofeos por ganar.</li>
       </ul>
     </div>
     <div class="card">
       <h3>El Daily Rift</h3>
       <ul>
-        <li>Un rift nuevo cada día, con un héroe fijo y sus propias reglas.</li>
+        <li>Un Daily Rift nuevo cada día, con un héroe fijo y dos reglas extra a la vez.</li>
+        <li>Una partida oficial por día, práctica cuando quieras y el historial de los últimos treinta días.</li>
         <li>Es igual para todos los jugadores, así que comparar puntajes es justo.</li>
       </ul>
     </div>
@@ -223,6 +228,7 @@
         <li>Sin anuncios. Sin compras. Sin cuenta.</li>
         <li>Funciona totalmente sin conexión.</li>
         <li>Una mano, pantalla vertical, partidas cortas.</li>
+        <li>En español, inglés, portugués de Brasil, indonesio y ruso.</li>
       </ul>
     </div>
   </div>
@@ -251,23 +257,27 @@
   <div class="faq">
     <div class="qa">
       <h3>¿Cómo se juega?</h3>
-      <p>Toca en cualquier parte, arrastra hacia atrás como con una resortera y suelta. El tiempo se ralentiza mientras apuntas. "How to play", en la pantalla de título, explica el resto.</p>
+      <p>Toca en cualquier parte, arrastra hacia atrás como con una resortera y suelta. El tiempo se ralentiza mientras apuntas. "Cómo jugar", en la pantalla de título, explica el resto.</p>
     </div>
     <div class="qa">
       <h3>¿Puedo probarlo sin instalarlo?</h3>
-      <p>Sí. <a href="../play/?src=faq-es">Juega Flickstorm en tu navegador</a>, en el celular o en la computadora. Es el juego completo. El progreso que hagas en el navegador se queda en ese navegador; "Copy save code", en Settings, lo pasa a la app.</p>
+      <p>Sí. <a href="../play/?src=faq-es">Juega Flickstorm en tu navegador</a>, en el celular o en la computadora. Es el juego completo. El progreso que hagas en el navegador se queda en ese navegador; "Copiar código", en Ajustes, lo pasa a la app.</p>
     </div>
     <div class="qa">
       <h3>¿En qué dispositivos funciona?</h3>
       <p>Celulares y tabletas Android con Android 8.0 o posterior, desde Google Play. <span class="appstore-soon">La versión para iPhone y iPad está esperando la revisión de Apple.</span><span class="appstore-live">iPhone y iPad, desde el App Store.</span> Se juega en vertical, con una mano.</p>
     </div>
     <div class="qa">
+      <h3>¿En qué idiomas está el juego?</h3>
+      <p>Español de Latinoamérica, inglés, portugués de Brasil, indonesio y ruso. El juego usa el idioma de tu celular o de tu navegador, y puedes cambiarlo en Idioma, dentro de Ajustes.</p>
+    </div>
+    <div class="qa">
       <h3>¿Dónde se guarda mi progreso?</h3>
-      <p>Solo en tu dispositivo. Si borras el juego, el progreso se va con él, a menos que la copia de seguridad del dispositivo lo restaure. En Settings están "Copy save code" y "Load save code" para pasar el progreso a mano a otro dispositivo.</p>
+      <p>Solo en tu dispositivo. Si borras el juego, el progreso se va con él, a menos que la copia de seguridad del dispositivo lo restaure. En Ajustes están "Copiar código" y "Cargar código" para pasar el progreso a mano a otro dispositivo.</p>
     </div>
     <div class="qa">
       <h3>¿Cómo reinicio mi progreso?</h3>
-      <p>Abre Settings en el juego, baja hasta el final y toca "Reset all progress". El juego pregunta dos veces y luego borra todos los desbloqueos, mejoras y récords. No se puede deshacer, así que usa antes "Copy save code" si crees que querrás recuperar el progreso.</p>
+      <p>Abre Ajustes en el juego, baja hasta el final y toca "Borrar todo el progreso". El juego pregunta dos veces y luego borra todos los desbloqueos, mejoras y récords. No se puede deshacer, así que usa antes "Copiar código" si crees que querrás recuperar el progreso.</p>
     </div>
     <div class="qa">
       <h3>¿Necesita internet?</h3>
@@ -275,7 +285,7 @@
     </div>
     <div class="qa">
       <h3>¿Cómo desactivo las estadísticas de juego?</h3>
-      <p>Abre Settings en el juego, baja hasta "Play statistics" y ponlo en Off. Después de eso no se registra ni se envía nada más, y el juego sigue igual. Los detalles están en la <a href="../privacy.html" hreflang="en">política de privacidad</a> (en inglés).</p>
+      <p>Abre Ajustes en el juego, baja hasta "Estadísticas de juego" y desactívalas. Después de eso no se registra ni se envía nada más, y el juego sigue igual. Los detalles están en la <a href="../privacy.html" hreflang="en">política de privacidad</a> (en inglés).</p>
     </div>
     <div class="qa">
       <h3>¿Hay algo que comprar?</h3>
@@ -283,7 +293,7 @@
     </div>
     <div class="qa">
       <h3>No hay sonido.</h3>
-      <p>En iPhone, revisa el interruptor de timbre/silencio y el volumen. En el juego, el menú de pausa y Settings tienen interruptores de sonido y de música.</p>
+      <p>En iPhone, revisa el interruptor de timbre/silencio y el volumen. En el juego, el menú de pausa y Ajustes tienen interruptores de sonido y de música. Si en iPhone el sonido se quedaba apagado al salir del juego y volver, actualiza el juego: ya está corregido.</p>
     </div>
   </div>
 </section>
