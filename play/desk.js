@@ -10,32 +10,32 @@ function ask(title,msg,yes,no,fn,danger){sfx('ui');
   openDlg(`<div class="dt">${title}</div><div class="dm">${msg}</div><div class="row"><button class="btn" id="dNo">${no}</button><button class="btn ${danger?'red':'gold'}" id="dYes">${yes}</button></div>`,danger?'dNo':'dYes');
   $('dNo').onclick=()=>{if(!dlgReady())return;sfx('ui');closeDlg()};$('dYes').onclick=()=>{if(!dlgReady())return;closeDlg();fn()}}
 function tell(title,msg){sfx('ui');
-  openDlg(`<div class="dt">${title}</div><div class="dm">${msg}</div><div class="row"><button class="btn gold" id="dYes">OK</button></div>`,'dYes');
+  openDlg(`<div class="dt">${title}</div><div class="dm">${msg}</div><div class="row"><button class="btn gold" id="dYes">${T('OK')}</button></div>`,'dYes');
   $('dYes').onclick=()=>{if(!dlgReady())return;sfx('ui');closeDlg()}}
 /* text box: with fn it asks for input, without fn it shows text to copy */
 function askText(title,msg,val,okLabel,fn){sfx('ui');
-  openDlg(`<div class="dt">${title}</div><div class="dm">${msg}</div><textarea id="dTxt" spellcheck="false" ${fn?'':'readonly'}></textarea><div class="row"><button class="btn" id="dNo">${fn?'Cancel':'Close'}</button><button class="btn gold" id="dYes">${okLabel}</button></div>`,'dTxt');
+  openDlg(`<div class="dt">${title}</div><div class="dm">${msg}</div><textarea id="dTxt" spellcheck="false" ${fn?'':'readonly'}></textarea><div class="row"><button class="btn" id="dNo">${fn?T('Cancel'):T('Close')}</button><button class="btn gold" id="dYes">${okLabel}</button></div>`,'dTxt');
   const t=$('dTxt');t.value=val||'';try{if(!fn)t.select()}catch(e){}
   $('dNo').onclick=()=>{sfx('ui');closeDlg()};
-  $('dYes').onclick=()=>{const v=t.value;if(fn){closeDlg();fn(v)}else{try{t.select();document.execCommand('copy')}catch(e){}closeDlg();toast(ico('check')+' Copied',1600,true)}}}
+  $('dYes').onclick=()=>{const v=t.value;if(fn){closeDlg();fn(v)}else{try{t.select();document.execCommand('copy')}catch(e){}closeDlg();toast(ico('check')+' '+T('Copied'),1600,true)}}}
 
 /* ---------- wide layout: move the HUD pieces into the side panels ---------- */
 let hudWide=null,sideKey=null,sideSKey=null;
 function layoutHud(){const w=WIDE;if(w===hudWide)return;hudWide=w;
   if(w){$('sWave').append($('wavebox'));$('sHp').append($('hearts'));$('sXp').append($('xpbar'));$('sStorm').append($('stormBar'),$('stormBtn'));$('sGold').append($('goldT'));$('sMenu').append($('menuBtn'))}
   else{$('hrow').append($('hearts'),$('wavebox'),$('goldT'),$('menuBtn'));$('hud').append($('xpbar'),$('stormBar'));document.body.insertBefore($('stormBtn'),$('home'))}
-  $('menuBtn').innerHTML=w?ico('pause')+'<small>PAUSE</small><kbd>Esc</kbd>':ico('menu')+'<small>MENU</small>';
-  $('stormBtn').innerHTML=ico('bolt')+'<small>STORM</small>'+(w?'<kbd>Space</kbd>':'');
-  $('sHelp').innerHTML=`<div>Aim<span>${COARSE?'drag back':'hold and drag back'}</span></div><div>Flick<span>release</span></div><div>Slow time<span>while aiming</span></div><div class="konly">STORM<kbd>Space</kbd></div><div class="konly">Pause<kbd>Esc</kbd></div>`;
+  $('menuBtn').innerHTML=w?ico('pause')+'<small>'+T('PAUSE')+'</small><kbd>Esc</kbd>':ico('menu')+'<small>'+T('MENU')+'</small>';
+  $('stormBtn').innerHTML=ico('bolt')+'<small>STORM</small>'+(w?'<kbd>'+T('Space')+'</kbd>':'');
+  $('sHelp').innerHTML=`<div>${T('Aim')}<span>${COARSE?T('drag back'):T('hold and drag back')}</span></div><div>${T('Flick')}<span>${T('release')}</span></div><div>${T('Slow time')}<span>${T('while aiming')}</span></div><div class="konly">STORM<kbd>${T('Space')}</kbd></div><div class="konly">${T('Pause')}<kbd>Esc</kbd></div>`;
   sideKey=sideSKey=null;if(typeof updHUD==='function'&&R&&S)updHUD(true)}
 function chipCls(id){const c=CARDS[id];return c.k==='c'?'cu':c.k==='r'?'rl':c.k==='s'||c.k==='h'?'ks':'ka'}
-function chipHtml(id){const c=CARDS[id],o=R.cards[id];return`<span class="chip ${chipCls(id)}" data-id="${id}" tabindex="0">${ico(c.i)}${esc(c.n)}${o.n>1?' ×'+o.n:''}</span>`}
+function chipHtml(id){const c=CARDS[id],o=R.cards[id];return`<span class="chip ${chipCls(id)}" data-id="${id}" tabindex="0">${ico(c.i)}${esc(T(c.n))}${o.n>1?' ×'+o.n:''}</span>`}
 function updSide(){if(!WIDE||!R||!S)return;
   const ids=Object.keys(R.cards).filter(id=>CARDS[id]&&CARDS[id].k!=='h'),key=ids.map(id=>id+R.cards[id].n).join(',');
-  if(key!==sideKey){sideKey=key;$('sBuild').innerHTML=ids.length?ids.map(chipHtml).join(''):'<span style="color:var(--dim);font-size:12.5px">Level up to pick cards.</span>';$('sBuildD').textContent='';
-    document.querySelectorAll('#sBuild .chip').forEach(ch=>{const show=()=>{$('sBuildD').innerHTML='<b>'+esc(CARDS[ch.dataset.id].n)+':</b> '+esc(chipDesc(ch.dataset.id))};ch.onmouseenter=show;ch.onclick=show})}
+  if(key!==sideKey){sideKey=key;$('sBuild').innerHTML=ids.length?ids.map(chipHtml).join(''):'<span style="color:var(--dim);font-size:12.5px">'+T('Level up to pick cards.')+'</span>';$('sBuildD').textContent='';
+    document.querySelectorAll('#sBuild .chip').forEach(ch=>{const show=()=>{$('sBuildD').innerHTML='<b>'+esc(T(CARDS[ch.dataset.id].n))+':</b> '+esc(chipDesc(ch.dataset.id))};ch.onmouseenter=show;ch.onclick=show})}
   const sk=R.kills+'/'+R.bestChain+'/'+R.rerolls+'/'+R.hero+'/'+(R.heat|0);
-  if(sk!==sideSKey){sideSKey=sk;const h=HEROES[R.hero]||HEROES.nova;$('sStats').innerHTML=`<div class="sstat">Hero<b>${h.name}</b></div><div class="sstat">Kills<b>${fmt(R.kills)}</b></div><div class="sstat">Best chain<b>×${R.bestChain}</b></div><div class="sstat">Rerolls<b>${R.rerolls}</b></div>${R.heat?`<div class="sstat">Heat<b>${R.heat}</b></div>`:''}`}}
+  if(sk!==sideSKey){sideSKey=sk;const h=HEROES[R.hero]||HEROES.nova;$('sStats').innerHTML=`<div class="sstat">${T('Hero')}<b>${h.name}</b></div><div class="sstat">${T('Kills')}<b>${fmt(R.kills)}</b></div><div class="sstat">${T('Best chain')}<b>×${R.bestChain}</b></div><div class="sstat">${T('Rerolls')}<b>${R.rerolls}</b></div>${R.heat?`<div class="sstat">Heat<b>${R.heat}</b></div>`:''}`}}
 
 /* ---------- keyboard ---------- */
 const vis=el=>!!el&&!el.hidden&&el.style.visibility!=='hidden'&&el.offsetParent!==null;
@@ -133,7 +133,7 @@ function padPoll(){requestAnimationFrame(padPoll);let gp=null;
   const ry=gp.axes[3]||0;if(Math.abs(ry)>.3){const sc=!$('sheet').hidden?$('shB'):!$('ov').hidden?$('ov'):state==='home'?$('home'):null;if(sc)sc.scrollTop+=ry*16}
 }
 requestAnimationFrame(padPoll);
-addEventListener('gamepadconnected',()=>{try{toast(ico('pad')+' Controller connected',1800)}catch(e){}});
+addEventListener('gamepadconnected',()=>{try{toast(ico('pad')+' '+T('Controller connected'),1800)}catch(e){}});
 
 /* ---------- desktop shell ---------- */
 function isFull(){try{return FSD?!!FSD.isFullscreen():!!document.fullscreenElement}catch(e){return false}}

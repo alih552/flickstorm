@@ -1,7 +1,7 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=70;
-const VERSION='1.0.3';
+const BUILD=71;
+const VERSION='1.1.0';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
 const FSD=window.fsDesktop||null;
@@ -10,7 +10,6 @@ const DESK=!!FSD||/[?&]desktop\b/.test(location.search);
 const NAT=(()=>{try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}})();
 function nat(p,m,o){try{const C=window.Capacitor,q=C.Plugins&&C.Plugins[p];if(q&&typeof q[m]==='function')return Promise.resolve(q[m](o||{}));return C.nativePromise(p,m,o||{})}catch(e){return Promise.reject(e)}}
 const COARSE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
-const TAPW=COARSE?'tap':'click',TAPC=COARSE?'Tap':'Click';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -27,19 +26,50 @@ const pc=v=>Math.round(v*100)+'%';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* gold amount with the coin icon, for HTML */
 const gd=(n,pre)=>'<span class="g">'+(pre||'')+ico('gold')+' '+(typeof n==='number'?fmt(n):n)+'</span>';
-/* canvas font stacks (the same faces the CSS loads) */
-const FD='"Bungee","Arial Black",sans-serif',FT='"Rubik",system-ui,sans-serif';
+/* canvas font stacks (the same faces the CSS loads): Rubik only; display text sets weight 800 itself */
+const FD='"Rubik",system-ui,sans-serif',FT='"Rubik",system-ui,sans-serif';
+
+/* ---------- languages ----------
+   English is the source text: it is written in the code and doubles as the lookup key. Each lang-xx.js adds one
+   table to FSL, and an entry missing from a table shows the English. T(key,a,b) fills {0} {1}. TN(key,n,a) is for
+   a count next to a noun: the forms are split by | and picked by n, and {n} is the count (Russian has three forms,
+   Indonesian one). A key may end in ##note to tell two uses of the same English apart; the note is never shown.
+   N_ only marks a text that is stored first and translated where it is shown. Tq translates a text if the table
+   has it and says nothing otherwise. ?lang=xx forces a language and wins over the setting. */
+const LANGS=['en','pt','es','id','ru'],LNAME={en:'English',pt:'Português',es:'Español',id:'Indonesia',ru:'Русский'},LTAG={en:'en',pt:'pt-BR',es:'es-419',id:'id',ru:'ru'};
+const FSL={},N_=s=>s;
+const LANGQ=(()=>{const m=/[?&]lang=([a-z]{2})(&|$)/.exec(location.search);return m&&LANGS.includes(m[1])?m[1]:''})();
+let LANG='en',LT=null;
+/* Auto follows the device's first language only: pt, es, id (or the old code "in") and ru; anything else is English */
+function langAuto(){let l='';try{l=String((navigator.languages&&navigator.languages[0])||navigator.language||'')}catch(e){}l=l.toLowerCase().split(/[-_]/)[0];return l==='pt'||l==='es'||l==='ru'?l:l==='id'||l==='in'?'id':'en'}
+function langWant(){const s=G.set&&G.set.lang;return LANGQ||(LANGS.includes(s)?s:langAuto())}
+const plural=(l,n)=>{n=Math.abs(+n)||0;if(l==='id')return 0;if(l!=='ru')return n===1?0:1;if(n%1)return 1;const a=n%10,b=n%100;return a===1&&b!==11?0:a>=2&&a<=4&&(b<12||b>14)?1:2};
+const tfill=(s,a)=>a.length?s.replace(/\{(\d)\}/g,(m,i)=>a[i]===undefined?m:a[i]):s;
+function T(k,...a){let s=LT?LT[k]:undefined;if(s===undefined){if(LT&&k&&window.__i18nMiss)window.__i18nMiss[k]=1;const i=k.indexOf('##');s=i<0?k:k.slice(0,i)}return tfill(s,a)}
+function TN(k,n,...a){const own=!!LT&&LT[k]!==undefined,f=T(k).split('|');return tfill(f[Math.min(plural(own?LANG:'en',n),f.length-1)].replace(/\{n\}/g,n),a)}
+const Tq=s=>LT&&LT[s]!==undefined?LT[s]:s;
+function setLang(){let l=langWant();if(l!=='en'&&!FSL[l])l='en';LANG=l;LT=l==='en'?null:FSL[l];
+  try{document.documentElement.lang=LTAG[l]}catch(e){}
+  /* Russian: the Cyrillic Rubik files load only when Cyrillic text is drawn, and canvas text does not wait for them, so fetch them now and redraw */
+  if(l==='ru')try{for(const f of ['800 20px Rubik','700 14px Rubik','500 14px Rubik','400 14px Rubik'])document.fonts.load(f,'Жя').then(()=>{bgDirty=true})}catch(e){}
+  /* elite affix names are drawn straight from AFX by the enemy drawing code, so their n reads through T */
+  if(typeof AFX!=='undefined')for(const k in AFX){const o=AFX[k],d=Object.getOwnPropertyDescriptor(o,'n');if(d&&!d.get){const en=d.value;Object.defineProperty(o,'n',{get:()=>T(en),enumerable:true,configurable:true})}}
+  /* text that sits in index.html (the Records title buttons use data-t for their id, so the sheet is left alone) */
+  document.querySelectorAll('[data-t]').forEach(e=>{if(!e.closest('#shB'))e.textContent=T(e.dataset.t)});document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',T(e.dataset.ta)))}
 
 /* ---------- save ---------- */
 const SKEY='flickstorm-v1';
 function defG(){return{v:1,gold:0,best:0,runs:0,wins:0,bestChain:0,bestLevel:0,hero:'nova',heroes:{nova:1},ws:{},forge:{lvl:0,t:Date.now()},heat:0,heatMax:0,missions:[],mdone:0,
-  set:{sfx:1,music:.7,aim:'pull',shake:1,nums:1,haptics:1,storm:'R',gfx:'auto',flash:1,stats:1,remind:0},run:null,hints:{},tot:{kills:0,bounces:0,crits:0,gold:0,chests:0,bosses:0,time:0,runs:0,fusions:0,relics:0,risky:0,perfects:0},ach:{},skins:{hero:1},skin:'hero',seen:{}}}
+  set:{sfx:1,music:.7,aim:'pull',shake:1,nums:1,haptics:1,storm:'R',gfx:'auto',flash:1,stats:1,remind:0,lang:'auto'},run:null,hints:{},tot:{kills:0,bounces:0,crits:0,gold:0,chests:0,bosses:0,time:0,runs:0,fusions:0,relics:0,risky:0,perfects:0,rt:0},ach:{},skins:{hero:1},skin:'hero',seen:{},
+  /* depth update: save schema 2 (records per hero and Heat, marks, titles, badges, Daily Rift history) */
+  sv:2,wb:{},bw:{},rec:{},mk:{},titles:{},title:'',bdg:{},rh:[],dtry:''}}
 let G=defG(),LOADED=false;
 /* the desktop file and localStorage normally agree; if they differ (a cloud copy from another PC, a failed write) the one with more play time wins.
    Anything that is not a version 1 save, or carries markup, is ignored */
 function readSave(){const ok=raw=>{if(!raw||/[<>]/.test(raw))return null;try{const s=JSON.parse(raw);return s&&s.v===1?s:null}catch(e){return null}};let a=null,b=null;if(FSD){try{a=ok(FSD.loadSave())}catch(e){}}try{b=ok(localStorage.getItem(SKEY))}catch(e){}
   if(a&&b){const t=s=>+((s.tot||{}).time)||0;return t(b)>t(a)?b:a}return a||b}
-function load(){try{const s=readSave();if(s&&s.v===1){const d=defG();G=Object.assign(d,s);G.set=Object.assign(defG().set,s.set||{});G.tot=Object.assign(defG().tot,s.tot||{});G.forge=Object.assign(defG().forge,s.forge||{});G.heroes=Object.assign({nova:1},s.heroes||{});G.ws=s.ws||{};G.hints=s.hints||{};G.ach=s.ach||{};G.seen=s.seen||{};if(!s.seen&&typeof EN!=='undefined'){const b=s.best|0;for(const k in EN)if(EN[k].wt&&EN[k].w0<=b)G.seen[k]=1;BOSSES.forEach((x,i)=>{if((i+1)*10<=b)G.seen['boss_'+x.id]=1})}G.skins=Object.assign({hero:1},s.skins||{});const d0=defG();for(const k in d0){const a=d0[k],b=G[k];if(a===null)continue;if(Array.isArray(a)?!Array.isArray(b):(typeof b!==typeof a||b===null||Array.isArray(b)||(typeof a==='number'&&!isFinite(b))))G[k]=a}}}catch(e){}}
+function load(){try{const s=readSave();if(s&&s.v===1){const d=defG();G=Object.assign(d,s);G.set=Object.assign(defG().set,s.set||{});G.tot=Object.assign(defG().tot,s.tot||{});G.forge=Object.assign(defG().forge,s.forge||{});G.heroes=Object.assign({nova:1},s.heroes||{});G.ws=s.ws||{};G.hints=s.hints||{};G.ach=s.ach||{};G.seen=s.seen||{};if(!s.seen&&typeof EN!=='undefined'){const b=s.best|0;for(const k in EN)if(EN[k].wt&&EN[k].w0<=b)G.seen[k]=1;BOSSES.forEach((x,i)=>{if((i+1)*10<=b)G.seen['boss_'+x.id]=1})}G.skins=Object.assign({hero:1},s.skins||{});const d0=defG();for(const k in d0){const a=d0[k],b=G[k];if(a===null)continue;if(Array.isArray(a)?!Array.isArray(b):(typeof b!==typeof a||b===null||Array.isArray(b)||(typeof a==='number'&&!isFinite(b))))G[k]=a}
+    if(typeof depthMigrate==='function')depthMigrate(s)}}catch(e){}}
 function save(){if(!LOADED)return;let j;try{j=JSON.stringify(G)}catch(e){return}try{localStorage.setItem(SKEY,j)}catch(e){}if(FSD){try{FSD.writeSave(j)}catch(e){}}if(NAT)natSave(j)}
 /* phone app: the save is also kept in the app's own preferences, in case the system empties the web view's storage */
 let natT=0,natJ='';
@@ -86,7 +116,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('dragstart',e=>e.preventDefault());
-try{document.fonts.load('20px Bungee').then(()=>{bgDirty=true});document.fonts.load('700 14px Rubik');document.fonts.load('800 14px Rubik')}catch(e){}
+try{document.fonts.load('800 20px Rubik').then(()=>{bgDirty=true});document.fonts.load('700 14px Rubik');document.fonts.load('500 14px Rubik')}catch(e){}
 
 function hexA(col,a){const n=parseInt(col.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 /* mix a #rrggbb colour toward white (t>0) or black (t<0) */
@@ -120,7 +150,7 @@ function telAvail(){return !!TEL.log||(!!TEL_KEY&&location.protocol!=='file:'&&!
 function telOn(){return telAvail()&&!(G.set&&+G.set.stats===0)}
 const TEL_SRC=(()=>{try{const m=/[?&]src=([a-z0-9_-]{1,16})(&|$)/.exec(location.search);if(m){sessionStorage.fsSrc=m[1];return m[1]}return sessionStorage.fsSrc||''}catch(e){return''}})();
 function telPlat(){try{if(NAT)return Capacitor.getPlatform()}catch(e){}return DESK?'desktop':'web'}
-function telBase(){const d=G.t0?Math.floor((Date.now()-G.t0)/864e5):0;return{v:VERSION,build:BUILD,plat:telPlat(),src:TEL_SRC||undefined,sid:TEL.sid,scr:innerWidth+'x'+innerHeight,dpr:Math.round((window.devicePixelRatio||1)*10)/10,lang:(navigator.language||'').slice(0,5),lowfx:lowFx()?1:0,day:d,sess:G.ns|0,runs:(G.tot&&G.tot.runs)|0,best:G.best|0}}
+function telBase(){const d=G.t0?Math.floor((Date.now()-G.t0)/864e5):0;return{v:VERSION,build:BUILD,plat:telPlat(),src:TEL_SRC||undefined,sid:TEL.sid,scr:innerWidth+'x'+innerHeight,dpr:Math.round((window.devicePixelRatio||1)*10)/10,lang:(navigator.language||'').slice(0,5),ui:LANG,lowfx:lowFx()?1:0,day:d,sess:G.ns|0,runs:(G.tot&&G.tot.runs)|0,best:G.best|0}}
 function tel(ev,p){try{if(!telOn())return;if(!G.tid){G.tid='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);G.t0=Date.now();save()}
   const o={e:ev,t:Date.now(),n:++TEL.n,u:telUid(),p:p||{}};TEL.q.push(o);if(TEL.q.length>400)TEL.q.splice(0,TEL.q.length-400);if(TEL.log)TEL.log.push(o);TEL.dirty=true}catch(e){}}
 function telUid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,ch=>{const r=Math.random()*16|0;return(ch==='x'?r:r&3|8).toString(16)})}

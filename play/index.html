@@ -7,23 +7,27 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Flickstorm">
-<meta name="theme-color" content="#10141d">
+<meta name="theme-color" content="#141a2c">
 <title>Flickstorm</title>
 <meta name="description" content="Flickstorm is a free one-hand slingshot roguelite: pull back, let go, smash the swarm. Play it here in your browser. No ads, nothing to install.">
 <link rel="canonical" href="https://alih552.github.io/flickstorm/play/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Flickstorm"><meta property="og:title" content="Flickstorm: play the slingshot roguelite in your browser"><meta property="og:description" content="Pull back, let go, smash the swarm. A free one-hand arcade roguelite. No ads, nothing to install."><meta property="og:url" content="https://alih552.github.io/flickstorm/play/"><meta property="og:image" content="https://alih552.github.io/flickstorm/og.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2310141d'/%3E%3Cpath d='M6 58 L30 34' stroke='%23ffcf3f' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='38' cy='26' r='17' fill='%2339cfc0' stroke='%230b0e14' stroke-width='4'/%3E%3Ccircle cx='33' cy='24' r='3' fill='%230b0e14'/%3E%3Ccircle cx='44' cy='24' r='3' fill='%230b0e14'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23141a2c'/%3E%3Cpath d='M6 60 L30 25 L44 39 Z' fill='%236eeeff' fill-opacity='.45'/%3E%3Ccircle cx='38' cy='26' r='16' fill='%236eeeff'/%3E%3Cpath d='M44.77 11.5 A16 16 0 0 0 22.54 30.14 A15.2 15.2 0 0 0 44.77 11.5 Z' fill='%23c9fbff'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="preload" href="fonts/bungee-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rubik-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Bungee";font-weight:400;font-display:block;src:url(fonts/bungee-400.woff2) format("woff2")}
 @font-face{font-family:"Rubik";font-weight:400;font-display:swap;src:url(fonts/rubik-400.woff2) format("woff2")}
 @font-face{font-family:"Rubik";font-weight:500;font-display:swap;src:url(fonts/rubik-500.woff2) format("woff2")}
 @font-face{font-family:"Rubik";font-weight:700;font-display:swap;src:url(fonts/rubik-700.woff2) format("woff2")}
-@font-face{font-family:"Rubik";font-weight:800;font-display:swap;src:url(fonts/rubik-800.woff2) format("woff2")}
-:root{--ink:#0b0e14;--bg:#10141d;--panel:#1a2130;--panel2:#242d40;--line:#34405a;--paper:#f4ecdc;--dim:#9ba4b8;--yel:#ffcf3f;--red:#f0524b;--teal:#39cfc0;--blue:#58a6ff;--vio:#b388ff;--org:#ff8d3f;--lime:#93dc4f;
-  --fd:"Bungee","Arial Black",system-ui,sans-serif;--ft:"Rubik",-apple-system,"Segoe UI",system-ui,sans-serif;
+@font-face{font-family:"Rubik";font-weight:800;font-display:block;src:url(fonts/rubik-800.woff2) format("woff2")}
+/* Cyrillic (Russian): the same Rubik weights, fetched only when a page shows Cyrillic letters */
+@font-face{font-family:"Rubik";font-weight:400;font-display:swap;src:url(fonts/rubik-cyrillic-400.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Rubik";font-weight:500;font-display:swap;src:url(fonts/rubik-cyrillic-500.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Rubik";font-weight:700;font-display:swap;src:url(fonts/rubik-cyrillic-700.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Rubik";font-weight:800;font-display:block;src:url(fonts/rubik-cyrillic-800.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+:root{--ink:#0c1020;--bg:#141a2c;--panel:#1d2440;--panel2:#252e4e;--line:#343f66;--paper:#f4ecdc;--dim:#9aa3c6;--yel:#ffd23f;--red:#f0524b;--teal:#39cfc0;--blue:#58a6ff;--vio:#b388ff;--org:#ff8d3f;--lime:#93dc4f;
+  --fd:"Rubik",-apple-system,"Segoe UI",system-ui,sans-serif;--ft:"Rubik",-apple-system,"Segoe UI",system-ui,sans-serif;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--ui:1;--vw:1vw;--vh:1vh;--sl:0px;--sr:0px;--at:0px;--ah:0px;--sw:280px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--paper);font-family:var(--ft);font-weight:500;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-text-size-adjust:none;text-size-adjust:none}
@@ -273,6 +277,9 @@ body:not(.wide) .menubtn{min-height:calc(42px / var(--ui,1))}
 body:not(.wide) .seg button{min-height:calc(42px / var(--ui,1))}
 body:not(.wide) .heatrow button{min-height:calc(42px / var(--ui,1));min-width:calc(44px / var(--ui,1))}
 @media (prefers-reduced-motion:reduce){#ovF{display:none}body:not(.wide) #stormBtn{animation:none}}
+/* ---------- languages ---------- */
+.seg.lgs{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:8px}.seg.lgs button{padding-left:4px;padding-right:4px}
+.hu b{color:var(--org)}
 /* ---------- dialog (replaces browser confirm/prompt) ---------- */
 #dlg{position:fixed;inset:0;z-index:60;background:rgba(11,14,20,.8);display:flex;align-items:center;justify-content:center;padding:18px}
 .dbox{width:100%;max-width:400px;background:var(--panel);border:3px solid var(--ink);border-radius:10px;box-shadow:0 6px 0 var(--ink);padding:18px;text-align:center}
@@ -339,6 +346,104 @@ body.wide .reel{width:110px;height:130px;font-size:60px}
 body.wide .reel.coin{width:130px}
 body.wide #toast{top:auto;bottom:34px}
 body.wide #ov:not([hidden]) ~ #toast{top:14px;bottom:auto}
+/* ---------- polished look: Rubik only, flat surfaces without outlines, a darker slab or soft shadow under raised things.
+   Border widths stay as they were (only their colour goes), so every size and tap target is unchanged. ---------- */
+:root{--slab:#0c1020;--soft:0 8px 18px rgba(4,6,16,.28);--yslab:#c9960f;--hov:#2c3660}
+/* display type: heavy Rubik in capitals, where Bungee (a capitals-only face) was */
+#hearts .hn,#waveT,#goldT,#stormBtn small,.logo,.cash,.btn.big,.card.door .nm,.ovT,.stat b,.score b,.earn,.newbest,.hrun b,.jack,.shead b,.hcard .nm,.dbox .dt{font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.btn.big{letter-spacing:.09em}.btn.big small{text-transform:none;letter-spacing:.02em}
+.ovT,.shead b{letter-spacing:.04em}#waveT{letter-spacing:.06em}
+/* surfaces: no outline, the panel colour reaches the edge */
+.btn,.menubtn,#shX,.card,.stat,.wrow,.hcard,.mrow,.setrow,.how .hw,.how .keys,.a2hs,.dbox,.sblk,.skin,.heatrow button,.buy,.card .pr,.seg,#toast,details.cdx>summary,.reel,.nxr,.chipd:not(:empty){border-color:transparent}
+.btn:hover{background:var(--hov)}.seg button:hover{background:var(--hov)}
+.btn.ghost,#cReroll{background:rgba(29,36,64,.55);border-color:transparent}.btn.ghost:hover{background:var(--panel)}
+.btn.big{box-shadow:0 5px 0 var(--yslab),var(--soft)}.btn.big:active{box-shadow:0 1px 0 var(--yslab)}
+.btn.gold{box-shadow:0 4px 0 #b3a98f,var(--soft)}.btn.gold:active{box-shadow:0 1px 0 #b3a98f}
+.btn{box-shadow:0 4px 0 var(--slab),var(--soft)}.btn:active{box-shadow:0 1px 0 var(--slab)}
+.btn.ghost,#cReroll{box-shadow:none}
+.btn.red{background:#3b1d2a;color:#ffb3ad;border-color:transparent}.btn.red:hover{background:#4b2333}
+.btn .dot{border-color:var(--bg)}
+.card{box-shadow:0 4px 0 var(--slab),var(--soft)}.card:hover{background:var(--panel2)}
+.card .ic,.wrow .ic,.nxr .ic{background:#121731}
+.card.cu{background:#2c1a26}.card.cu:hover{background:#38202f}.card.rl{background:#2c2220}.card.rl:hover{background:#38291f}
+.card .pr,.buy{box-shadow:0 3px 0 var(--yslab)}.card .pr.no,.card .pr.sold,.buy.no,.buy.max{box-shadow:none}.buy.max,.card .pr.sold{border-color:rgba(154,163,198,.2)}
+.buy:hover{background:#ffdc6b}.buy:active{box-shadow:0 1px 0 var(--yslab)}
+.chip{border-color:transparent;border-bottom-color:var(--rc)}
+.stat,.wrow,.hcard,.mrow,.setrow,.how .hw,.how .keys,.sblk,details.cdx>summary{box-shadow:0 3px 0 var(--slab)}
+.hcard.sel{border-color:var(--yel)}.skin.on{border-color:var(--yel)}
+.mdone,.mini{border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent}
+.seg{background:var(--slab)}.seg button{background:var(--panel2)}.seg button.on{background:var(--yel)}
+.pips i,.mbar,.dr i{background:#10152a}
+/* HUD */
+.menubtn,#shX{background:var(--panel2);box-shadow:0 3px 0 var(--slab)}
+#waveBar,#stormBar{border-color:transparent;background:#0e1222}
+#xpbar{border-color:transparent;background:#0e1222;border-radius:7px}
+#xpbar i{border-radius:7px;background:linear-gradient(#5fe0d4,#5fe0d4 26%,var(--teal) 26%)}
+#lvT{text-shadow:0 1px 2px rgba(5,8,20,.65)}
+#stormBtn{border-color:transparent;color:#141a2c;box-shadow:0 4px 0 var(--yslab),0 8px 18px rgba(4,6,16,.4)}
+body:not(.wide) #stormBtn{box-shadow:0 4px 0 var(--yslab),0 8px 18px rgba(4,6,16,.4)}
+body.wide #stormBtn{box-shadow:0 4px 0 var(--yslab)}
+/* title: no tilt, soft shadow, the comet ball as the O (lit facet and its cyan glow, no face) */
+.logo{transform:none;text-shadow:0 4px 12px rgba(5,8,20,.6);letter-spacing:.01em}
+body.wide .logo{text-shadow:0 6px 18px rgba(5,8,20,.6)}
+.logo i{border:0;background:radial-gradient(circle at 31% 27%,#c9fbff 0 47%,transparent 48.5%),#6eeeff;box-shadow:0 .05em .12em rgba(5,8,20,.55),0 0 .45em rgba(110,238,255,.42);vertical-align:-.02em}
+body.wide .logo i{box-shadow:0 .05em .12em rgba(5,8,20,.55),0 0 .45em rgba(110,238,255,.42)}
+.logo i::before,.logo i::after{display:none}
+.orb{border:0;background:radial-gradient(circle at 31% 27%,rgba(255,255,255,.5) 0 46%,transparent 48%),currentColor;box-shadow:0 2px 4px rgba(4,6,16,.45)}
+/* pop-ups and sheets */
+.ovT,.earn,.jack{text-shadow:0 3px 10px rgba(5,8,20,.6)}body.wide .ovT{text-shadow:0 4px 14px rgba(5,8,20,.6)}
+.newbest{transform:none;border-color:transparent;border-radius:6px}
+.shead{border-bottom-color:rgba(8,11,24,.55);background:var(--panel)}
+.dbox{box-shadow:0 6px 0 var(--slab),0 16px 40px rgba(4,6,16,.5)}
+#toast{box-shadow:0 4px 0 #b3a98f,0 10px 24px rgba(4,6,16,.4)}
+body.wide .shp{border-color:transparent;box-shadow:0 8px 0 var(--slab),0 24px 60px rgba(4,6,16,.5)}
+.reel{box-shadow:0 5px 0 #b3a98f}
+.nxr{box-shadow:0 3px 0 var(--slab)}.nxr.rdy{border-left-color:transparent}
+kbd{border-color:var(--line);background:var(--panel2)}
+/* review round 2: a solid STORM meter (no tape stripes), the goal box as a quiet panel, disabled buttons without a lip,
+   "Select" on the Heroes sheet as a secondary button (yellow stays for gold, PLAY and STORM) */
+#stormBar.full i{background:var(--yel);animation:barglow 1.1s ease-in-out infinite}
+@keyframes barglow{0%,100%{filter:none}50%{filter:brightness(1.25)}}
+.goal{border:2px solid transparent;background:var(--panel);box-shadow:0 3px 0 var(--slab)}
+.btn[disabled]{box-shadow:none;background:var(--panel);color:var(--dim);opacity:.7}
+.buy[data-sel]{background:var(--panel2);color:var(--paper);box-shadow:0 3px 0 var(--slab)}.buy[data-sel]:hover{background:var(--hov)}.buy[data-sel]:active{box-shadow:0 1px 0 var(--slab)}
+@media (prefers-reduced-motion:reduce){#stormBar.full i{animation:none}}
+
+/* depth update: Heat rules, records, marks, badges, titles */
+.htitle{margin-top:3px;font-size:12.5px;font-weight:800;color:var(--yel);letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:5px}.htitle svg{width:14px;height:14px}
+.orb.crown{box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--yel)}
+.hcard.crown{border-color:var(--yel);box-shadow:inset 0 0 0 2px var(--yel)}.hcard.crown .orb{box-shadow:0 0 0 2px var(--ink),0 0 0 5px var(--yel)}
+.heatrow .hmid,body:not(.wide) .heatrow .hmid{width:auto;height:auto;min-height:calc(44px / var(--ui,1));flex:0 1 auto;max-width:260px;background:none;border:0;box-shadow:none;color:var(--org);font:800 15px var(--ft);padding:2px 6px;line-height:1.25}
+.heatrow .hmid u{color:var(--teal);text-decoration:none}
+body.wide .heatrow button:not(.hmid){width:44px;height:44px}body:not(.wide) #home .heatrow{margin-top:4px}body:not(.wide) .heatrow button:not(.hmid){height:calc(44px / var(--ui,1));min-width:calc(46px / var(--ui,1))}
+.hrule{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:2px solid var(--ink);border-radius:8px;padding:9px 10px;margin-bottom:7px;text-align:left}
+.hrule>b{flex:0 0 28px;height:28px;border-radius:6px;background:var(--ink);color:var(--org);font:400 14px/28px var(--fd);text-align:center}
+.hrule .nm{font-weight:800;font-size:14px}.hrule .nm i{font-style:normal;font-size:11px;color:var(--ink);background:var(--org);border-radius:4px;padding:1px 5px;margin-left:4px}
+.hrule .ds{font-size:12.5px;color:#d6d0c2;margin-top:2px;line-height:1.35}.hrule .ds u{color:var(--dim);text-decoration:none}
+.hrule.on{border-left:6px solid var(--org)}.hrule.off{opacity:.6}
+.mgrid{display:grid;grid-template-columns:minmax(58px,74px) repeat(11,1fr);gap:2px;font-size:11px;margin:0 0 4px}
+.mg-h{text-align:center;color:var(--dim);font-weight:800;padding:2px 0}.mg-h.l{text-align:left}.mg-h.mk{color:var(--yel)}
+.mg-n{display:flex;align-items:center;gap:4px;font-weight:700;font-size:11.5px;white-space:nowrap;overflow:hidden}.mg-n .orb{width:10px;height:10px;flex:0 0 10px;border-width:2px}.mg-n.off{opacity:.5}.mg-n.old{color:var(--dim);font-style:italic}
+.mg-c{height:24px;border-radius:4px;background:var(--panel);display:grid;place-items:center;color:var(--dim);font-weight:800}.mg-c small{font-size:9.5px;font-weight:700}
+.mg-c.mk{box-shadow:inset 0 0 0 1.5px #5a4a1a}.mg-c.won{background:var(--teal);color:var(--ink)}.mg-c.won.mk{background:var(--yel)}.mg-c.old{background:#2b3a46;color:var(--teal)}.mg-c svg{width:12px;height:12px}
+.mgk{text-align:left!important;font-size:11.5px!important;margin:2px 0 8px!important}
+.rtab{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:3px 6px;font-size:12.5px;background:var(--panel);border:2px solid var(--ink);border-radius:8px;padding:8px 10px}
+.rtab .rh{color:var(--dim);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}.rtab .rn{font-weight:800}.rtab .off{opacity:.5}
+.rrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px;padding:6px 2px;border-bottom:1px solid var(--line);text-align:left}.rrow span{color:var(--dim)}.rrow b{color:var(--paper);text-align:right}.rrow.off b{font-weight:500;color:var(--dim);font-size:12px}.rrow svg{width:12px;height:12px}
+.rstrip{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;margin:8px 0 2px}.rstrip div{height:20px;border-radius:3px;background:var(--panel);font-size:9.5px;font-weight:800;display:grid;place-items:center;color:var(--ink)}
+.rstrip .on{background:var(--yel)}.rstrip .won{background:var(--lime)}.rstrip .now{outline:2px solid var(--paper);outline-offset:-2px}.rstrip .now:not(.on){color:var(--paper)}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bdg{background:var(--panel);border:2px solid var(--ink);border-radius:8px;padding:7px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;opacity:.6}.bdg.on{opacity:1;border-color:var(--org)}
+.bdg .ic{color:var(--dim)}.bdg.on .ic{color:var(--org)}.bdg .ic svg{width:20px;height:20px}.bdg b{font-size:12px}.bdg small{font-size:10.5px;color:var(--dim);line-height:1.25}.bdg em{font-style:normal;font-size:11px;font-weight:800;color:var(--yel);min-height:13px}
+.tpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.tbtn{min-height:calc(44px / var(--ui,1));padding:6px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--panel2);font-weight:700;font-size:13px;box-shadow:0 3px 0 var(--ink)}.tbtn.on{background:var(--yel);color:var(--ink)}
+.dbdg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}.dbdg span{display:inline-flex;align-items:center;gap:5px;background:#2b2018;border:2px solid var(--ink);border-left:5px solid var(--org);border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:800;color:#ffd2ad}.dbdg svg{width:15px;height:15px}
+.dmk{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.dmk span{display:inline-flex;align-items:center;gap:3px;color:#5d6880}.dmk span.on{color:var(--yel);font-weight:800}.dmk svg{width:11px;height:11px}.dmk em{font-style:normal}
+.btn.lnk{width:100%;margin:0 0 10px;font-size:14px;min-height:calc(44px / var(--ui,1))}.btn.lnk svg{width:16px;height:16px;vertical-align:-3px}
+/* depth screens in the polished look: no ink outlines, a slab or soft shadow instead */
+.hrule,.bdg,.tbtn,.dbdg span{border-color:transparent}.hrule{box-shadow:0 3px 0 var(--slab)}.bdg{box-shadow:0 3px 0 var(--slab)}.bdg.on{border-color:var(--org)}
+.tbtn{box-shadow:0 3px 0 var(--slab)}.tbtn.on{box-shadow:0 3px 0 var(--yslab)}.dbdg span{border-left-color:var(--org)}
+.hrule>b{background:#121731;font-family:var(--fd);font-weight:800}.hrule .nm i{color:#141a2c}
+.orb.crown{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--yel)}.hcard.crown .orb{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--yel)}
 </style>
 </head>
 <body>
@@ -348,38 +453,43 @@ body.wide #ov:not([hidden]) ~ #toast{top:14px;bottom:auto}
     <div id="hearts"></div>
     <div id="wavebox"><div id="waveT">WAVE 1</div><div id="waveBar"><i></i></div></div>
     <div id="goldT">0</div>
-    <button id="menuBtn" class="menubtn" aria-label="Pause menu"></button>
+    <button id="menuBtn" class="menubtn" aria-label="Pause menu" data-ta="Pause menu"></button>
   </div>
   <div id="xpbar"><i></i><span id="lvT">LV 1</span></div>
   <div id="stormBar"><i></i></div>
 </div>
 <div id="sideL" class="side" hidden>
   <div class="sblk" id="sWave"></div>
-  <div class="sblk"><div class="slab">Hearts</div><div id="sHp"></div></div>
-  <div class="sblk"><div class="slab">Level</div><div id="sXp"></div></div>
-  <div class="sblk"><div class="slab"><span>Storm</span><kbd>Space</kbd></div><div id="sStorm"></div></div>
-  <div class="sblk" id="sBuildBlk"><div class="slab">Your build</div><div id="sBuild"></div><div id="sBuildD"></div></div>
+  <div class="sblk"><div class="slab" data-t="Hearts">Hearts</div><div id="sHp"></div></div>
+  <div class="sblk"><div class="slab" data-t="Level">Level</div><div id="sXp"></div></div>
+  <div class="sblk"><div class="slab"><span>Storm</span><kbd data-t="Space">Space</kbd></div><div id="sStorm"></div></div>
+  <div class="sblk" id="sBuildBlk"><div class="slab" data-t="Your build">Your build</div><div id="sBuild"></div><div id="sBuildD"></div></div>
 </div>
 <div id="sideR" class="side" hidden>
-  <div class="sblk"><div class="slab">Gold this run</div><div id="sGold"></div></div>
-  <div class="sblk"><div class="slab">Run</div><div id="sStats"></div></div>
-  <div class="sblk"><div class="slab">Controls</div><div class="shelp" id="sHelp"></div></div>
+  <div class="sblk"><div class="slab" data-t="Gold this run">Gold this run</div><div id="sGold"></div></div>
+  <div class="sblk"><div class="slab" data-t="Run">Run</div><div id="sStats"></div></div>
+  <div class="sblk"><div class="slab" data-t="Controls">Controls</div><div class="shelp" id="sHelp"></div></div>
   <div id="sMenu" style="pointer-events:auto;margin-top:auto"></div>
 </div>
 <button id="stormBtn" hidden></button>
 <div id="home"></div>
 <div id="ov" hidden><div id="ovc"></div></div><div id="ovF" hidden></div>
-<div id="sheet" hidden><div class="shp"><div class="shead"><b id="shT"></b><span class="cash" id="shG"></span><button id="shX" aria-label="Close"></button></div><div id="shB"></div></div></div>
+<div id="sheet" hidden><div class="shp"><div class="shead"><b id="shT"></b><span class="cash" id="shG"></span><button id="shX" aria-label="Close" data-ta="Close"></button></div><div id="shB"></div></div></div>
 <div id="toast"></div>
 <div id="dlg" hidden></div>
-<div id="rot">Turn your phone upright to play</div>
-<script src="audio.js?v=70"></script>
-<script src="icons.js?v=70"></script>
-<script src="core.js?v=70"></script>
-<script src="content.js?v=70"></script>
-<script src="game.js?v=70"></script>
-<script src="render.js?v=70"></script>
-<script src="desk.js?v=70"></script>
-<script src="ui.js?v=70"></script>
+<div id="rot" data-t="Turn your phone upright to play">Turn your phone upright to play</div>
+<script src="audio.js?v=71"></script>
+<script src="icons.js?v=71"></script>
+<script src="core.js?v=71"></script>
+<script src="lang-pt.js?v=71"></script>
+<script src="lang-es.js?v=71"></script>
+<script src="lang-id.js?v=71"></script>
+<script src="lang-ru.js?v=71"></script>
+<script src="content.js?v=71"></script>
+<script src="game.js?v=71"></script>
+<script src="render.js?v=71"></script>
+<script src="desk.js?v=71"></script>
+<script src="depth.js?v=71"></script>
+<script src="ui.js?v=71"></script>
 </body>
 </html>

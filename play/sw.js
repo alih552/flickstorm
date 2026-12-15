@@ -3,7 +3,7 @@
    or the tunnel answers with a 5xx (PC asleep). Only the game's own root page and files are handled. */
 'use strict';
 const C = 'flickstorm-cache-v3';
-const CORE = ['./', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png', './fonts/bungee-400.woff2', './fonts/rubik-400.woff2', './fonts/rubik-500.woff2', './fonts/rubik-700.woff2', './fonts/rubik-800.woff2'];
+const CORE = ['./', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png', './fonts/rubik-400.woff2', './fonts/rubik-500.woff2', './fonts/rubik-700.woff2', './fonts/rubik-800.woff2', './fonts/rubik-cyrillic-400.woff2', './fonts/rubik-cyrillic-500.woff2', './fonts/rubik-cyrillic-700.woff2', './fonts/rubik-cyrillic-800.woff2'];
 const ROOT = new URL(self.registration.scope).pathname; // e.g. '/'
 
 self.addEventListener('install', e => {
