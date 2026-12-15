@@ -1059,4 +1059,9 @@ FSL.pt={
 'No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.':'Sem som? Confira a chave de silêncio na lateral do aparelho ou o modo Silencioso na Central de Controle. O jogo fica sem som quando um deles está ativado.',
 '(practice)':'(treino)',
 '{n} badge|{n} badges':'{n} insígnia|{n} insígnias',
+/* title screen 1.1.1 */
+'Profile':'Perfil',
+'Upgrades':'Melhorias',
+'4 bosses in a row':'4 chefes seguidos',
+'counted run ready':'partida valendo pronta',
 };

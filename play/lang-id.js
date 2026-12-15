@@ -1059,4 +1059,9 @@ FSL.id={
 'No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.':'Tidak ada suara? Periksa sakelar senyap di sisi perangkatmu, atau Mode Senyap di Pusat Kontrol. Game tetap tanpa suara selama mode itu aktif.',
 '(practice)':'(latihan)',
 '{n} badge|{n} badges':'{n} lencana',
+/* title screen 1.1.1 */
+'Profile':'Profil',
+'Upgrades':'Peningkatan',
+'4 bosses in a row':'4 bos berturut-turut',
+'counted run ready':'run resmi siap',
 };

@@ -1059,4 +1059,9 @@ FSL.ru={
 'No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.':'Нет звука? Проверь переключатель бесшумного режима сбоку устройства или «Бесшумный режим» в Пункте управления. Пока он включён, игра молчит.',
 '(practice)':'(тренировка)',
 '{n} badge|{n} badges':'{n} значок|{n} значка|{n} значков',
+/* title screen 1.1.1 */
+'Profile':'Профиль',
+'Upgrades':'Улучшения',
+'4 bosses in a row':'4 босса подряд',
+'counted run ready':'зачётный забег готов',
 };

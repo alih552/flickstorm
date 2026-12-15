@@ -1059,4 +1059,9 @@ FSL.es={
 'No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.':'¿Sin sonido? Revisa el interruptor de silencio en el costado del dispositivo o el modo Silencio en el Centro de control. El juego queda en silencio mientras esté activado.',
 '(practice)':'(práctica)',
 '{n} badge|{n} badges':'{n} insignia|{n} insignias',
+/* title screen 1.1.1 */
+'Profile':'Perfil',
+'Upgrades':'Mejoras',
+'4 bosses in a row':'4 jefes seguidos',
+'counted run ready':'partida oficial lista',
 };

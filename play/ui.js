@@ -326,34 +326,53 @@ function showHome(){
   mus('setMode','menu');const ga=checkAch();renderHome2();if(ga.length)toast(ico('trophy')+' '+T('Trophy: {0}','<b>'+esc(T(ga[0].n))+'</b>')+' · '+achRw(ga[0])+(ga.length>1?' '+T('(+{0} more)',ga.length-1):''),3200);
 }
 function relIcons(ids){return ids.map(id=>CARDS[id]?ico(CARDS[id].i):'').join('')}
+/* The title screen: one clear PLAY, the two side modes as tiles, everything else one tap away.
+   Top bar: gold, then icons for Daily Cache (only when it is ready), Missions (badge when one is ready) and Settings.
+   Profile (Heroes, Records, Trophies) and Upgrades (Workshop, Star Forge) are small hub sheets; How to play is in Settings.
+   The play-statistics notice shows on the first launch only; after that it lives in Settings. */
+let telNote=0,hubBack=null;
 function renderHome2(){
   const h=HEROES[G.hero]||HEROES.nova,run=G.run,fs=forgeStored(),mReady=(G.missions||[]).filter(m=>mProg(m)>=m.n).length;
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length,meta=(G.tot.ends|0)>0||G.best>0;
-  $('home').innerHTML=`<div class="hL"><div class="logo">FLICK<span>ST<i></i>RM</span></div><div class="tag">${T('Fast, you are the weapon. Slow, you are the target.')}</div>
-  <div class="cash">${gd(G.gold)}</div>
-  <div class="heroline"><span class="orb${G.mk&&G.mk[G.hero+'10']?' crown':''}" style="color:${h.col}"></span>${h.name}${G.best?' · '+T('best wave {0}',G.best):''}${G.bestScore?' · '+T('score {0}',fmt(G.bestScore)):''}</div>${depthHomeTitle()}
-  ${meta&&!dailyReady()&&G.daily&&G.daily.streak>=2?`<div class="strk">${ico('heat')} ${T('Day {0} streak · next Daily Cache tomorrow',G.daily.streak)}</div>`:''}${meta?goalLine():''}
-  ${G.forge.lvl&&fs>0?`<div class="forgeline">${ico('forge')} ${T('Star Forge has {0} gold waiting',fmt(fs))}</div>`:''}
-  ${G.heatMax>0?`<div class="heatrow"><button id="hMinus" aria-label="${T('Lower Heat')}">−</button><button class="hmid" id="hRules">${ico('heat')} HEAT ${G.heat}<span class="hd">${G.heat?esc(T(HEAT_RULES[G.heat].n))+(G.heat>1?' '+TN('+ {n} more',G.heat-1):''):T('normal difficulty')} · <u>${T('rules')}</u></span></button><button id="hPlus" aria-label="${T('Raise Heat')}">+</button></div>`:''}</div>
+  if(telOn()&&!G.hints.stats&&!telNote){telNote=1;G.hints.stats=1;save()}
+  const ib=(id,ic,lab,dot,cls)=>'<button class="hib'+(cls?' '+cls:'')+'" id="'+id+'" aria-label="'+lab+'" title="'+lab+'">'+ico(ic)+(dot?'<span class="dot">'+dot+'</span>':'')+'</button>';
+  const rush=G.tot.bosses>=1?'<button class="btn tile rush" id="bRush">'+ico('skull')+' Boss Rush<small>'+(G.rushTime?T('best time {0}',Math.floor(G.rushTime/60)+':'+String(G.rushTime%60).padStart(2,'0')):G.bestRush?T('best {0}/4',G.bestRush):T('4 bosses in a row'))+'</small></button>':'';
+  const rift=!meta?'':(()=>{const d=dailySpec(),best=(G.dailyBest||{})[d.key],used=G.dtry===d.key;return'<button class="btn tile rift" id="bRift">'+ico('sun')+' Daily Rift<small>'+HEROES[d.hero].name+' · '+(used?(best?T('wave {0}',best):T('counted run: in progress')):T('counted run ready'))+'</small></button>'})();
+  $('home').innerHTML=`<div class="htop"><div class="cash">${gd(G.gold)}</div><div class="hic">${dailyReady()&&meta?ib('bDaily','gift',T('Daily Cache'),'!','gold'):''}${meta?ib('bMis','target',T('Missions'),mReady||''):''}${ib('bSet','gear',T('Settings'))}</div></div>
+  <div class="hL"><div class="logo">FLICK<span>ST<i></i>RM</span></div>${meta?'':`<div class="tag">${T('Fast, you are the weapon. Slow, you are the target.')}</div>`}
+  <button class="heroline" id="bHeroes"><span class="orb${G.mk&&G.mk[G.hero+'10']?' crown':''}" style="color:${h.col}"></span>${h.name}${G.best?' · '+T('best wave {0}',G.best):''}</button>${depthHomeTitle()}
+  ${meta?goalLine():''}
+  ${G.heatMax>0?`<div class="heatrow"><button id="hMinus" aria-label="${T('Lower Heat')}">−</button><button class="hmid" id="hRules">${ico('heat')} HEAT ${G.heat}<span class="hd">${G.heat?esc(T(HEAT_RULES[G.heat].n))+(G.heat>1?' '+TN('+ {n} more',G.heat-1):''):T('normal difficulty')} ${ico('info')}</span></button><button id="hPlus" aria-label="${T('Raise Heat')}">+</button></div>`:''}</div>
   <div class="hR"><div class="hbtns">
     ${run?`<button class="btn big" id="bCont">${T('CONTINUE')}<small>${run.rush?'Boss Rush · ':''}${T('wave {0} · {1} · lv {2}',run.rush?run.wave+10:run.wave+1,HEROES[run.hero].name,run.level)} ${relIcons(Object.keys(run.cards||{}).filter(id=>CARDS[id]&&(CARDS[id].k==='r'||CARDS[id].k==='f')))}</small></button><button class="btn" id="bPlay">${T('New run')}<small>${T('abandons the saved run')}</small></button>`:`<button class="btn big" id="bPlay">${T('PLAY')}</button>`}
-    ${G.tot.bosses>=1?`<button class="btn rush" id="bRush">${ico('skull')} Boss Rush<small>${T('All 4 bosses back to back with a quick-drafted build')}${G.rushTime?' · '+T('best time {0}',Math.floor(G.rushTime/60)+':'+String(G.rushTime%60).padStart(2,'0')):G.bestRush?' · '+T('best {0}/4',G.bestRush):''}</small></button>`:''}
-    ${!meta?'':(()=>{const d=dailySpec(),best=(G.dailyBest||{})[d.key],used=G.dtry===d.key;return`<button class="btn rift" id="bRift">${ico('sun')} Daily Rift · ${HEROES[d.hero].name}<small>${esc(riftName(d))} · ${d.cards.map(id=>T(CARDS[id].n)).join(' + ')}${used?' · '+(best?T('counted run: wave {0}',best):T('counted run: in progress'))+' · '+T('more runs are practice'):wsFull()?' · '+T('one counted run a day, it goes into your Rift history'):' · '+T('one counted run a day, first run pays bonus gold')}${G.rift&&G.rift.n>1?' · '+TN('{n} Rifts played',G.rift.n):''}</small></button>`})()}
-    <div class="row"><button class="btn" id="bHeroes">${T('Heroes')}</button>${meta?'<button class="btn" id="bRec">'+T('Records')+'</button>':''}<button class="btn ${ups?'gold':''}" id="bWs">${T('Workshop')}${ups?`<span class="dot">${ups}</span>`:''}</button></div>
-    ${!meta?'':`<div class="row"><button class="btn" id="bMis">${T('Missions')}${mReady?`<span class="dot">${mReady}</span>`:''}</button><button class="btn" id="bForge">${T('Star Forge')}${fs>0?`<span class="dot">!</span>`:''}</button></div>`}
-    ${dailyReady()&&meta?`<button class="btn gold" id="bDaily">${ico('gift')} ${T('Daily Cache')}<small>${(()=>{const sn=streakNext();return sn.s>1?(sn.saved?T('day {0} streak kept',sn.s):T('day {0} streak',sn.s))+' · '+(STRK_MS[sn.s]?T('milestone reward'):T('bigger reward')):T('free spin, once a day')})()}</small></button>`:""}
-    <div class="row r3"><button class="btn ghost" id="bTro">${T('Trophies')}${(()=>{const n=ACH.filter(a=>G.ach[a.id]).length;return`<small>${n}/${ACH.length}</small>`})()}</button><button class="btn ghost" id="bHow">${T('How to play')}</button><button class="btn ghost" id="bSet">${T('Settings')}</button></div>
+    ${rush||rift?`<div class="row modes">${rush}${rift}</div>`:''}
+    <div class="row hub"><button class="btn" id="bProf">${ico('trophy')} ${T('Profile')}</button><button class="btn" id="bUpg">${ico('wrench')} ${T('Upgrades')}${ups||(meta&&fs>0)?`<span class="dot">${ups||'!'}</span>`:''}</button>${meta?'':`<button class="btn" id="bHow">${ico('info')} ${T('How to play')}</button>`}</div>
     ${DESK?'<button class="btn ghost" id="bQuit">'+T('Quit to desktop')+'</button>':''}
   </div>
-  ${(()=>{try{return !DESK&&!NAT&&/iP(hone|od|ad)/.test(navigator.userAgent)&&navigator.standalone===false&&!G.hints.a2hs?'<div class="a2hs" id="a2hs">'+T('Full screen and offline play: tap <b>Share</b>, then <b>Add to Home Screen</b>. Copy your save code first (Settings). <u>Got it</u>')+'</div>':''}catch(e){return''}})()}${telOn()&&!G.hints.stats?'<div class="a2hs" id="telN">'+T('Flickstorm sends anonymous play statistics (such as waves reached and errors) to help improve the game. No name, no account. You can turn this off in Settings. <u>Got it</u>')+'</div>':''}
+  ${(()=>{try{return !DESK&&!NAT&&/iP(hone|od|ad)/.test(navigator.userAgent)&&navigator.standalone===false&&!G.hints.a2hs?'<div class="a2hs" id="a2hs">'+T('Full screen and offline play: tap <b>Share</b>, then <b>Add to Home Screen</b>. Copy your save code first (Settings). <u>Got it</u>')+'</div>':''}catch(e){return''}})()}${telOn()&&telNote===1?'<div class="a2hs" id="telN">'+T('Flickstorm sends anonymous play statistics (such as waves reached and errors) to help improve the game. No name, no account. You can turn this off in Settings. <u>Got it</u>')+'</div>':''}
   <div class="foot">${DESK||NAT?T('Version {0}',VERSION):PUB?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br>'+T('Version {0}',VERSION):T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br>'+T('Build {0}',BUILD)}</div></div>`;
   const hb=(id,fn)=>{const el=$(id);if(el)el.onclick=()=>{unlockAudio();sfx('ui');fn()}};
   const fresh=(title,fn)=>{if(G.run)ask(title,T('Your saved run will be lost.'),T('Start'),T('Cancel'),()=>{G.run=null;fn()},true);else fn()};
   hb('bPlay',()=>fresh(T('Start a new run?'),()=>newRun(G.hero)));
   hb('bCont',()=>{newRun(G.run.hero,G.run)});
-  hb('bHeroes',openHeroes);hb('bRec',openRecords);hb('hRules',openHeat);hb('bWs',openWorkshop);hb('bMis',openMissions);hb('bForge',openForge);hb('bHow',openHow);hb('bDaily',openDaily);hb('bRift',startDaily);hb('bSet',openSettings);hb('bTro',openTrophies);hb('bRush',()=>fresh(T('Start a Boss Rush?'),()=>newRun(G.hero,null,null,true)));hb('a2hs',()=>{G.hints.a2hs=1;save();renderHome2()});hb('telN',()=>{G.hints.stats=1;save();renderHome2()});wireNextUp(false);
+  hb('bHeroes',openHeroes);hb('hRules',openHeat);hb('bMis',openMissions);hb('bHow',openHow);hb('bDaily',openDaily);hb('bRift',startDaily);hb('bSet',openSettings);hb('bProf',openProfile);hb('bUpg',()=>meta?openUpgrades():openWorkshop());hb('bRush',()=>fresh(T('Start a Boss Rush?'),()=>newRun(G.hero,null,null,true)));hb('a2hs',()=>{G.hints.a2hs=1;save();renderHome2()});hb('telN',()=>{telNote=2;renderHome2()});wireNextUp(false);
   hb('bQuit',()=>ask(T('Quit Flickstorm?'),T('Your progress is saved.'),T('Quit'),T('Cancel'),quitGame));
   hb('hMinus',()=>{G.heat=Math.max(0,G.heat-1);save();renderHome2()});hb('hPlus',()=>{G.heat=Math.min(G.heatMax,G.heat+1);save();renderHome2()});
+}
+/* hub sheets: a sheet opened from a hub goes back to the hub when it is closed */
+function hubGo(id,fn,back){on(id,()=>{sfx('ui');hubBack=back;fn()})}
+function openProfile(){
+  const h=HEROES[G.hero]||HEROES.nova,meta=(G.tot.ends|0)>0||G.best>0,n=ACH.filter(a=>G.ach[a.id]).length;
+  openSheet('Profile','<div class="hubl"><button class="btn" id="pHer">'+ico('comet')+' '+T('Heroes')+'<small>'+h.name+(G.best?' · '+T('best wave {0}',G.best):'')+'</small></button>'
+    +(meta?'<button class="btn" id="pRec">'+ico('chart')+' '+T('Records')+'<small>'+T('Records and mastery grid')+(G.bestScore?' · '+T('score {0}',fmt(G.bestScore)):'')+'</small></button>':'')
+    +'<button class="btn" id="pTro">'+ico('trophy')+' '+T('Trophies')+'<small>'+n+'/'+ACH.length+'</small></button></div>');
+  hubGo('pHer',openHeroes,openProfile);hubGo('pRec',openRecords,openProfile);hubGo('pTro',openTrophies,openProfile);
+}
+function openUpgrades(){
+  const fs=forgeStored(),ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length;
+  openSheet('Upgrades','<div class="hubl"><button class="btn" id="uWs">'+ico('wrench')+' '+T('Workshop')+'<small>'+T('Permanent upgrades for every run.')+'</small>'+(ups?'<span class="dot">'+ups+'</span>':'')+'</button>'
+    +'<button class="btn" id="uForge">'+ico('forge')+' '+T('Star Forge')+'<small>'+(fs>0?T('Star Forge has {0} gold waiting',fmt(fs)):T('Star Forge · level {0}',G.forge.lvl|0))+'</small>'+(fs>0?'<span class="dot">!</span>':'')+'</button></div>');
+  hubGo('uWs',openWorkshop,openUpgrades);hubGo('uForge',openForge,openUpgrades);
 }
 
 /* ---------- sheets ---------- */
@@ -361,7 +380,7 @@ let sheetClose=null;
 /* title is the English name: it is the key for the translated heading and stays as it is for the checks and the play statistics.
    A sheet that redraws itself (after a purchase, a claim, a switch) keeps its scroll position */
 function openSheet(title,html,onClose){const keep=!$('sheet').hidden&&$('sheet').dataset.k===title?$('shB').scrollTop:0;$('sheet').hidden=false;$('sheet').dataset.k=title;$('shT').textContent=T(title);$('shB').innerHTML=html;$('shG').innerHTML=gd(G.gold);$('shG').style.visibility=/^(Settings|How to play)$/.test(title)?'hidden':'';$('shB').scrollTop=keep;sheetClose=onClose||null}
-function closeSheet(silent){if($('sheet').hidden)return;$('sheet').hidden=true;const f=sheetClose;sheetClose=null;if(!silent&&f)f();if(!silent&&state==='home')renderHome2()}
+function closeSheet(silent){if($('sheet').hidden)return;const hbk=hubBack;hubBack=null;$('sheet').hidden=true;const f=sheetClose;sheetClose=null;if(!silent&&f)f();if(!silent&&state==='home'){if(hbk)hbk();else renderHome2()}}
 $('shX').onclick=()=>{sfx('ui');closeSheet()};
 function openWorkshop(){
   const rows=WS.map(w=>{const l=G.ws[w.id]||0,mx=l>=w.max,c=wsCost(w,l),can=!mx&&G.gold>=c;
@@ -443,7 +462,7 @@ function openHow(){
 function openSettings(){
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" class="${String(G.set[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
   const full=isFull(),oo=[[1,T('On')],[0,T('Off')]],lg=LANGS.includes(G.set.lang)?G.set.lang:'auto';
-  openSheet('Settings',`<div class="sect" style="margin-top:0">${ico('globe')} ${T('Language')}</div><div class="seg lgs">${[['auto',T('Auto')]].concat(LANGS.map(l=>[l,LNAME[l]])).map(([v,l])=>`<button data-lang="${v}" class="${lg===v?'on':''}">${l}</button>`).join('')}</div>
+  openSheet('Settings',`<button class="btn" id="sHow" style="width:100%;margin-bottom:12px">${ico('info')} ${T('How to play')}</button><div class="sect" style="margin-top:0">${ico('globe')} ${T('Language')}</div><div class="seg lgs">${[['auto',T('Auto')]].concat(LANGS.map(l=>[l,LNAME[l]])).map(([v,l])=>`<button data-lang="${v}" class="${lg===v?'on':''}">${l}</button>`).join('')}</div>
   ${DESK?`<div class="sect">${T('Display')}</div><div class="setrow">${T('Window')} <div class="seg"><button id="sFull" class="${full?'on':''}">${T('Fullscreen')}</button><button id="sWin" class="${full?'':'on'}">${T('Windowed')}</button></div></div>`:''}
   <div class="sect">${T('Sound')}</div><div class="setrow">${T('Sound effects')} ${seg('sfx',oo)}</div><div class="setrow">${T('Music')} ${seg('music',[[0,T('Off')],[.4,T('Low##music')],[.7,T('High##music')]])}</div>${IOSDEV?'<div class="ovS" style="text-align:left;margin:0 2px 10px">'+T('No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.')+'</div>':''}
   <div class="sect">${T('Play##settings')}</div><div class="setrow">${T('Aiming')} ${seg('aim',[['pull',T('Pull back')],['push',T('Push')]])}</div><div class="setrow">${T('Screen shake')} ${seg('shake',oo)}</div><div class="setrow">${T('Damage numbers')} ${seg('nums',oo)}</div><div class="setrow">${T('Screen flashes')} ${seg('flash',[[1,T('Full')],[0,T('Soft')]])}</div><div class="setrow">${T('Graphics')} ${seg('gfx',[['auto',T('Auto')],['high',T('High##graphics')],['low',T('Low##graphics')]])}</div>${COARSE?`<div class="setrow">${T('Vibration')} ${seg('haptics',oo)}</div><div class="setrow">${T('STORM button')} ${seg('storm',[['L',T('Left')],['R',T('Right')]])}</div>`:''}${NAT?`<div class="setrow">${T('Daily reminder')} <div class="seg"><button id="sRemOn" class="${G.set.remind?'on':''}">${T('On')}</button><button id="sRemOff" class="${G.set.remind?'':'on'}">${T('Off')}</button></div></div>`:''}
@@ -454,6 +473,7 @@ function openSettings(){
   /* a new language shows at once: the page text, the HUD labels and the reminders are written again; nothing else changes */
   document.querySelectorAll('#shB [data-lang]').forEach(b=>b.onclick=()=>{G.set.lang=b.dataset.lang;save();setLang();hudWide=null;layoutHud();remSync();sfx('ui');openSettings()});
   document.querySelectorAll('#shB .seg button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;if(k==='stats'&&+v===0){tel('stats_off',{});telFlush(false)}G.set[k]=isNaN(+v)?v:+v;applyVol();if(k==='gfx')applyGfx();save();sfx('ui');openSettings()});
+  hubGo('sHow',openHow,openSettings);
   if(DESK){$('sFull').onclick=()=>{setFull(true);sfx('ui');setTimeout(openSettings,250)};$('sWin').onclick=()=>{setFull(false);sfx('ui');setTimeout(openSettings,250)}}
   $('sExp').onclick=()=>{save();let code='';try{const u8=new TextEncoder().encode(JSON.stringify(G));let bs='';for(let i=0;i<u8.length;i++)bs+=String.fromCharCode(u8[i]);code='FS1:'+btoa(bs)}catch(e){return}
     const fallback=()=>askText(T('Save code'),T('Copy this code and keep it somewhere safe.'),code,T('Copy'));
