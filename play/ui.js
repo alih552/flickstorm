@@ -498,7 +498,7 @@ function openMissions(){
 const SITE='https://alih552.github.io/flickstorm/';
 const IOSDEV=(()=>{try{return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}})();
 /* public web copy (the one on the site): it points players at the store apps. IOS_LIVE: set true once the App Store version is out. */
-const PUB=!NAT&&!DESK&&(/(^|\.)github\.io$/.test(location.hostname)||/[?&]pub=1/.test(location.search)),IOS_LIVE=false;
+const PUB=!NAT&&!DESK&&(/(^|\.)github\.io$/.test(location.hostname)||/[?&]pub=1/.test(location.search)),IOS_LIVE=true;
 function storeUrl(src){const ua=navigator.userAgent||'';if(/Android/i.test(ua))return'https://play.google.com/store/apps/details?id=com.flickstorm.game&referrer='+encodeURIComponent('utm_source=webgame&utm_medium='+src);if(IOS_LIVE&&/iP(hone|od|ad)/.test(ua))return'https://apps.apple.com/app/id6847053475';return SITE+'?from='+src}
 function getApp(id,src){return'<a id="'+id+'" href="'+storeUrl(src)+'" target="_blank" rel="noopener">'+T('Get the free app')+'</a>'}
 const STRK_MS={3:1.5,7:2,14:2.5,30:3,60:3,100:4};
