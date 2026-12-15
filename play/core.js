@@ -1,6 +1,6 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=71;
+const BUILD=72;
 const VERSION='1.1.0';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */

@@ -592,7 +592,7 @@ setInterval(()=>{if(state==='home'&&$('sheet').hidden&&$('dlg').hidden&&!documen
   const W=window,wrap=(n,before,after)=>{const f=W[n];if(typeof f!=='function')return;W[n]=function(){let c;try{c=before?before.apply(this,arguments):1}catch(e){}const r=f.apply(this,arguments);try{if(after&&c)after.call(this,c,arguments,r)}catch(e){}return r}};
   const mode=()=>R.rush?'rush':R.daily?'daily':'normal';
   const once=k=>{G.tf=G.tf||{};if(G.tf[k])return;G.tf[k]=1;tel('first',{step:k,sec:Math.round((Date.now()-(G.t0||Date.now()))/1000),runs:G.tot.runs|0});save()};
-  const cards=()=>Object.keys(R.cards||{}).map(k=>k+R.cards[k]).join(',').slice(0,300);
+  const cards=()=>Object.keys(R.cards||{}).map(k=>{const c=R.cards[k];return k+(c&&typeof c==='object'?(c.n|0):(c|0))}).join(',').slice(0,300);
   wrap('newRun',null,(c,a)=>{TEL.run={t:Date.now()};if(a[1])tel('run_resume',{hero:R.hero,wave:R.wave|0,mode:mode()});else{tel('run_start',{hero:R.hero,heat:R.heat|0,mode:mode()});once('run');if((G.tot.runs|0)>=1)once('run2')}});
   wrap('startWave',null,()=>{TEL.wv={t:Date.now(),hp:R.hp,k:R.kills,f:TEL.fc}});
   wrap('waveCleared',null,()=>{const v=TEL.wv||{t:Date.now(),hp:R.hp,k:R.kills,f:TEL.fc},s=Math.max(1,(Date.now()-v.t)/1000);tel('wave_end',{wave:WV.w,boss:WV.boss?1:0,ev:WV.ev||'',mode:mode(),dur:Math.round(s),hp:R.hp,maxhp:S.maxHp,lost:Math.max(0,v.hp-R.hp),kills:R.kills-v.k,chain:R.bestChain,lvl:R.level,gold:R.gold,fps:Math.round((TEL.fc-v.f)/s)});once('wave')});
