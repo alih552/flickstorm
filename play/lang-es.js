@@ -1132,4 +1132,7 @@ FSL.es={
 'UNLOCKED':'ABIERTO',
 '+{0} XP · +STORM':'+{0} de XP · +STORM',
 'Your reward for the surprise wave':'Tu recompensa por la oleada sorpresa',
+/* 1.2.1 Victory Lap */
+'VICTORY LAP':'VUELTA DE LA VICTORIA',
+'A crowd of weak enemies. Mow them down!':'Una multitud de enemigos débiles. ¡Arrásalos!',
 };

@@ -109,7 +109,7 @@ function newRun(heroId,snap,daily,rush,opt){
   resetArena();
   state='play';
   showHUD(true);
-  if(snap&&R.wave>0&&!R.door&&needDoor(R.wave+1)&&R.spW!==R.wave+1){R.biome=Math.floor((R.wave-1)/10)%4;bgDirty=true;mus('setBiome',R.biome);mus('setMode','shop');
+  if(snap&&R.wave>0&&!R.door&&needDoor(R.wave+1)&&R.spW!==R.wave+1&&R.lapW!==R.wave+1){R.biome=Math.floor((R.wave-1)/10)%4;bgDirty=true;mus('setBiome',R.biome);mus('setMode','shop');
     WV={w:R.wave,boss:false,t:0,next:0,spent:0,budget:0,dur:0,eliteAt:[],eliteDone:[],golden:false,goldenDone:true,phase:'inter',clearT:0,interT:1,bossDead:false,boss0:null};updHUD(true);return}
   if(preRun()){if(R.quick){bgDirty=true;mus('setBiome',0)}WV={w:R.wave,boss:false,t:0,next:0,spent:0,budget:0,dur:0,eliteAt:[],eliteDone:[],golden:false,goldenDone:true,phase:'inter',clearT:0,interT:0,bossDead:false,boss0:null};G.run=snapshot();save();updHUD(true);return}
   G.run=snapshot();save();
@@ -145,6 +145,9 @@ function startWave(w){
   /* a surprise wave (rolled when the last wave was cleared) replaces the door, the event and the elites */
   const sp=!boss&&!door&&R.spW===w&&SURP[R.spK]?R.spK:null;if(R.spW===w){R.spW=0;R.spK=null}
   if(sp)surpBegin(sp,w);
+  /* Victory Lap: the wave after a boss is a big crowd (about 150-190) of one-hit small kinds, no elites and no event (never in the Daily Rift, Boss Rush or a Quick Start's first wave) */
+  const lap=!boss&&!sp&&R.lapW===w;if(R.lapW===w)R.lapW=0;
+  if(lap){WV.lap=1;WV.ev=null;WV.eliteAt=[];WV.eliteDone=[];WV.guard=WV.guard2=-1;WV.budget=Math.round(Math.min(WV.budget*1.3,130));WV.next=.4}
   computeStats();buildObs(w,boss);buildHaz(w,boss);if(sp)surpArena(sp,w);
   const b=Math.floor((w-1)/10)%4,newRegion=b!==R.biome&&R.biome>=0&&!boss;if(b!==R.biome){R.biome=b;bgDirty=true;mus('setBiome',b)}
   if(boss){const bb=BOSSES[(w/10-1)%BOSSES.length];if(!(G.seen||{})['boss_'+bb.id])setTimeout(()=>toast(ico('skull')+' <b>'+esc(T(bb.name))+'</b>: '+esc(T(bb.d)),4200),1600);spawnBoss(w)}
@@ -154,6 +157,9 @@ function startWave(w){
   if(newRegion){const RH={ice:T('ice fields let you glide'),vent:T('lava vents erupt on anything slow'),portal:T('portals teleport your comet')},hk=HAZ[0]&&HAZ[0].k;banner={t:0,txt:T(BIOMES[b].name).toUpperCase(),sub:T('WAVE {0}',w)+(WV.ev?' · '+T(EVT[WV.ev].n):hk?' · '+RH[hk]:''),col:BIOMES[b].acc}}
   if(w===1&&R.ov&&OPENS[R.ov]&&!ev)banner.sub=T(OPENS[R.ov].n)+(R.heat?' · HEAT '+R.heat:'');
   if(sp)banner=surpBanner(sp,w);
+  if(lap){const RH={ice:T('ice fields let you glide'),vent:T('lava vents erupt on anything slow'),portal:T('portals teleport your comet')},hz=HAZ[0]&&HAZ[0].k;
+    banner={t:0,life:3.4,tag:(newRegion?T(BIOMES[b].name).toUpperCase()+' · ':'')+T('WAVE {0}',w),txt:T('VICTORY LAP'),sub:T('A crowd of weak enemies. Mow them down!'),sub2:newRegion&&hz?RH[hz]:'',col:'#9dff7a'};
+    flash('157,255,122',.14);shake(4);haptic(40);RING.push({x:AW/2,y:AH*.36,r0:20,r1:AW*.62,t:0,life:.6,col:'#9dff7a',w:8})}
   mus('setMode',boss?'boss':'battle');sfx(boss?'bossIntro':sp?'sp_'+sp:'waveStart');
   if(lv('stormc')&&R.storm<50&&R.stormT<=0)R.storm=50;
   updHUD(true);stormUI();
@@ -227,10 +233,11 @@ function edgePoint(minD){
    to keep a whole run about as hard as before (bot-checked: ebot average wave within 15% of build 74) */
 const LOOP_HP=.45,loopHp=w=>w<3?1:1+LOOP_HP*Math.min(1,(w-2)/5);
 function mkEnemy(t,x,y,el,delay){
-  const d=EN[t],w=WV?WV.w:1,hm=hpMul(w)*loopHp(w)*S.enemyHp*(el?5:1);
+  const d=EN[t],w=WV?WV.w:1,hm=(FOD[t]&&!el?fodHp(w):hpMul(w))*loopHp(w)*S.enemyHp*(el?5:1);
   const e={type:t,x,y,vx:0,vy:0,kx:0,ky:0,r:d.r*(el?1.35:1),hp:d.hp*hm,maxHp:d.hp*hm,spd:d.spd*(.84+Math.min(w,40)*.012)*S.enemySpd*(el?.85:1),mass:d.mass*(el?2.2:1),ai:d.ai,col:d.col,dmg:d.dmg,xp:d.xp*(el?7:1),gold:d.gold*(el?10:1),elite:!!el,boss:false,
     t:0,cd:rr(.8,2.4),flash:0,spawnT:.75+(delay||0),stun:0,slowT:0,frz:0,burn:0,burnDps:0,burnTick:0,psn:0,psnS:0,psnTick:0,seed:rnd()*99,face:0,dir:rnd()<.5?-1:1,st:0,stT:0,da:0,lh:{},moonCD:0,dead:false,life:0};
   e.face=Math.atan2((hero?hero.y:AH/2)-y,(hero?hero.x:AW/2)-x);
+  if(WV&&WV.lap&&FOD[t]&&!el){e.hp*=.5;e.maxHp*=.5;e.xp*=.6;e.gold*=.6}/* Victory Lap: one-hit crowds */
   const ev=WV&&WV.ev;if(ev==='swarm'){e.hp*=.6;e.maxHp*=.6;e.xp*=.8}else if(ev==='frenzy'){e.spd*=1.35;e.xp*=1.6;e.gold*=1.6}else if(ev==='giant'&&t!=='golden'){e.r*=1.35;e.hp*=2.2;e.maxHp*=2.2;e.mass*=1.6;e.xp*=2;e.gold*=2}else if(ev==='gold')e.gold*=2;
   if(G.seen&&!G.seen[t]){G.seen[t]=1;if(d.intro)toast('<b style="color:'+d.col+'">'+esc(T(d.name))+'</b>: '+esc(T(d.d)),4200)}
   E.push(e);return e;
@@ -243,8 +250,10 @@ function mkCrawler(x,y,len,dir,now){const a=[],ch=++chainId;
   for(let i=len-1;i>=0;i--){const e=mkEnemy('crawler',x,y,false,i*.09);e.ci=i;e.ch=ch;e.bc=1.1;e.face=e.ha=dir;e.x=clamp(x-Math.cos(dir)*i*e.r*1.5,e.r,AW-e.r);e.y=clamp(y-Math.sin(dir)*i*e.r*1.5,e.r,AH-e.r);if(now)e.spawnT=0;a[i]=e}
   for(let i=0;i<len;i++){a[i].ld=a[i-1]||null;a[i].fl=a[i+1]||null}
   return a}
-function spawnGroup(t,n,fm){if(t==='crawler'){for(let i=0;i<n;i++){const p=edgePoint(190);mkCrawler(p.x,p.y,crawlLen(WV?WV.w:1),Math.atan2(hero.y-p.y,hero.x-p.x))}sfx('spawn',{vol:.5});return}
-  const pts=formation(fm||'pack',n,t);for(let i=0;i<n;i++){const q=pts[i];mkEnemy(t,q.x,q.y,false,q.d)}sfx('spawn',{vol:.5})}
+/* xm: XP and gold for each one (fodder in bigger crowds is worth less each) */
+function spawnGroup(t,n,fm,xm){const out=[];if(t==='crawler'){for(let i=0;i<n;i++){const p=edgePoint(190);out.push(...mkCrawler(p.x,p.y,crawlLen(WV?WV.w:1),Math.atan2(hero.y-p.y,hero.x-p.x)))}}
+  else{const pts=formation(fm||'pack',n,t);for(let i=0;i<pts.length;i++){const q=pts[i];out.push(mkEnemy(t,q.x,q.y,false,q.d))}}
+  if(xm&&xm!==1)for(const e of out){e.xp*=xm;e.gold*=xm}sfx('spawn',{vol:.5});return out}
 /* where a group appears. pack: one cluster at an edge. pincer: two clusters on opposite sides. arc: spread along the edge
    farthest from the comet. ring: around the comet, never closer than 150 (small kinds only). Every spot opens a portal first */
 function formation(fm,n,t){const out=[],small=t==='mite'||t==='runner';
@@ -274,11 +283,11 @@ function updSpawner(dt){
   if(!v.boss){
     if(v.sp==='flow'){if(v.spent<v.budget&&v.t>=v.next&&E.length<60)spawnFlow(v)}
     else if(v.spent<v.budget&&v.t>=v.next&&E.length<55+v.w){
-      const early=v.w<=5,groups=Math.max(2,v.dur/(early?5.2:v.w<12?2.4:1.8)),ty=wpick(spawnPool(v.w),x=>x.wt),def=EN[ty.id];
-      const cost=enCost(ty.id,v.w);
-      let n=clamp(Math.round(v.budget/groups*rr(.7,1.5)/cost),1,def.mx||(ty.id==='mite'||ty.id==='runner'?14:5));
+      const early=v.w<=5,groups=Math.max(2,v.dur/(v.lap?1.3:early?5.2:v.w<12?2.4:1.8)),ty=v.lap?wpick([{id:'mite',wt:3},{id:'runner',wt:2}],x=>x.wt):wpick(spawnPool(v.w),x=>x.wt),def=EN[ty.id];
+      const fc=FOD[ty.id]?fodCost(v.w):1,cost=enCost(ty.id,v.w)*fc;
+      let n=clamp(Math.round(v.budget/groups*rr(.7,1.5)/cost),1,Math.round((def.mx||(ty.id==='mite'||ty.id==='runner'?14:5))/fc));
       n=Math.max(1,Math.min(n,Math.ceil((v.budget-v.spent)/cost)));
-      spawnGroup(ty.id,n,v.w<=10?pick((OPENS[R.ov|0]||OPENS[0]).fm):'pack');v.spent+=n*cost;v.next=v.t+(early?rr(.55,1.1)*(v.t<3?.7:1):rr(1,2)*(v.t<3?.6:1));
+      spawnGroup(ty.id,n,v.lap?pick(['ring','pincer','arc','pack']):v.w<=10?pick((OPENS[R.ov|0]||OPENS[0]).fm):'pack',fc);v.spent+=n*cost;v.next=v.t+(early?rr(.55,1.1)*(v.t<3?.7:1):rr(1,2)*(v.t<3?.6:1));
     }
     for(let i=0;i<v.eliteAt.length;i++)if(!v.eliteDone[i]&&v.spent>=v.budget*v.eliteAt[i]){v.eliteDone[i]=true;
       const pool=spawnPool(v.w).filter(x=>x.id!=='mite'&&x.id!=='runner'&&x.id!=='totem'&&x.id!=='leech'&&x.id!=='crawler'&&x.id!=='nest');const t=wpick(pool.length?pool:spawnPool(v.w),x=>x.wt);
@@ -306,6 +315,7 @@ function waveCleared(){
   if(!R.rush)mbest('wave',v.w);
   /* hot opening: every normal run gets a chest by wave 2, and that chest always lands at least a pair (3 cards) */
   if(v.w===2&&!R.daily&&!R.rush&&!R.ch2){R.ch2=1;R.chest3=1;drop('chest',clamp(lastKX,40,AW-40),clamp(lastKY,60,AH-60),1);sfx('chest')}
+  R.lapW=v.boss&&!R.rush&&!R.daily?v.w+1:0;
   rollSurp(v.w+1);
 }
 function grantRew(id,w){
@@ -331,7 +341,7 @@ function waveFlow(rdt){
     if(hasPend())return;
     v.interT+=rdt;
     if(v.interT>.5){
-      if(!R.door&&needDoor(R.wave+1)&&R.spW!==R.wave+1){showPaths();return}
+      if(!R.door&&needDoor(R.wave+1)&&R.spW!==R.wave+1&&R.lapW!==R.wave+1){showPaths();return}
       G.run=snapshot();save();
       if(updatePending){location.reload();return}
       startWave(nextW());
@@ -350,7 +360,7 @@ let stillNow=false;
 function ensureSurp(){if(!G.sx||typeof G.sx!=='object'||Array.isArray(G.sx))G.sx={};const x=G.sx;x.dry=Math.max(0,Math.floor(+x.dry||0));x.n=Math.max(0,Math.floor(+x.n||0));if(!x.k||typeof x.k!=='object'||Array.isArray(x.k))x.k={};if(typeof x.last!=='string')x.last=''}
 const spOk=w=>!!R&&!R.daily&&!R.rush&&w>=6&&w%5!==0;
 const surpChance=dry=>dry>=SP_DRY?1:.03+.012*dry;
-function rollSurp(w){ensureSurp();R.spW=0;R.spK=null;if(!spOk(w)||R.spLast===w-1)return null;const x=G.sx;
+function rollSurp(w){ensureSurp();R.spW=0;R.spK=null;if(!spOk(w)||R.spLast===w-1||R.lapW===w)return null;const x=G.sx;
   const hit=!x.n&&R.spG?w>=R.spG:rnd()<surpChance(x.dry);
   if(!hit){x.dry++;return null}
   const un=SP_IDS.filter(k=>!x.k[k]&&k!==x.last),k=pick(un.length?un:SP_IDS.filter(k=>k!==x.last));

@@ -1132,4 +1132,7 @@ FSL.id={
 'UNLOCKED':'TERBUKA',
 '+{0} XP · +STORM':'+{0} XP · STORM naik',
 'Your reward for the surprise wave':'Hadiahmu untuk gelombang kejutan',
+/* 1.2.1 Victory Lap */
+'VICTORY LAP':'PUTARAN KEMENANGAN',
+'A crowd of weak enemies. Mow them down!':'Kerumunan musuh lemah. Sapu bersih mereka!',
 };

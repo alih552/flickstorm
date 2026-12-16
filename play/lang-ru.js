@@ -1132,4 +1132,7 @@ FSL.ru={
 'UNLOCKED':'ОТКРЫТО',
 '+{0} XP · +STORM':'+{0} опыта · +STORM',
 'Your reward for the surprise wave':'Твоя награда за волну-сюрприз',
+/* 1.2.1 Victory Lap */
+'VICTORY LAP':'КРУГ ПОЧЁТА',
+'A crowd of weak enemies. Mow them down!':'Толпа слабых врагов. Снеси их всех!',
 };

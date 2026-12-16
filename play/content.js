@@ -37,6 +37,9 @@ Object.assign(EN,{
   mortar: {name:'Mortar',  r:13,intro:1,hp:20, spd:38, cost:4.5,xp:4,  gold:1.3,col:'#cf5f3c',w0:20,wt:.7, ai:'mortar',dmg:1,mass:1.8,mx:2,d:'Lobs shells at marked circles. A shell burst hurts a slow comet, and any enemy inside it.'},
 });
 const hpMul=w=>(1+.13*(w-1)+.0055*(w-1)*(w-1)+.00015*Math.pow(w-1,3))*(w>30?Math.pow(1.075,w-30):1);
+/* visible power (1.2.1): the small crowd kinds grow far more slowly (about x3.9 by wave 30 instead of x13), so a strong build visibly
+   mows them down. The spawner sends more of them for the same budget (fodCost), each worth less XP and gold, so a wave pays the same */
+const FOD={mite:1,runner:1,crawler:1},FOD_K=.53,fodHp=w=>Math.pow(hpMul(w),FOD_K),fodCost=w=>Math.sqrt(fodHp(w)/hpMul(w));
 
 const BOSSES=[
   {id:'queen',  name:'The Carrier', hp:380,r:46,col:'#c77dff',spd:34,d:'Launches Motes and fires rings. Bank shots off walls deal bonus damage to bosses.'},
