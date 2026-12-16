@@ -740,7 +740,7 @@ FSL.es={
 'max lv {0}':'nv máx {0}',
 'region card':'carta de región',
 'Fusions':'Fusiones',
-'Get both abilities to level 2 and the fusion can show up in your card picks.':'Lleva las dos habilidades al nivel 2 y la fusión podrá aparecer entre tus cartas.',
+'Get both abilities to level 2 and the next elite drops a Fusion Core. Smash it with a fast comet to fuse them.':'Lleva las dos habilidades al nivel 2 y la próxima élite soltará un Núcleo de Fusión. Golpéalo con un cometa rápido para fusionarlas.',
 'Relics':'Reliquias',
 'Enemies · {0}/{1} met':'Enemigos · {0}/{1} encontrados',
 'from wave {0}':'desde la oleada {0}',
@@ -1135,4 +1135,9 @@ FSL.es={
 /* 1.2.1 Victory Lap */
 'VICTORY LAP':'VUELTA DE LA VICTORIA',
 'A crowd of weak enemies. Mow them down!':'Una multitud de enemigos débiles. ¡Arrásalos!',
+/* 1.2.2 Fusion Cores */
+'Fusion ready: <b>{0}</b>. Smash its core with a fast comet when it drops':'Fusión lista: <b>{0}</b>. Golpea su núcleo con un cometa rápido cuando caiga',
+'FUSION CORE':'NÚCLEO DE FUSIÓN',
+'TOO SLOW':'DEMASIADO LENTO',
+'FUSION!':'¡FUSIÓN!',
 };

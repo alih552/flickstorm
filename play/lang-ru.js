@@ -740,7 +740,7 @@ FSL.ru={
 'max lv {0}':'макс. ур. {0}',
 'region card':'карта региона',
 'Fusions':'Слияния',
-'Get both abilities to level 2 and the fusion can show up in your card picks.':'Подними обе способности до уровня 2, и слияние сможет выпасть при выборе карт.',
+'Get both abilities to level 2 and the next elite drops a Fusion Core. Smash it with a fast comet to fuse them.':'Подними обе способности до уровня 2, и следующая элита сбросит Ядро слияния. Разбей его быстрой кометой, чтобы слить их.',
 'Relics':'Реликвии',
 'Enemies · {0}/{1} met':'Враги · встречено {0}/{1}',
 'from wave {0}':'с волны {0}',
@@ -1135,4 +1135,9 @@ FSL.ru={
 /* 1.2.1 Victory Lap */
 'VICTORY LAP':'КРУГ ПОЧЁТА',
 'A crowd of weak enemies. Mow them down!':'Толпа слабых врагов. Снеси их всех!',
+/* 1.2.2 Fusion Cores */
+'Fusion ready: <b>{0}</b>. Smash its core with a fast comet when it drops':'Слияние готово: <b>{0}</b>. Разбей его ядро быстрой кометой, когда оно выпадет',
+'FUSION CORE':'ЯДРО СЛИЯНИЯ',
+'TOO SLOW':'СЛИШКОМ МЕДЛЕННО',
+'FUSION!':'СЛИЯНИЕ!',
 };

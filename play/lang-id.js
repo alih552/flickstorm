@@ -740,7 +740,7 @@ FSL.id={
 'max lv {0}':'lv maks {0}',
 'region card':'kartu wilayah',
 'Fusions':'Fusi',
-'Get both abilities to level 2 and the fusion can show up in your card picks.':'Naikkan kedua kemampuan ke level 2, dan fusinya bisa muncul di pilihan kartumu.',
+'Get both abilities to level 2 and the next elite drops a Fusion Core. Smash it with a fast comet to fuse them.':'Naikkan kedua kemampuan ke level 2, dan elite berikutnya menjatuhkan Inti Fusi. Hantam dengan komet yang cepat untuk menggabungkannya.',
 'Relics':'Relik',
 'Enemies · {0}/{1} met':'Musuh · {0}/{1} sudah ditemui',
 'from wave {0}':'mulai gelombang {0}',
@@ -1135,4 +1135,9 @@ FSL.id={
 /* 1.2.1 Victory Lap */
 'VICTORY LAP':'PUTARAN KEMENANGAN',
 'A crowd of weak enemies. Mow them down!':'Kerumunan musuh lemah. Sapu bersih mereka!',
+/* 1.2.2 Fusion Cores */
+'Fusion ready: <b>{0}</b>. Smash its core with a fast comet when it drops':'Fusi siap: <b>{0}</b>. Hantam intinya dengan komet yang cepat saat jatuh',
+'FUSION CORE':'INTI FUSI',
+'TOO SLOW':'TERLALU LAMBAT',
+'FUSION!':'FUSI!',
 };

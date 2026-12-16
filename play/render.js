@@ -71,7 +71,7 @@ function render(rdt){
   else{cx.setTransform(1,0,0,1,0,0);cx.drawImage(bgC,Math.round(ox),Math.round(oy))}
   cx.setTransform(k,0,0,k,ox,oy);
   cx.save();cx.beginPath();cx.rect(0,0,AW,AH);cx.clip();if(kz>1){cx.translate(zx,zy);cx.scale(kz,kz);cx.translate(-zx,-zy)}
-  try{if(PTMAX>=650)drawDust(state==='play'?rdt*ts:0);drawHaz();drawFire();drawHoles();drawGround();drawShadows();drawObs();drawLasers();if(WV&&WV.sp==='vault')drawVault();drawPickups();drawEnemies();drawAir();drawBullets();drawShards();drawComets();drawMoons();drawRings();drawBolts();drawParticles();if(stillNow){cx.fillStyle='rgba(159,216,255,.07)';cx.fillRect(0,0,AW,AH)}}
+  try{if(PTMAX>=650)drawDust(state==='play'?rdt*ts:0);drawHaz();drawFire();drawHoles();drawGround();drawShadows();drawObs();drawLasers();if(WV&&WV.sp==='vault')drawVault();drawPickups();if(R.core)drawCore();drawEnemies();drawAir();drawBullets();drawShards();drawComets();drawMoons();drawRings();drawBolts();drawParticles();if(FUSEFX.length)drawFuseFx(rdt);if(stillNow){cx.fillStyle='rgba(159,216,255,.07)';cx.fillRect(0,0,AW,AH)}}
   finally{cx.restore();cx.globalAlpha=1;cx.setLineDash([])}
   drawBorder();drawWallHits(rdt);drawTexts();
   if(aim&&state==='play')drawAim();
@@ -530,7 +530,7 @@ function heroMark(id,r,col){const m=r*.34;cx.fillStyle=cx.strokeStyle=shade(col,
 function drawComets(){
   for(const c of COM){
     const col=heroCol(),sp=Math.hypot(c.vx,c.vy),tr=c.trail;
-    if(tr.length>=6){ribbon(tr,c.r*(c.ghost?.6:c.blaze?.98:.6),col,c.ghost?.16:c.blaze?.88:.3);if(c.blaze&&!c.ghost)ribbon(tr,c.r*.42,'#ffffff',.6)}
+    if(tr.length>=6){ribbon(tr,c.r*(c.ghost?.6:c.blaze?.98:.6),col,c.ghost?.16:c.blaze?.88:.3);if(c.blaze&&!c.ghost){const fl=fusList();ribbon(tr,c.r*.42,fl.length?fuseCol(fl[fl.length-1]):'#ffffff',fl.length?.85:.6)}}
     if(c===hero&&hero.gone)continue;
     if(!c.ghost&&hero.inv>0&&Math.sin(gT*40)>0)continue;
     /* the glow: the comet is always the easiest thing on screen to find */
@@ -540,6 +540,7 @@ function drawComets(){
     else litDisc(0,0,c.r,col,shade(col,.6));
     if(!c.ghost&&R)heroMark(R.hero,c.r,col);
     cx.restore();
+    if(!c.ghost&&R){const fl=fusList();if(fl.length)fuseMarks(c,fl)}
     if(!c.ghost){
       if(R.aegis){cx.strokeStyle=`rgba(130,225,255,${.75+.25*Math.sin(gT*4)})`;cx.lineWidth=2.6;disc(c.x,c.y,c.r+7);cx.stroke()}
       // charge pips
@@ -553,6 +554,27 @@ function drawComets(){
     }
   }
 }
+/* Fusion Core: a spinning flat prism in the fusion's colour with the fusion's icon, a pulse ring and a bobbing pointer */
+function drawCore(){const k=R.core,col=fuseCol(k.id),t=k.t||0,q=Math.min(1,t/.35),pop=1+2.2*(q-1)**3+1.2*(q-1)**2,r=CORE_R*Math.max(.2,pop),y=k.y+Math.sin(gT*3)*2.5;
+  const pr=(gT*1.6)%1;cx.strokeStyle=hexA(col,.55*(1-pr));cx.lineWidth=3;disc(k.x,y,r+6+pr*22);cx.stroke();
+  cx.fillStyle='rgba(5,8,20,.34)';cx.beginPath();cx.ellipse(k.x,k.y+r+6,r*.9,4,0,0,TAU);cx.fill();
+  cx.save();cx.translate(k.x,y);const a=gT*1.8;
+  cx.fillStyle='rgba(5,8,20,.4)';poly(6,r,a);cx.save();cx.translate(1.5,2.5);cx.fill();cx.restore();
+  poly(6,r,a);cx.fillStyle=col;cx.fill();
+  cx.beginPath();cx.moveTo(0,0);for(let i=0;i<2;i++){const b=a+i*TAU/6;cx.lineTo(Math.cos(b)*r,Math.sin(b)*r)}cx.closePath();cx.fillStyle=shade(col,.55);cx.fill();
+  cx.beginPath();cx.moveTo(0,0);for(let i=3;i<5;i++){const b=a+i*TAU/6;cx.lineTo(Math.cos(b)*r,Math.sin(b)*r)}cx.closePath();cx.fillStyle=shade(col,-.25);cx.fill();
+  cx.fillStyle=INK;disc(0,0,r*.56);cx.fill();drawIco(cx,CARDS[k.id].i||k.id,0,0,r*.82,col);
+  cx.restore();
+  const ay=y-r-16-Math.abs(Math.sin(gT*5))*4;cx.fillStyle='rgba(5,8,20,.4)';cx.beginPath();cx.moveTo(k.x-4.5,ay-2.5);cx.lineTo(k.x+5.5,ay-2.5);cx.lineTo(k.x+.5,ay+5.5);cx.closePath();cx.fill();cx.fillStyle=col;cx.beginPath();cx.moveTo(k.x-5,ay-4);cx.lineTo(k.x+5,ay-4);cx.lineTo(k.x,ay+4);cx.closePath();cx.fill()}
+/* the smash: the two ability icons slide together, then the fusion's icon pops and fades (real time, so hit-stop does not stall it) */
+function drawFuseFx(rdt){const f=FUSEFX[0];f.t+=rdt;if(f.t>1.5){FUSEFX.length=0;return}const C=CARDS[f.id],col=fuseCol(f.id),y=f.y-46;
+  const chip=(ic,x,yy,sz,c2,al)=>{cx.globalAlpha=al;cx.fillStyle='rgba(5,8,20,.5)';disc(x+1,yy+2,sz*.72);cx.fill();cx.fillStyle=INK;disc(x,yy,sz*.72);cx.fill();cx.strokeStyle=c2;cx.lineWidth=2.5;cx.stroke();drawIco(cx,ic,x,yy,sz,c2);cx.globalAlpha=1};
+  if(f.t<.45){const p=f.t/.45,e=p*p,d=46*(1-e);chip(CARDS[C.req[0]].i||C.req[0],f.x-d,y,20,'#ffffff',1);chip(CARDS[C.req[1]].i||C.req[1],f.x+d,y,20,'#ffffff',1)}
+  else{const p=(f.t-.45)/1.05,sz=26+12*Math.min(1,p*3),al=p<.6?1:Math.max(0,1-(p-.6)/.4),yy=y-p*10;chip(C.i||f.id,f.x,yy,sz,col,al);
+    cx.globalAlpha=al;cx.textAlign='center';cx.textBaseline='middle';const s1=1+.25*Math.max(0,1-p*5);cx.font=`800 ${Math.round(20*s1)}px Rubik`;otext(f.hd||'FUSION!',f.x,yy-sz*.72-16,col,4);cx.font='800 15px Rubik';otext(f.nm||'',f.x,yy+sz*.72+14,'#ffffff',3.5);cx.globalAlpha=1}}
+function fuseMarks(c,fl){const n=Math.min(4,fl.length),rad=c.r+9;for(let i=0;i<n;i++){const id=fl[fl.length-1-i],a=gT*2.4+i*TAU/n,x=c.x+Math.cos(a)*rad,y=c.y+Math.sin(a)*rad;
+  cx.save();cx.translate(x,y);cx.rotate(a+Math.PI/2);cx.fillStyle='rgba(5,8,20,.5)';cx.beginPath();cx.moveTo(6.6,1.2);cx.lineTo(.6,5.4);cx.lineTo(-5.4,1.2);cx.lineTo(.6,-3);cx.closePath();cx.fill();
+  cx.fillStyle=fuseCol(id);cx.beginPath();cx.moveTo(6,0);cx.lineTo(0,4.2);cx.lineTo(-6,0);cx.lineTo(0,-4.2);cx.closePath();cx.fill();cx.fillStyle=shade(fuseCol(id),.6);cx.beginPath();cx.moveTo(6,0);cx.lineTo(0,-4.2);cx.lineTo(0,0);cx.closePath();cx.fill();cx.restore()}}
 function drawMoons(){const n=moonCount();if(!n||hero.gone)return;const rad=hero.r+26;
   cx.beginPath();for(let i=0;i<n;i++){const a=gT*3.4+i*TAU/n,x=hero.x+Math.cos(a)*rad+.6,y=hero.y+Math.sin(a)*rad+1.6;cx.moveTo(x+5.2,y);cx.arc(x,y,5.2,0,TAU)}cx.fillStyle='rgba(5,8,20,.4)';cx.fill();
   for(let i=0;i<n;i++){const a=gT*3.4+i*TAU/n;litDisc(hero.x+Math.cos(a)*rad,hero.y+Math.sin(a)*rad,5.2,'#d9cfb8',PAPER)}}

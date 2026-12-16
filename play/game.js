@@ -73,6 +73,7 @@ function addCard(id,tier){
   if(id==='aegis'&&cur.n===1)R.aegis=true;
   if(id==='titanh')R.hp=S.maxHp;
   if(c.k==='f')G.tot.fusions=(G.tot.fusions||0)+1;if(c.k==='r')G.tot.relics=(G.tot.relics||0)+1;
+  fuseCheck();
 }
 
 /* ---------- run lifecycle ---------- */
@@ -87,7 +88,7 @@ function newRun(heroId,snap,daily,rush,opt){
   R={hero:heroId,heat:daily||rush?0:G.heat|0,rush:rush?1:0,wave:0,level:1,xp:0,xpNext:xpFor(1),cards:{},order:[],hp:5,gold:0,kills:0,chain:0,bestChain:0,crits:0,bounces:0,chests:0,bosses:0,time:0,rerolls:0,banishes:2,banned:{},pendLv:0,pendChest:0,pendMys:0,pendT:0,hitWave:false,nohit:0,revived:false,siphonK:0,kc:0,holeK:0,aegisT:0,aegis:false,won:false,endless:false,dmgDealt:0,biome:-1,twinSide:1,storm:0,stormT:0,daily:daily?daily.key:null,dmod:daily?daily.mod:null,dmod2:daily&&daily.mod2||null,prac:daily&&G.dtry===daily.key?1:0,omen:null,quick:0};
   if(!snap&&!daily&&!rush){const o=OMENQ.omen||OMENQ.quick?OMENQ:opt||{};if(o.omen&&OMEN[o.omen])R.omen=o.omen;if(o.quick)R.quick=1}
   if(daily&&!snap&&!R.prac)G.dtry=daily.key;
-  if(snap){Object.assign(R,JSON.parse(JSON.stringify(snap)));R.biome=-1;R.stormT=0}
+  if(snap){Object.assign(R,JSON.parse(JSON.stringify(snap)));R.biome=-1;R.stormT=0;/* a run saved before 1.2.2 may already hold a ready pair */fuseCheck()}
   hero=null;HAZ.length=0;computeStats();
   if(!snap){
     R.hp=S.maxHp;R.rerolls=S.rerolls;G.runs++;G.tot.runs++;
@@ -118,7 +119,7 @@ function newRun(heroId,snap,daily,rush,opt){
 function resetArena(){
   for(const a of [COM,E,BUL,LAS,PK,PT,TX,FIRE,SHD,RING,BOLT,HOLE,OBS,HAZ,MRK])a.length=0;
   hero=mkComet(AW/2,AH*.72,false);hero.charges=S.charges;hero.chargeT=0;hero.focus=S.focus;hero.inv=0;hero.emptyT=0;
-  aim=null;ts=1;hitstop=0;killcam=0;shakeA=0;flashA=0;banner=null;chainPop=null;callout=null;lastChain=0;msFlashT=-9;kcZ=null;stillNow=false;
+  FUSEFX.length=0;aim=null;ts=1;hitstop=0;killcam=0;shakeA=0;flashA=0;banner=null;chainPop=null;callout=null;lastChain=0;msFlashT=-9;kcZ=null;stillNow=false;
 }
 function mkComet(x,y,ghost){const c={id:++cid,x,y,vx:0,vy:0,r:ghost?S.r*.75:S.r,ghost,blaze:false,bounces:0,trail:[],life:3,dist:0,lastFire:0,face:-Math.PI/2,dmgMul:1,dead:false};COM.push(c);return c}
 
@@ -294,6 +295,8 @@ function updSpawner(dt){
       const p=edgePoint(200);const e=mkEnemy(t.id,p.x,p.y,true,.3);if(v.guard===i)e.guard=1;if(v.guard2===i){e.guard=1;e.xp=0;e.gold=0}/* the Royal Court omen's extra elite drops nothing */addAffix(e,v.w);txt(clamp(p.x,60,AW-60),clamp(p.y,40,AH-40),'ELITE','#ffd25a',16,1.2)}
     if(v.golden&&!v.goldenDone&&v.spent>=v.budget*v.goldenAt){v.goldenDone=true;const p=edgePoint(220);const g=mkEnemy('golden',p.x,p.y,false,0);g.spawnT=.4;sfx('golden');toast(ico('gold')+' '+T('A <b>Bounty</b> appeared. Catch it!'),1800,true)}
   }
+  /* a fusion that has waited a whole wave for an elite drops its core by itself */
+  if(!R.core&&R.fuseW&&v.w>R.fuseW&&(v.boss?v.t>8:v.spent>=v.budget*.35)){const a=rnd()*TAU,d=rr(.18,.3)*Math.min(AW,AH);coreDrop(clamp(AW/2+Math.cos(a)*d,50,AW-50),clamp(AH*.42+Math.sin(a)*d,80,AH-120))}
   let alive=false;for(const e of E)if(!e.dead&&e.type!=='golden'){alive=true;break}
   if((v.boss?v.bossDead:v.spent>=v.budget)&&!alive)waveCleared();
 }
@@ -443,6 +446,7 @@ function updComet(c,dt){
     if(OBS.length)bumpers(c);
     if(HAZ.length)portals(c);
     collide(c);
+    if(R.core&&!c.ghost)coreHit(c);
   }
   const f=Math.exp(-S.drag*dt*(HAZ.length&&inIce(c)?.3:1));c.vx*=f;c.vy*=f;
   let sp=Math.hypot(c.vx,c.vy);
@@ -611,6 +615,7 @@ function killEnemy(e,c,src){
     if(R.hp<S.maxHp&&rnd()<(.006+S.luck*.0003)*(hr(4)?.5:1))drop('heart',e.x,e.y,1);
     const sl=lv('star');if(sl&&rnd()<.01*sl*(1+Math.min(S.luck,60)*.008))drop('star',e.x,e.y,1);
     if(e.elite&&!e.guard){drop('chest',e.x,e.y,1);sfx('chest')}
+    if(e.elite&&!(WV&&WV.guard2>=0&&e.guard&&!e.xp))coreDrop(e.x,e.y);
     const si=lv('siphon');if(si){R.siphonK++;if(R.siphonK>=[0,45,35,25][si]*(hr(4)?2:1)){R.siphonK=0;if(R.hp<S.maxHp){R.hp++;sfx('heal');txt(hero.x,hero.y-26,'+1 HP','#ff7aa0',14,.8);updHUD(true)}}}
     if(c){const n=lv('shards');if(n&&(!c.ghost||lv('constel')))spawnShards(e.x,e.y,c.ghost?2:n+1)}
     if(e.type==='golden'){txt(e.x,e.y-16,'CAUGHT!','#ffd25a',18,1.1);sfx('jackpot',{vol:.7});burst(e.x,e.y,'#ffd700',30,380)}
@@ -636,7 +641,7 @@ function bossDeath(e){
   burst(e.x,e.y,e.col,60,520);burst(e.x,e.y,'#ffffff',30,380);
   for(let i=0;i<4;i++)RING.push({x:e.x,y:e.y,r0:e.r*.4,r1:e.r*(2+i*1.2),t:-i*.12,life:.6,col:i%2?'#ffffff':e.col,w:8});
   const g=e.gold*S.gold;for(let i=0;i<14;i++)drop('gold',e.x,e.y,g/14);
-  dropXp(e.x,e.y,e.xp*S.xp);if(!(R.rush&&R.wave>=40))drop('chest',e.x,e.y,1);
+  dropXp(e.x,e.y,e.xp*S.xp);if(!(R.rush&&R.wave>=40))drop('chest',e.x,e.y,1);if(!R.rushDone&&!(R.rush&&R.wave>=40))coreDrop(e.x,e.y+40);
   for(const o of E)if(!o.dead&&!o.boss){o.dead=true;burst(o.x,o.y,o.col,8,200);dropXp(o.x,o.y,o.xp*S.xp*.5)}
   BUL.length=0;LAS.length=0;MRK.length=0;
   if(!R.rush&&R.wave>=30&&!R.endless&&!R.won)R.won=true;
@@ -891,6 +896,39 @@ function updHoles(dt){
   filterInPlace(HOLE,h=>h.t<h.life);
 }
 
+/* ---------- Fusion Cores ----------
+   Fusions are not card offers. When both abilities of a fusion are high enough (eligible() in ui.js), the next elite or boss
+   that dies drops a Fusion Core (R.core, kept in the save). If no elite has come by the next wave, the core drops in by itself
+   once a third of that wave has spawned (R.fuseW = the wave the fusion became ready). Only a fast comet smashes it; a slow one
+   bounces off. The smash gives the fusion card, with a hit-stop, the two ability icons merging (FUSEFX, drawn in render.js) and a
+   mark on the comet for the rest of the run. */
+const CORE_R=16,FUSEFX=[];
+const FUSC={slingshot:'#8fd3ff',storm:'#ffe066',inferno:'#ff8a4c',constel:'#c9b8ff',horizon:'#b78cff',plague:'#9be870',perpetuum:'#5ff0d0',glacier:'#b8f1ff'};
+const fuseCol=id=>FUSC[id]||'#7ff6ff';
+function fuseReady(){if(!R)return[];return Object.keys(CARDS).filter(id=>CARDS[id].k==='f'&&!R.cards[id]&&eligible(id))}
+function fuseCheck(){if(!R||R.core)return;const r=fuseReady();if(!r.length){R.fuseW=0;return}
+  if(!R.fuseW){R.fuseW=Math.max(1,R.wave|0);if(hero&&typeof toast==='function')toast(ico('constel')+' '+T('Fusion ready: <b>{0}</b>. Smash its core with a fast comet when it drops',esc(T(CARDS[r[0]].n))),2600,true)}}
+function coreDrop(x,y){if(R.core||!hero)return;const r=fuseReady();if(!r.length){R.fuseW=0;return}
+  const id=r.length>1?pick(r):r[0];R.core={id,x:clamp(x,40,AW-40),y:clamp(y,70,AH-90),t:0};R.fuseW=0;
+  const col=fuseCol(id);RING.push({x:R.core.x,y:R.core.y,r0:6,r1:54,t:0,life:.45,col,w:5});burst(R.core.x,R.core.y,col,18,300);
+  txt(R.core.x,R.core.y-34,'FUSION CORE','#ffffff',15,1.4);sfx('relic',{vol:.7});haptic(20)}
+function coreHit(c){const k=R.core;if((k.t||0)<.5)return;
+  const dx=c.x-k.x,dy=c.y-k.y,rs=c.r+CORE_R;if(dx*dx+dy*dy>=rs*rs)return;
+  const dd=Math.sqrt(dx*dx+dy*dy)||.01,nx=dx/dd,ny=dy/dd;
+  if(!c.blaze){bounceOff(c,k.x,k.y,nx,ny,CORE_R,.6);if(gT-(k.dn||-9)>.8){k.dn=gT;txt(k.x,k.y-30,'TOO SLOW','#cfe0ff',13,.8);sfx('shield',{vol:.45});sparks(k.x+nx*CORE_R,k.y+ny*CORE_R,'#cfe0ff',6,200)}return}
+  smashCore(c)}
+function smashCore(c){const k=R.core,id=k.id,C=CARDS[id],col=fuseCol(id);R.core=null;R.fuseW=0;
+  if(!R.cards[id])addCard(id,3);
+  hitstop=Math.max(hitstop,.16);shake(12);flash('255,255,255',.3);haptic(60);sfx('relic');sfx('shockwave',{vol:.7});
+  burst(k.x,k.y,col,36,440);burst(k.x,k.y,'#ffffff',14,300);shatter(k.x,k.y,col,12,320);
+  for(let i=0;i<3;i++)RING.push({x:k.x,y:k.y,r0:CORE_R*.6,r1:CORE_R*(3+i*1.6),t:-i*.1,life:.55,col:i%2?'#ffffff':col,w:6});
+  /* one headline only: the label rides with the merge effect, clear of the walls and the HUD (no centre banner) */
+  FUSEFX.length=0;FUSEFX.push({x:clamp(k.x,90,AW-90),y:clamp(k.y,120,AH-60),t:0,id,hd:T('FUSION!'),nm:T(C.n)});banner=null;
+  gainStorm(8);updHUD(true)}
+/* the fusions this run holds, newest last (for the comet's marks) */
+let fusK=null,fusN=-1,fusL=[];
+function fusList(){if(fusK!==R||fusN!==R.order.length){fusK=R;fusN=R.order.length;fusL=R.order.filter(id=>CARDS[id]&&CARDS[id].k==='f')}return fusL}
+
 /* ---------- pickups ---------- */
 function drop(t,x,y,v){
   if(PK.length>240&&(t==='xp'||t==='gold')){let best=null,bd=1e9;for(const p of PK)if(p.t===t){const q=(p.x-x)**2+(p.y-y)**2;if(q<bd){bd=q;best=p}}if(best){best.v+=v;return}}
@@ -964,6 +1002,7 @@ function update(dt,rdt){
   separate();
   updBullets(dt);updLasers(dt);if(MRK.length)updMarks(dt);updFire(dt);updShards(dt);updHoles(dt);
   if(state!=='play')return;
+  if(R.core)R.core.t=(R.core.t||0)+dt;
   updPickups(dt);updFx(dt);
   filterInPlace(E,e=>!e.dead);filterInPlace(COM,c=>!c.dead);
   updTally(rdt);
