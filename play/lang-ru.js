@@ -1140,4 +1140,8 @@ FSL.ru={
 'FUSION CORE':'ЯДРО СЛИЯНИЯ',
 'TOO SLOW':'СЛИШКОМ МЕДЛЕННО',
 'FUSION!':'СЛИЯНИЕ!',
+/* 1.2.3 Spark Target */
+'Hit the gold <b>Spark</b> during a flick to double that flick\'s tally':'Попади в золотую <b>Искру</b> во время броска, и счёт этого броска удвоится',
+'SPARK ×2':'ИСКРА ×2',
+'SPARK!':'ИСКРА!',
 };

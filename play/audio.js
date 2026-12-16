@@ -336,7 +336,7 @@
     portal: [0.1, 1, 0.06, 2], vent: [0.1, 1, 0.12, -3], ventWarn: [0.06, 1, 0.25, 3], inhale: [0.8, 1, 0, -3],
     relic: [0.5, 1, 0, 4], door: [0.25, 1, 0, -1], drain: [0.08, 1, 0.1, 6], shieldBreak: [0.06, 1, 0.1, 4],
     blink: [0.05, 0, 0.15, 7], fade: [0.05, 0, 0.2, 3],
-    chainStep: [0.05, 1, 0.05, 3], tally: [0.03, 1, 0.04, 6], tallyEnd: [0.12, 1, 0, 3], riser: [0.3, 1, 0, 3],
+    chainStep: [0.05, 1, 0.05, 3], spark: [0.08, 1, 0.05, 3], tally: [0.03, 1, 0.04, 6], tallyEnd: [0.12, 1, 0, 3], riser: [0.3, 1, 0, 3],
     sp_shower: [0.8, 1, 0, 0], sp_still: [0.8, 1, 0, 0], sp_vault: [0.8, 1, 0, 0], sp_bumps: [0.8, 1, 0, 0], sp_flow: [0.8, 1, 0, 0]
   };
   (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
@@ -442,6 +442,14 @@
       bell(t + 0.05, 1568 * K, 0.045 * g, 0.3);
       shard(t + 0.05, 3136 * K, 0.014 * g, 0.2);
       SEND = false;
+    },
+    // Spark Target: a bright struck spark, three quick rising bells over a short click.
+    spark: function (t, q) {
+      var K = q.kr * q.P, g = q.g, o = q.out || rpan();
+      noise(t, 0.03 * g, 0.0005, 0.03, 'highpass', 5000, 0, 0.7, 1, o);
+      bell(t, 1319 * K, 0.035 * g, 0.08, o);
+      bell(t + 0.045, 1760 * K, 0.04 * g, 0.1, o);
+      bell(t + 0.09, 2637 * K, 0.045 * g, 0.32, o);
     },
     // Flight Tally: one counting tick (pitch rises with each step), then the landing chord.
     tally: function (t, q) {

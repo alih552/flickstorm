@@ -1140,4 +1140,8 @@ FSL.id={
 'FUSION CORE':'INTI FUSI',
 'TOO SLOW':'TERLALU LAMBAT',
 'FUSION!':'FUSI!',
+/* 1.2.3 Spark Target */
+'Hit the gold <b>Spark</b> during a flick to double that flick\'s tally':'Kenai <b>Percikan</b> emas saat melontar untuk menggandakan hitungan lontaran itu',
+'SPARK ×2':'PERCIKAN ×2',
+'SPARK!':'PERCIKAN!',
 };

@@ -1140,4 +1140,8 @@ FSL.pt={
 'FUSION CORE':'NÚCLEO DE FUSÃO',
 'TOO SLOW':'LENTO DEMAIS',
 'FUSION!':'FUSÃO!',
+/* 1.2.3 Spark Target */
+'Hit the gold <b>Spark</b> during a flick to double that flick\'s tally':'Acerte a <b>Faísca</b> dourada durante um lançamento para dobrar a contagem dele',
+'SPARK ×2':'FAÍSCA ×2',
+'SPARK!':'FAÍSCA!',
 };

@@ -124,7 +124,7 @@ function resetArena(){
 function mkComet(x,y,ghost){const c={id:++cid,x,y,vx:0,vy:0,r:ghost?S.r*.75:S.r,ghost,blaze:false,bounces:0,trail:[],life:3,dist:0,lastFire:0,face:-Math.PI/2,dmgMul:1,dead:false};COM.push(c);return c}
 
 function startWave(w){
-  R.wave=w;R.hitWave=false;const door=R.door;R.door=null;
+  R.wave=w;R.hitWave=false;const door=R.door;R.door=null;spkCd=1.5;
   const boss=w%10===0,hk=1+HEAT_STEP.bud*R.heat;R.pw=0;
   WV={w,boss,t:0,next:.7,spent:0,budget:boss?0:Math.round((12+w*5+w*w*.15)*hk*(w>=10?1.1:1)),dur:12+Math.min(w,26)*.5,eliteAt:[],eliteDone:[],golden:false,goldenAt:.5,goldenDone:false,phase:'fight',clearT:0,interT:0,bossDead:false,boss0:null};
   /* waves 1-5 are the warm-up: the first group comes at once and the crowd is a little bigger (the spawner sends it in fewer, fuller groups) */
@@ -420,7 +420,7 @@ function flick(dx,dy,pow){
   const was=hero.blaze,sp=S.vmax*(.38+.62*pow);
   {const s0=Math.hypot(hero.vx,hero.vy),th=S.vmax*S.blazeFrac;if(was&&R.stormT<=0&&s0<th*1.45&&R.chain>=1){R.perfects=(R.perfects||0)+1;G.tot.perfects=(G.tot.perfects||0)+1;R.pw=(R.pw|0)+1;if(R.pw>(R.perfW|0))R.perfW=R.pw;hero.chargeT+=.2;if(hero.chargeT>=1){hero.chargeT-=1;hero.charges=Math.min(S.charges,hero.charges+1)}gainStorm(3);txt(hero.x,hero.y-30,'PERFECT!','#ffffff',15,.6);RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:hero.r+34,t:0,life:.22,col:'#ffffff',w:3});sfx('parry',{pitch:1.5,vol:.6});haptic(30)}}
   hero.vx=dx*sp;hero.vy=dy*sp;hero.bounces=0;hero.blaze=true;hero.fGain=0;hero.ovr=pow>=.9&&lv('overchg')>0;hero.lx=hero.x;hero.ly=hero.y;hero.boomed=false;
-  if(!was){R.chain=0;R.kc=0;R.holeK=0;R.fB=0;R.fR=0}else R.fR=(R.fR|0)+1;
+  if(!was){R.chain=0;R.kc=0;R.holeK=0;R.fB=0;R.fR=0;R.fS=0}else R.fR=(R.fR|0)+1;
   const tl=lv('twin');
   if(tl){const n=(tl>=2?2:1)+(lv('constel')?1:0);let offs;if(n===1){R.twinSide=-R.twinSide;offs=[R.twinSide]}else offs=n===2?[-1,1]:[-1,1,2];
     const base=Math.atan2(dy,dx);
@@ -513,8 +513,8 @@ function cometHit(c,e,nx,ny){
   d*=c.dmgMul;if(!c.ghost&&hero.ovr)d*=1.5;if(e.boss&&e.inh>0)d*=1.5;
   if(e.slowT>0)d*=1+.1*lv('frost');
   if(e.frz>0)d*=1.5;
-  const crit=rnd()<S.crit;if(crit){d*=S.critx;R.crits++;G.tot.crits++}
-  const killed=dmgEnemy(e,d,crit,c,c.ghost?'ghost':'hit');e.grace=gT+.5;
+  const spk=e.spk&&hero.blaze&&!R.fS;let crit=rnd()<S.crit;if(spk)crit=true;if(crit){d*=S.critx;R.crits++;G.tot.crits++}
+  const killed=dmgEnemy(e,d,crit,c,c.ghost?'ghost':'hit');e.grace=gT+.5;if(spk)sparkHit(e);
   if((e.type==='thorn'||hasA(e,'spiked'))&&!killed&&!c.ghost){hurt(1,e.x,e.y,e.type==='thorn'?'thorn':'spiked')}
   if(!killed){
     const pl=lv('phase');
@@ -553,23 +553,42 @@ function onLand(c){
 function endChain(){
   const n=R.chain;
   if(n>=5){const bonus=Math.floor(Math.pow(n,1.3)*.18*S.gold);R.gold+=bonus;G.tot.gold+=bonus}
-  if(n>=3)flightTally(n,R.fB|0,R.fR|0);
+  if(n>=3||(R.fS&&n>=1))flightTally(n,R.fB|0,R.fR|0,R.fS);
   if(n>G.bestChain)G.bestChain=n;
   mbest('chain',n);
-  R.chain=0;R.kc=0;R.holeK=0;
+  R.chain=0;R.kc=0;R.holeK=0;R.fS=0;
 }
 /* Flight Tally: when a flight of 3+ kills ends, its total counts up in steps (kills, then x banks, then x re-flicks), each step a
    note higher, and lands on the total. It pays XP and STORM charge at once; the count is only a picture (0.8 s, drawn under the
    chain counter, never in the way of the next flick) */
 const TSTEP=.15;
-function flightTally(n,b,r){const bm=1+.15*Math.min(b,8),rm=1+.2*Math.min(r,5),tot=Math.round(n*bm*rm),xp=Math.max(1,Math.round(tot*.12*S.xp));
-  const steps=[{v:n,l:T('KILLS')}];if(b)steps.push({v:n*bm,l:T('BANKS ×{0}',bm.toFixed(2).replace(/0$/,''))});if(r)steps.push({v:n*bm*rm,l:T('RE-FLICKS ×{0}',rm.toFixed(1))});
-  chainPop={t:0,n,tot,xp,steps,si:-1,done:false,life:Math.max(.8,steps.length*TSTEP+.35)};
+function flightTally(n,b,r,sp){const bm=1+.15*Math.min(b,8),rm=1+.2*Math.min(r,5),tot=Math.round(n*bm*rm*(sp?2:1)),xp=Math.max(1,Math.round(tot*.12*S.xp));
+  const steps=[{v:n,l:T('KILLS')}];if(b)steps.push({v:n*bm,l:T('BANKS ×{0}',bm.toFixed(2).replace(/0$/,''))});if(r)steps.push({v:n*bm*rm,l:T('RE-FLICKS ×{0}',rm.toFixed(1))});if(sp)steps.push({v:tot,l:T('SPARK ×2'),spk:1});
+  chainPop={t:0,n,tot,xp,steps,si:-1,done:false,spk:sp?1:0,life:Math.max(.8,steps.length*TSTEP+(sp?.65:.35))};
   gainXp(xp);gainStorm(tot*.1)}
 function updTally(rdt){const c=chainPop;if(!c)return;c.t+=rdt;const i=Math.min(c.steps.length-1,Math.floor(c.t/TSTEP));
-  if(i>c.si&&!c.done){c.si=i;sfx('tally',{pitch:Math.pow(2,i*3/12),vol:.7})}
+  if(i>c.si&&!c.done){c.si=i;sfx('tally',{pitch:Math.pow(2,i*3/12),vol:.7});if(c.steps[i].spk){sfx('spark',{vol:.55,pitch:1.26});shake(3)}}
   if(!c.done&&c.t>=c.steps.length*TSTEP){c.done=true;sfx('tallyEnd',{size:Math.min(1,c.tot/40),pitch:Math.pow(2,c.steps.length*3/12)});shake(Math.min(6,1+c.tot/12));if(c.tot>=25)haptic(25)}
   if(c.t>c.life)chainPop=null}
+/* Spark Target (1.2.3): from wave 3, one enemy at a time carries the Spark (four gold pointers and a gold star over it). Hit it
+   with a fast comet and the whole flight is sparked: that hit is a sure crit, +STORM, and the Flight Tally doubles, kills made
+   before the hit included (Peglin's crit peg). One Spark per flight. It moves to another enemy after each use, when its carrier
+   dies, or after 12 s. Never on a boss. Picked without rnd(), so the wave and the Daily Rift play out the same */
+let spkCd=1.5;
+function updSpark(dt){
+  if(!WV||WV.phase!=='fight'||R.wave<3)return;
+  for(const e of E)if(e.spk&&!e.dead){e.spkT=(e.spkT||0)+dt;if(e.spkT>12&&!hero.blaze){e.spk=0;spkCd=.4}return}
+  if(hero.blaze&&R.fS)return;
+  if((spkCd-=dt)>0)return;
+  const cand=[];for(const e of E)if(!e.dead&&e.spawnT<=0&&!e.boss&&!e.eth&&!e.spk0&&e.x>30&&e.x<AW-30&&e.y>70&&e.y<AH-90&&Math.hypot(e.x-hero.x,e.y-hero.y)>110)cand.push(e);
+  if(!cand.length)return;
+  R.spkN=(R.spkN|0)+1;const e=cand[(R.spkN*7+R.wave)%cand.length];e.spk=1;e.spk0=1;e.spkT=0;spkCd=.6;
+  RING.push({x:e.x,y:e.y,r0:e.r+26,r1:e.r+6,t:0,life:.3,col:'#ffcf3f',w:3});sfx('tick',{vol:.4,pitch:1.6});
+  if(!G.hints.spark){G.hints.spark=1;toast(ico('star')+' '+T('Hit the gold <b>Spark</b> during a flick to double that flick\'s tally'),3600);save()}}
+function sparkHit(e){e.spk=0;R.fS=1;R.sparks=(R.sparks|0)+1;spkCd=1.2;
+  hitstop=Math.max(hitstop,.06);shake(5);haptic(30);sfx('spark',{vol:.8});gainStorm(4);
+  RING.push({x:e.x,y:e.y,r0:e.r,r1:e.r+56,t:0,life:.35,col:'#ffcf3f',w:5});sparks(e.x,e.y,'#ffcf3f',16,320);
+  txt(e.x,e.y-e.r-38,'SPARK!','#ffcf3f',17,.8)}
 function gainStorm(v){if(!R||R.stormT>0||R.storm>=100)return;R.storm=Math.min(100,R.storm+v*(WV&&WV.ev==='static'?3:1)*(lv('thunder')?1.6:1));if(R.storm>=100){sfx('legend',{vol:.7});txt(hero.x,hero.y-30,'STORM READY','#ffe95c',15,1.2);if(!G.hints.storm)toast(ico('bolt')+' '+(COARSE?T('<b>STORM ready!</b> Tap the STORM button'):T('<b>STORM ready!</b> Press Space or click STORM')),3000)}stormUI()}
 function activateStorm(){if(!R||state!=='play'||!WV||WV.phase!=='fight'||R.storm<100||R.stormT>0)return;R.storm=0;R.stormT=R.stormMax=lv('thunder')?9:6;hero.charges=S.charges;sfx('jackpot');sfx('waveStart');flash('190,240,255',.35);shake(10);haptic(60);
   banner={t:0,txt:'STORM!',sub:T('Free flicks · unstoppable · +50% damage'),col:'#ffe95c'};RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:220,t:0,life:.5,col:'#ffe95c',w:8});
@@ -999,7 +1018,7 @@ function update(dt,rdt){
   if(state!=='play')return;
   updMoons(dt);
   for(let i=0;i<E.length;i++){const e=E[i];if(!e.dead)updEnemy(e,dt)}
-  separate();
+  separate();updSpark(dt);
   updBullets(dt);updLasers(dt);if(MRK.length)updMarks(dt);updFire(dt);updShards(dt);updHoles(dt);
   if(state!=='play')return;
   if(R.core)R.core.t=(R.core.t||0)+dt;

@@ -428,7 +428,13 @@ function drawAir(){for(const m of MRK){if(m.k===2&&m.t>=0){const p=clamp(m.t/m.l
     cx.fillStyle='#8a7652';disc(x,y,q);cx.fill();cx.fillStyle='#e9d9b0';disc(x-q*.28,y-q*.3,q*.62);cx.fill();continue}
   if(m.k!==1||m.t<0)continue;const p=clamp(m.t/m.life,0,1),x=lerp(m.sx,m.x,p),y=lerp(m.sy,m.y,p)-Math.sin(p*Math.PI)*78,q=5.5+2.5*Math.sin(p*Math.PI);
   cx.fillStyle='#4a2b26';disc(x,y,q);cx.fill();cx.fillStyle='#7a4a3e';disc(x-q*.3,y-q*.34,q*.6);cx.fill();cx.fillStyle='#ffb15a';disc(x+q*.2,y+q*.2,q*.3);cx.fill()}}
-function drawEnemies(){baseT();for(const e of E){if(e.spawnT>0)drawPortal(e);else drawBody(e)}sprT++}
+function drawEnemies(){baseT();let sk=null;for(const e of E){if(e.spawnT>0)drawPortal(e);else{drawBody(e);if(e.spk&&!e.dead)sk=e}}sprT++;
+  /* the Spark's marks go over the whole crowd, so a neighbour never hides them */
+  if(sk){cx.setTransform(BK,0,0,BK,BK*sk.x+BX,BK*sk.y+BY);drawSpark(sk,sk.r);cx.setTransform(BK,0,0,BK,BX,BY)}}
+function drawSpark(e,r){const p=(gT*1.3)%1,a0=gT*1.6,q=Math.min(1,(e.spkT||0)/.25),R1=r+6+(1-q)*14;
+  cx.strokeStyle=hexA(YEL,.85*(1-p));cx.lineWidth=2.5;disc(0,0,R1+4+p*18);cx.stroke();cx.strokeStyle=hexA(YEL,.5);cx.lineWidth=1.5;disc(0,0,R1+1);cx.stroke();
+  for(let i=0;i<4;i++){const a=a0+i*TAU/4,c=Math.cos(a),s=Math.sin(a),x=c*R1,y=s*R1;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+c*12-s*6,y+s*12+c*6);cx.lineTo(x+c*12+s*6,y+s*12-c*6);cx.closePath();cx.fillStyle='rgba(5,8,20,.4)';cx.save();cx.translate(.8,1.6);cx.fill();cx.restore();cx.fillStyle=YEL;cx.fill()}
+  const sy=-r-(e.elite?33:17)-Math.abs(Math.sin(gT*4))*2.5;cx.fillStyle='rgba(5,8,20,.45)';star(.8,sy+1.6,4,10,3.4);cx.fill();cx.fillStyle=YEL;star(0,sy,4,10,3.4);cx.fill();cx.fillStyle='#fff6d0';star(0,sy,4,4.2,1.5);cx.fill()}
 function drawPortal(e){const p=clamp(1-e.spawnT/.75,0,1),r=e.r*(.4+1.1*p);cx.save();cx.translate(e.x,e.y);cx.rotate(gT*5);cx.globalAlpha=.35+.6*p;
   cx.fillStyle=hexA(e.col,.18*p);disc(0,0,r*.8);cx.fill();cx.strokeStyle=e.col;cx.lineWidth=2.4;cx.lineCap='round';
   for(let i=0;i<3;i++){cx.beginPath();cx.arc(0,0,r,i*TAU/3,i*TAU/3+1.3);cx.stroke()}cx.lineCap='butt';cx.restore();cx.globalAlpha=1}
@@ -540,7 +546,7 @@ function drawComets(){
     else litDisc(0,0,c.r,col,shade(col,.6));
     if(!c.ghost&&R)heroMark(R.hero,c.r,col);
     cx.restore();
-    if(!c.ghost&&R){const fl=fusList();if(fl.length)fuseMarks(c,fl)}
+    if(!c.ghost&&R){const fl=fusList();if(fl.length)fuseMarks(c,fl);if(R.fS&&hero.blaze){const a=-gT*3.2,x=c.x+Math.cos(a)*(c.r+12),y=c.y+Math.sin(a)*(c.r+12);cx.fillStyle='rgba(5,8,20,.45)';star(x+.8,y+1.6,4,7,2.5);cx.fill();cx.fillStyle=YEL;star(x,y,4,7,2.5);cx.fill()}}
     if(!c.ghost){
       if(R.aegis){cx.strokeStyle=`rgba(130,225,255,${.75+.25*Math.sin(gT*4)})`;cx.lineWidth=2.6;disc(c.x,c.y,c.r+7);cx.stroke()}
       // charge pips
@@ -623,16 +629,17 @@ function drawBossBar(){const b=WV&&WV.boss0;if(!b||b.dead||b.spawnT>0)return;con
   cx.font='800 11px '+FT;cx.textAlign='center';cx.textBaseline='top';cx.letterSpacing='1.2px';stext(T(b.name).toUpperCase()+(b.rage?' · '+T('ENRAGED'):''),AW/2+.6,28,b.rage?'#ffb3ad':PAPER,1.1);cx.letterSpacing='0px'}
 
 function drawChain(){
-  if(R.chain>=3&&hero.blaze){const n=R.chain,col=n<10?PAPER:n<25?YEL:n<50?'#ff9b54':STORMC[Math.floor(gT*10)%8],sc=1+chainPulse*.35;
-    cx.save();cx.translate(AW/2,WV&&WV.boss0&&!WV.boss0.dead?80:64);cx.scale(sc,sc);cx.textAlign='center';cx.textBaseline='middle';cx.font='800 44px '+FT;gtext('×'+n,0,0,col,5,2.5);
+  if(R.chain>=3&&hero.blaze){const n=R.chain,col=R.fS?YEL:n<10?PAPER:n<25?YEL:n<50?'#ff9b54':STORMC[Math.floor(gT*10)%8],sc=1+chainPulse*.35;
+    cx.save();cx.translate(AW/2,WV&&WV.boss0&&!WV.boss0.dead?80:64);cx.scale(sc,sc);cx.textAlign='center';cx.textBaseline='middle';cx.font='800 44px '+FT;gtext('×'+n,0,0,col,5,2.5);if(R.fS){const sx=-cx.measureText('×'+n).width/2-14,a=gT*2;cx.save();cx.translate(sx,0);cx.rotate(a);cx.fillStyle='rgba(5,8,20,.45)';star(.8,1.6,4,10,3.5);cx.fill();cx.fillStyle=YEL;star(0,0,4,10,3.5);cx.fill();cx.restore()}
     cx.font='700 10.5px '+FT;cx.letterSpacing='1.4px';cx.globalAlpha=.95;gtext(T('CHAIN  ·  ×{0} LOOT',(1+Math.min(n,100)*.03).toFixed(2)),.7,28,PAPER,3,1);cx.restore()}
   /* the Flight Tally: one number that climbs step by step (kills, x banks, x re-flicks), its step named under it, then the total and its pay */
   if(chainPop){const c=chainPop;if(!c.steps){c.steps=[{v:c.n||0,l:T('KILLS')}];c.tot=c.n||0;c.xp=c.xp||0;c.life=c.life||.8}const t=c.t,ns=c.steps.length,tf=ns*TSTEP,a=t<c.life-.15?1:Math.max(0,(c.life-t)/.15),live=R.chain>=3&&hero.blaze,y=(WV&&WV.boss0&&!WV.boss0.dead?16:0)+(live?134:112);
     const fin=t>=tf,si=Math.min(ns-1,Math.floor(t/TSTEP)),st=c.steps[si],p0=si?c.steps[si-1].v:0,q=clamp((t-si*TSTEP)/.1,0,1),v=fin?c.tot:Math.round(lerp(p0,st.v,q)),ps=fin?Math.max(0,1-(t-tf)/.12):1-q;
     cx.save();cx.globalAlpha=a;cx.translate(AW/2,y);cx.textAlign='center';cx.textBaseline='middle';
-    if(fin&&c.tot>=25){cx.fillStyle='rgba(11,14,20,.55)';star(0,0,10,40*(1+.2*ps),28*(1+.2*ps));cx.fill()}
-    const sc=1+(fin?.35:.2)*ps;cx.scale(sc,sc);cx.font='800 26px '+FT;gtext(fin?'= '+v:String(v),0,0,fin?(c.tot>=25?YEL:PAPER):PAPER,4,2);
-    cx.font='700 11px '+FT;cx.letterSpacing='1.2px';gtext(fin?T('+{0} XP · +STORM',c.xp):st.l,0,21,fin?'#7ff6ff':PAPER,3,1);cx.restore()}
+    const gold=c.spk&&(fin||st.spk);
+    if(fin&&(c.tot>=25||c.spk)){cx.fillStyle=c.spk?'rgba(255,207,63,.3)':'rgba(11,14,20,.55)';star(0,0,c.spk?4:10,40*(1+.2*ps),(c.spk?14:28)*(1+.2*ps));cx.fill()}
+    const sc=1+(fin||gold?.35:.2)*ps;cx.scale(sc,sc);cx.font='800 26px '+FT;gtext(fin?'= '+v:String(v),0,0,gold?YEL:fin?(c.tot>=25?YEL:PAPER):PAPER,4,2);
+    cx.font='700 11px '+FT;cx.letterSpacing='1.2px';gtext(fin?T('+{0} XP · +STORM',c.xp):st.l,0,21,fin?'#7ff6ff':gold?YEL:PAPER,3,1);cx.restore()}
 }
 function drawCallout(){if(!callout)return;const t=callout.t,a=t<.92?1:Math.max(0,1-(t-.92)/.16),sc=(t<.12?.6+t/.12*.6:1.2-Math.min(.2,(t-.12)*.4))*(.8+.2*a);const cy=((R&&R.chain>=3&&hero&&hero.blaze)||chainPop?AH*.29:AH*.22)+(WV&&WV.boss0&&!WV.boss0.dead?16:0);cx.save();/* never over the comet: the text fades while the comet is behind it */cx.globalAlpha=a*(hero&&Math.abs(hero.y-cy)<40&&Math.abs(hero.x-AW/2)<150?.35:1);/* below the chain counter and its gold line, so the three never overlap */cx.translate(AW/2,cy);const lz=1+.05*Math.min(Math.max((callout.lv|0)-1,0),4);cx.scale(sc*lz,sc*lz);cx.textAlign='center';cx.textBaseline='middle';cx.font='800 34px '+FT;cx.letterSpacing='.5px';const ct=String(T(callout.txt)).toUpperCase(),cw=cx.measureText(ct).width*1.2;if(cw>AW-20)cx.scale((AW-20)/cw,(AW-20)/cw);/* a long translation is scaled to fit the arena */gtext(ct,0,0,callout.col==='#ffffff'?STORMC[Math.floor(gT*10)%8]:callout.col,6,3);cx.restore()}
 function drawBanner(){if(!banner)return;const L=banner.life||2.3,t=banner.t,a=t<.25?t/.25:t>L-.5?Math.max(0,1-(t-(L-.5))/.5):1,sc=t<.25?1.4-.4*(t/.25):1;cx.save();cx.globalAlpha=a;cx.translate(AW/2,AH*.36);cx.scale(sc,sc);cx.textAlign='center';cx.textBaseline='middle';
