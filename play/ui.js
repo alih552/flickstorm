@@ -10,8 +10,8 @@ function updHUD(force){
   if(!R||!S)return;
   const hk=R.hp+'/'+S.maxHp+'/'+(R.aegis?1:0);
   if(force||hk!==hudKey){hudKey=hk;let h='';const hn=S.maxHp+(R.aegis?1:0),he=$('hearts');/* one row always: smaller hearts from 7, a counter from 9 */if(hn>8)h=`<span class="ht${R.hp>0?'':' e'}">${ico('heart')}</span><span class="hn">${R.hp}<i>/${S.maxHp}</i></span>`;else for(let i=0;i<S.maxHp;i++)h+=`<span class="ht${i<R.hp?'':' e'}">${ico('heart')}</span>`;if(R.aegis)h+='<span class="ht sh">'+ico('shield')+'</span>';he.classList.toggle('h7',hn>6&&hn<=8);he.innerHTML=h}
-  const wt=$('waveT');const boss=WV&&WV.boss;const ev=WV&&WV.ev&&WV.phase==='fight'?EVT[WV.ev]:null;const rwI=WV&&WV.phase==='fight'?[WV.rew,WV.rew2].filter(Boolean).map(id=>ico(DOOR_REW[id].i)).join(''):'';
-  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):'',rwS=!boss&&rwI?' · '+rwI:'',htS=!boss&&R.heat?' · '+ico('heat')+R.heat:'',label=pre+base+evS+rwS+htS;
+  const wt=$('waveT');const boss=WV&&WV.boss;const ev=WV&&WV.phase==='fight'?(WV.sp?SURP[WV.sp]:WV.ev?EVT[WV.ev]:null):null;const rwI=WV&&WV.phase==='fight'?[WV.rew,WV.rew2].filter(Boolean).map(id=>ico(DOOR_REW[id].i)).join(''):'';
+  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):'',rwS=!boss&&rwI?' · '+rwI:'',htS=!boss&&R.heat?' · '+ico('heat')+R.heat:'',label=pre+base+evS+rwS+htS;
   if(wt.dataset.l!==label){wt.dataset.l=label;wt.innerHTML=label;let fs=WIDE?19:14;const mn=WIDE?13:11.5;wt.style.fontSize='';while(wt.scrollWidth>wt.clientWidth&&fs>mn){fs-=.5;wt.style.fontSize=fs+'px'}if(wt.scrollWidth>wt.clientWidth&&evS)wt.innerHTML=pre+base+rwS+htS;if(wt.scrollWidth>wt.clientWidth&&rwS)wt.innerHTML=pre+base+htS}wt.className=boss?'boss':'';
   let f=0;if(WV){if(WV.boss){const b=WV.boss0;f=b?1-clamp(b.hp/b.maxHp,0,1):1}else{let alive=0;for(const e of E)if(!e.dead&&EN[e.type])alive+=e.bc!=null?e.bc:EN[e.type].cost;f=WV.budget?clamp((WV.spent-alive)/WV.budget,0,1):1}if(WV.phase!=='fight')f=1}
   $('waveBar').firstChild.style.width=(f*100).toFixed(1)+'%';
@@ -40,7 +40,8 @@ function eligible(id){const c=CARDS[id],cur=R.cards[id];
   if(c.k==='m')return true;
   if(c.k==='s')return true;
   if(cur&&c.max&&cur.n>=c.max)return false;
-  if(c.k==='f')return c.req.every(r=>lv(r)>=2);
+  if(c.k==='a'&&cur&&cur.n>=3&&om('fusion'))return false;/* Early Fusion omen: abilities stop at level 3, fusions need level 1 */
+  if(c.k==='f')return c.req.every(r=>lv(r)>=(om('fusion')?1:2));
   if(c.k==='c')return !cur;
   return true}
 function rollCard(luck,noCurse,exclude){
@@ -55,10 +56,12 @@ function rollCard(luck,noCurse,exclude){
   let pool=Object.keys(CARDS).filter(id=>{const c=CARDS[id];if(exclude.has(id)||!eligible(id))return false;return c.k==='s'||c.k==='a'||c.k==='h'});
   if(newb){const ab=pool.filter(id=>CARDS[id].k==='a');if(ab.length)pool=ab}
   const it=wpick(pool,id=>{const c=CARDS[id];if(c.k==='h')return R.hp<=2?3:.8;if(c.k==='s')return 1;
-    const own=lv(id)>0?1.6:1;return(c.r===2?(t>=2?1.2:.45):(t>=1?1.1:.75))*own});
+    const own=lv(id)>0?1.6:1,pair=fusePair(id)?1.5:1;return(c.r===2?(t>=2?1.2:.45):(t>=1?1.1:.75))*own*pair});
   const c=CARDS[it];
   return{id:it,t:c.k==='s'?t:c.k==='h'?0:c.r};
 }
+/* an ability whose fusion partner is already owned is offered more often, so a first fusion is in reach by about wave 8-10 */
+const fusePair=id=>{for(const f in CARDS){const c=CARDS[f];if(c.k==='f'&&!R.cards[f]&&c.req.includes(id)&&c.req.some(r=>r!==id&&lv(r)>0))return true}return false};
 function offer(n,luck,safe){const ex=new Set(),out=[];
   for(let i=0;i<n;i++){const o=rollCard(luck==null?S.luck:luck,!!safe,ex);ex.add(o.id);out.push(o)}
   return out}
@@ -71,7 +74,7 @@ function cardHtml(o,i){const c=CARDS[o.id];return`<button class="card ${cardCls(
 
 let curOffer=null;
 function openPending(){
-  if(R.pendRelic){R.pendRelic=0;showRelics();return}
+  if(R.pendRelic){R.pendRelic=Math.max(0,(R.pendRelic|0)-1);showRelics();return}
   if(R.pendBoon){const b=R.pendBoon;R.pendBoon=0;showCards(b);return}
   if(R.pendMys>0){R.pendMys--;state='cards';revealMystery(R.wave<=1&&R.hero==='jinx'&&R.kills===0);return}
   if(R.pendLv>0){showCards();return}
@@ -83,9 +86,11 @@ function hpTag(){return R&&S?` <span class="hpt">${ico('heart')} ${Math.max(0,R.
 function resumePlay(){closeOv();stormKey='';if(hero)hero.buf=null;if(hasPend()){openPending();return}state='play';ts=.15;if(hero)hero.inv=Math.max(hero.inv,.35);mus('setMode',WV&&WV.phase==='fight'?(WV.boss?'boss':'battle'):'shop');updHUD(true);stormUI()}
 let curBoon=false;
 function showCards(boon){
-  curBoon=boon||false;state='cards';if(boon===1&&!R.boonOffer){R.boonOffer=offer(3,S.luck+35,true).map(o=>CARDS[o.id].k==='s'&&o.t<1?{id:o.id,t:1}:o);if(G.run&&G.run.pendBoon===1){G.run.boonOffer=R.boonOffer;G.run.rerolls=R.rerolls;G.run.banishes=R.banishes;G.run.banned=JSON.parse(JSON.stringify(R.banned||{}));save()}}curOffer=boon===1?R.boonOffer:boon?offer(3,S.luck+35,true).map(o=>CARDS[o.id].k==='s'&&o.t<1?{id:o.id,t:1}:o):offer(3);sfx('card');
-  const lvTo=R.level-R.pendLv+1,rd=R.rush&&!boon;
-  openOv(`<div class="ovT">${boon===2?T('BONUS CARD'):boon?T('OPENING DRAFT'):rd?(R.bosses?T('BOSS REWARD'):T('RUSH DRAFT')):T('LEVEL UP')}</div><div class="ovS">${boon===2?T('Your reward for taking the dangerous path'):boon?T('Pick a card to shape this run'):(rd?(R.bosses?T('Pick a card'):T('Build your deck, then fight all four bosses')):T('Level {0} · pick one',lvTo))+(R.pendLv>1?' · '+T('{0} more after this',R.pendLv-1):'')}${hpTag()}</div><div class="cards">${curOffer.map(cardHtml).join('')}</div>
+  curBoon=boon||false;state='cards';if(boon===1&&!R.boonOffer){R.boonOffer=offer(3,S.luck+35,true).map(o=>CARDS[o.id].k==='s'&&o.t<1?{id:o.id,t:1}:o);if(G.run&&G.run.pendBoon===1){G.run.boonOffer=R.boonOffer;G.run.rerolls=R.rerolls;G.run.banishes=R.banishes;G.run.banned=JSON.parse(JSON.stringify(R.banned||{}));save()}}curOffer=boon===1?R.boonOffer:boon?offer(3,S.luck+35,true).map(o=>CARDS[o.id].k==='s'&&o.t<1?{id:o.id,t:1}:o):offer(3);
+  /* Mystery Rift omen: every level-up offer holds one Mystery card */
+  if(!boon&&om('mystery')&&!curOffer.some(o=>o.id==='mystery'))curOffer[curOffer.length-1]={id:'mystery',t:2};sfx('card');
+  const lvTo=R.level-R.pendLv+1,rd=R.rush&&!boon,qd=!boon&&preRun()&&R.quick;
+  openOv(`<div class="ovT">${boon>=2?T('BONUS CARD'):boon?T('OPENING DRAFT'):rd?(R.bosses?T('BOSS REWARD'):T('RUSH DRAFT')):qd?T('QUICK START'):T('LEVEL UP')}</div><div class="ovS">${boon===3?T('Your reward for the surprise wave'):boon===2?T('Your reward for taking the dangerous path'):boon?T('Pick a card to shape this run'):(rd?(R.bosses?T('Pick a card'):T('Build your deck, then fight all four bosses')):T('Level {0} · pick one',lvTo))+(R.pendLv>1?' · '+T('{0} more after this',R.pendLv-1):'')}${hpTag()}</div><div class="cards">${curOffer.map(cardHtml).join('')}</div>
   <div class="ovB"><button class="btn" id="cReroll" ${R.rerolls>0?'':'hidden'}>${ico('reroll')} ${T('Reroll##button')} <kbd>R</kbd><small>${TN('{n} left',R.rerolls)}</small></button><button class="btn ghost" id="cBan" ${(R.banishes|0)>0?'':'hidden'}><span id="cBanL">${ico('banish')} ${T('Banish')}</span> <kbd>B</kbd><small>${TN('{n} left',R.banishes|0)}</small></button><button class="btn ghost" id="cSkip" ${boon?'hidden':''}>${T('Skip')} <kbd>S</kbd><small>${T('+{0} gold',Math.round((8+R.wave*2)*S.gold))}</small></button></div>`);
   let banMode=false;
   document.querySelectorAll('#ovc .card').forEach(b=>b.onclick=()=>{if(!ovReady())return;const o=curOffer[+b.dataset.i];if(banMode){if(CARDS[o.id].k==='m'){sfx('deny');return}R.banned=R.banned||{};R.banned[o.id]=1;R.banishes=(R.banishes|0)-1;sfx('shieldBreak');toast(ico('banish')+' '+T('<b>{0}</b> banished for this run',esc(T(CARDS[o.id].n))),1600,true);R.boonOffer=null;showCards(curBoon);return}pickCard(o)});
@@ -104,12 +109,12 @@ function pickCard(o){
 const EVI={gold:'greed',swarm:'swarm',frenzy:'frenzy',giant:'giant',static:'bolt',lucky:'luck',royal:'royal',hunt:'hunt'};
 let curDoors=null;
 function genDoors(n){
-  const fe=dm('swarm')?'swarm':null,pos=['gold','lucky','static'],bad=['swarm','frenzy','royal'].concat(n>=5?['giant']:[],n>=7?['hunt']:[]);
+  const fe=dm('swarm')?'swarm':null,pos=['gold','lucky','static'],bad=['swarm','frenzy'].concat(n>=3?['royal']:[],n>=5?['giant']:[],n>=7?['hunt']:[]);
   const lo=DOOR_LO.filter(id=>id!=='spring'||R.hp<S.maxHp);
   const A={ev:fe||(dm('events')||rnd()<.35?pick(pos):null),rew:pick(lo),k:'calm'};
-  const bEv=fe||pick(bad),B={ev:bEv,rew:bEv==='royal'?null:pick(DOOR_HI),k:'risk'};
-  const out=[A,B];
-  if(rnd()<.28+Math.min(40,S.luck)*.005+.1*(G.ws.path||0)){const all=Object.keys(EVT).filter(k=>!(n<5&&(k==='giant'||k==='royal'))&&!(n<7&&k==='hunt')),rw=pick(DOOR_HI);out.push({ev:fe||(rnd()<.25&&!dm('events')?null:pick(all)),rew:rw,rew2:rnd()<.35?pick(DOOR_HI.concat(lo).filter(x=>x!==rw)):null,k:'myst'})}
+  const bEv=fe||pick(bad),B={ev:bEv,rew:bEv==='royal'||om('doors')?null:pick(DOOR_HI),k:'risk'};/* Open Doors omen: the dangerous door pays nothing; the ??? door pays from the whole mix */
+  const out=om('doors')?[B]:[A,B];
+  if(om('doors')||rnd()<.28+Math.min(40,S.luck)*.005+.1*(G.ws.path||0)){const all=Object.keys(EVT).filter(k=>!(n<5&&(k==='giant'||k==='royal'))&&!(n<7&&k==='hunt')),rw=pick(DOOR_HI);const od=om('doors');out.push({ev:fe||(od?pick(bad):rnd()<.25&&!dm('events')?null:pick(all)),rew:od?pick(lo.concat(DOOR_HI)):rw,rew2:od?null:rnd()<.35?pick(DOOR_HI.concat(lo).filter(x=>x!==rw)):null,k:'myst'})}
   return shuffle(out)}
 function doorHtml(d,i,n){
   if(d.k==='myst')return`<button class="card my door" data-i="${i}" style="animation-delay:${i*.07}s"><div class="ic">${ico('mystery')}</div><div class="tx"><div class="ra">${T('Unknown door · a gamble')}</div><div class="nm">???</div><div class="ds">${T('Anything could be behind it. Always a big reward, sometimes two.')}</div></div></button>`;
@@ -130,7 +135,7 @@ function pickDoor(d,n){
 function showRelics(){
   const pool=shuffle(Object.keys(CARDS).filter(id=>CARDS[id].k==='r'&&!R.cards[id]&&!(R.rush&&id==='bumpking')));if(!pool.length){resumePlay();return}
   state='cards';curOffer=pool.slice(0,3+(G.ws.relic?1:0)+(R.hero==='sage'?1:0)).map(id=>({id,t:3}));sfx('legend');
-  openOv(`<div class="ovT gold">${T('RELIC')}</div><div class="ovS">${R.rush&&!R.bosses?T('Boss Rush: choose a starting relic. It lasts the whole run.'):T('The boss dropped a relic. Pick one. It lasts the whole run.')}</div><div class="cards">${curOffer.map(cardHtml).join('')}</div>`);
+  openOv(`<div class="ovT gold">${T('RELIC')}</div><div class="ovS">${R.rush&&!R.bosses?T('Boss Rush: choose a starting relic. It lasts the whole run.'):!R.bosses?T('Choose a starting relic. It lasts the whole run.'):T('The boss dropped a relic. Pick one. It lasts the whole run.')}</div><div class="cards">${curOffer.map(cardHtml).join('')}</div>`);
   document.querySelectorAll('#ovc .card').forEach(b=>b.onclick=()=>{if(!ovReady())return;const o=curOffer[+b.dataset.i];addCard(o.id,3);sfx('relic');flash('255,200,120',.3);resumePlay()});
 }
 
@@ -180,7 +185,7 @@ function buyDeal(d){
 function revealMystery(fromStart){
   state='cards';
   const ex=new Set(['mystery']);let o;
-  if(rnd()<.12){const cs=Object.keys(CARDS).filter(id=>CARDS[id].k==='c'&&eligible(id));o=cs.length?{id:pick(cs),t:-1}:rollCard(S.luck+40,true,ex)}
+  if(rnd()<(om('mystery')?.25:.12)){const cs=Object.keys(CARDS).filter(id=>CARDS[id].k==='c'&&eligible(id));o=cs.length?{id:pick(cs),t:-1}:rollCard(S.luck+40,true,ex)}
   else{o=rollCard(S.luck+45,true,ex);if(CARDS[o.id].k==='s'&&o.t<1)o.t=1}
   const card=cardHtml(o,0);
   addCard(o.id,o.t);
@@ -193,7 +198,7 @@ function revealMystery(fromStart){
 /* ---------- chest: three reels ---------- */
 function showChest(){
   state='cards';R.pendChest--;
-  const L=S.luck,w=[62,30*(1+L*.02),8*(1+L*.04)];let v=rnd()*(w[0]+w[1]+w[2]);let k=v<w[0]?1:v<w[0]+w[1]?3:5;if(k===1&&lv('clover4'))k=3;
+  const L=S.luck,w=[62,30*(1+L*.02),8*(1+L*.04)];let v=rnd()*(w[0]+w[1]+w[2]);let k=v<w[0]?1:v<w[0]+w[1]?3:5;if(k===1&&(lv('clover4')||om('elites')||R.chest3))k=3;R.chest3=0;
   const items=[];const ex=new Set();for(let i=0;i<k;i++){const o=rollCard(L+15,true,ex);ex.add(o.id);if(CARDS[o.id].k==='h'&&R.hp>=S.maxHp)continue;items.push(o)}
   const icons=['power','crit','bolt','fire','moons','detonate','star','greed','comet','luck'];
   const fin=k===5?['star','star','star']:k===3?(()=>{const s=pick(icons);return shuffle([s,s,pick(icons.filter(x=>x!==s))])})():(()=>{const a=shuffle(icons.slice());return[a[0],a[1],a[2]]})();
@@ -224,7 +229,7 @@ function wireChips(){document.querySelectorAll('#ovc .chip').forEach(ch=>ch.oncl
 function openMenu(){
   if(state!=='play')return;state='pause';aim=null;mus('setSlowmo',false);sfx('ui');
   const st=`<div class="stats"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('best chain')}</span></div></div>`;
-  openOv(`<div class="ovT">${T('PAUSED')}</div><div class="ovS">${T('Wave {0} · Level {1}',R.wave,R.level)} · ${gd(R.gold)}</div>
+  openOv(`<div class="ovT">${T('PAUSED')}</div><div class="ovS">${T('Wave {0} · Level {1}',R.wave,R.level)} · ${gd(R.gold)}</div>${omenRow()}
   <div class="hbtns" style="margin:0 auto"><button class="btn big" id="mRes">${T('RESUME')}</button>
   <div class="row"><button class="btn" id="mWs">${T('Workshop')}<small>${T('run is saved')}</small></button><button class="btn" id="mHome">${T('Main menu')}<small>${T('run is saved')}</small></button></div>
   <div class="row"><button class="btn" id="mSnd">${ico(G.set.sfx?'sndOn':'sndOff')} ${G.set.sfx?T('Sound on'):T('Sound off')}</button><button class="btn" id="mMus">${ico('music')} ${G.set.music>0?T('Music on'):T('Music off')}</button></div>
@@ -264,7 +269,7 @@ const KTIP={stomp:N_('Tip: a Lander marks the ring where it will land. Leave the
 const enPic=k=>{const u=typeof enIcon==='function'?enIcon(k,36):'';return u?'<img class="eni" src="'+u+'" alt="" width="36" height="36" style="display:block;width:36px;height:36px">':'<span class="orb" style="color:'+EN[k].col+';width:22px;height:22px"></span>'};
 function killTip(s){if(!s)return'';if(KTIP[s])return T(KTIP[s]);if(s==='touch:boss')return T('Tip: bosses hit for 2 hearts. Keep flicking so you are never slow next to one.');if(s==='touch:bomber')return T('Tip: a Bomber blast only hurts while you are slow. Keep moving after you pop one.');if(s.startsWith('touch:'))return T('Tip: enemies only hurt you while you are slow. Flick again before you stop.');const k={spiked:N_('Tip: a Spiked elite hurts you if your hit does not kill it. Hit harder, or let abilities finish it.'),thorn:N_('Tip: a Thorn hurts you if your hit does not kill it. Hit it at full power, or let abilities finish it.'),dark:N_('Tip: purple dark orbs hurt even at full speed. Steer around them.'),bullet:N_('Tip: a fast comet smashes enemy orbs. Flick through them instead of waiting.'),laser:N_('Tip: a beam shows a thin warning line first. Flick out of that line.'),bomb:N_('Tip: blasts only hurt while you are slow. Keep moving near Bombers.'),vent:N_('Tip: lava vents glow before they erupt. Never stop on a glowing vent.')}[s];return k?T(k):''}
 function killerName(s){if(!s)return'';if(KNAME[s])return T(KNAME[s]);if(s.startsWith('touch:')){const t=s.slice(6);return t==='boss'?(WV&&WV.boss0&&WV.boss0.name?T(WV.boss0.name):T('the boss')):(EN[t]?T(EN[t].name):t)}const k={spiked:N_('a Spiked elite'),dark:N_('a dark orb'),bullet:N_('an enemy orb'),laser:N_('a laser beam'),thorn:N_('Thorn spikes'),bomb:N_('an explosion'),vent:N_('a lava vent')}[s];return k?T(k):''}
-function runScore(){return Math.round((R.wave*1000+R.kills*6+R.bestChain*25+R.level*60+R.bosses*1500)*(1+.25*(R.heat||0)))}
+function runScore(){return Math.round((R.wave*1000+R.kills*6+R.bestChain*25+R.level*60+R.bosses*1500)*(1+.25*(R.heat||0))*(1+omenSc()))}
 function dmgReport(){const db=R.dmgBy||{};const rows=Object.keys(db).filter(k=>SRCN[k]&&db[k]>0).sort((a,b)=>db[b]-db[a]).slice(0,5);if(rows.length<2)return'';const mx=db[rows[0]],tot=rows.reduce((t,k)=>t+db[k],0)||1;
   return`<div class="dmgr"><div class="sect" style="margin:6px 0 4px">${T('Damage by source')}</div>${rows.map(k=>`<div class="dr"><span>${T(SRCN[k])}</span><i><b style="width:${(db[k]/mx*100).toFixed(1)}%"></b></i><em>${Math.round(db[k]/tot*100)}%</em></div>`).join('')}</div>`}
 function gameOver(){
@@ -280,11 +285,11 @@ function gameOver(){
   const newHeroes=Object.keys(HEROES).filter(id=>!G.heroes[id]&&HEROES[id].ach(G)&&!G.hints['h_'+id]);newHeroes.forEach(id=>G.hints['h_'+id]=1);if(R.bestChain>G.bestChain)G.bestChain=R.bestChain;
   G.run=null;
   G.tot.ends=(G.tot.ends||0)+1;
-  {const db=R.dmgBy||{},top=Object.keys(db).filter(k=>SRCN[k]).sort((a,b)=>db[b]-db[a])[0];const rel=Object.keys(R.cards).filter(id=>CARDS[id].k==='r'||CARDS[id].k==='f').join(',');G.hist=(G.hist||[]).concat([{w:R.wave,h:R.hero,lv:R.level,k:R.kills,ch:R.bestChain,g:Math.floor(R.gold),top:top||'',rel,d:R.daily?1:0,r:R.rush?1:0,heat:R.heat|0,t:Date.now()}]).slice(-12)}const DX=depthRunEnd();const done=checkMissions();const achs=checkAch();save();
+  {const db=R.dmgBy||{},top=Object.keys(db).filter(k=>SRCN[k]).sort((a,b)=>db[b]-db[a])[0];const rel=Object.keys(R.cards).filter(id=>CARDS[id].k==='r'||CARDS[id].k==='f').join(',');G.hist=(G.hist||[]).concat([{w:R.wave,h:R.hero,lv:R.level,k:R.kills,ch:R.bestChain,g:Math.floor(R.gold),top:top||'',rel,d:R.daily?1:0,r:R.rush?1:0,heat:R.heat|0,o:R.omen||undefined,q:R.quick?1:undefined,t:Date.now()}]).slice(-12)}const DX=depthRunEnd();const done=checkMissions();const achs=checkAch();save();
   sfx('gameOver');mus('setMode','menu');
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length;
   setTimeout(()=>{
-  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff8a84">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':''}
+  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff8a84">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':''}
   ${R.rush?"":`<div class="score">${T('SCORE')} <b>${fmt(score)}</b>${nbs?' <i>'+T('NEW HIGH SCORE')+'</i>':G.bestScore&&!R.daily?` <span>${T('best {0}',fmt(G.bestScore))}</span>`:''}</div>`}
   <div class="earn" id="earn">+0</div>
   <div class="stats s4"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('chain')}</span></div><div class="stat"><b>${R.level}</b><span>${T('level')}</span></div><div class="stat"><b>${fmt(R.dmgDealt)}</b><span>${T('damage')}</span></div></div>
@@ -294,7 +299,7 @@ function gameOver(){
   <div class="row r3"><button class="btn ${ups?'gold':''}" id="goWs">${T('Workshop')}${ups?`<span class="dot">${ups}</span>`:''}</button>${DESK?'':'<button class="btn ghost" id="goShare">'+T('Share')+'</button>'}<button class="btn ghost" id="goHome">${T('Menu')}</button></div></div>`);
   wireNextUp(true);maybeRate(R.hp>0&&(R.won||R.rushDone)?'win':nb&&R.wave>=10?'best':R.bosses>=1&&(G.tot.bosses|0)===R.bosses?'boss':'');remSync();
   let v=0;const st=performance.now();const iv=setInterval(()=>{const p=Math.min(1,(performance.now()-st)/900);v=Math.round(earned*p);const el=$('earn');if(el)el.innerHTML='+'+fmt(v)+' '+ico('gold');if(p>=1)clearInterval(iv)},40);
-  on('goAgain',()=>{if(updatePending){save();location.reload();return}sfx('ui');closeOv();if(R.rush)newRun(G.hero,null,null,true);else if(R.daily)newRun(null,null,dailySpec());else newRun(G.hero)});
+  on('goAgain',()=>{if(updatePending){save();location.reload();return}sfx('ui');closeOv();if(R.rush)newRun(G.hero,null,null,true);else if(R.daily)newRun(null,null,dailySpec());else startRun()});
   on('goWs',()=>{sfx('ui');closeOv();showHome();openWorkshop()});
   on('goHome',()=>{sfx('ui');closeOv();showHome()});
   on('goShare',shareRun);
@@ -321,7 +326,7 @@ function forgeRate(l){return l?Math.round(14*l*Math.pow(1.32,l-1)):0}
 function forgeStored(){const l=G.forge.lvl;if(!l)return 0;if(!(G.forge.t<=Date.now()))G.forge.t=Date.now();const h=Math.min(10,(Date.now()-G.forge.t)/36e5);return Math.max(0,Math.floor(forgeRate(l)*h))}
 function showHome(){
   if(updatePending){save();location.reload();return}
-  state='home';showHUD(false);closeSheet(true);aim=null;TQ.length=0;
+  state='home';showHUD(false);closeSheet(true);aim=null;TQ.length=0;$('home').style.visibility='';
   homeBiome=0;bgDirty=true;
   mus('setMode','menu');const ga=checkAch();renderHome2();if(ga.length)toast(ico('trophy')+' '+T('Trophy: {0}','<b>'+esc(T(ga[0].n))+'</b>')+' · '+achRw(ga[0])+(ga.length>1?' '+T('(+{0} more)',ga.length-1):''),3200);
 }
@@ -353,12 +358,14 @@ function renderHome2(){
   <div class="foot">${DESK||NAT?T('Version {0}',VERSION):PUB?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br>'+T('Version {0}',VERSION):T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br>'+T('Build {0}',BUILD)}</div></div>`;
   const hb=(id,fn)=>{const el=$(id);if(el)el.onclick=()=>{unlockAudio();sfx('ui');fn()}};
   const fresh=(title,fn)=>{if(G.run)ask(title,T('Your saved run will be lost.'),T('Start'),T('Cancel'),()=>{G.run=null;fn()},true);else fn()};
-  hb('bPlay',()=>fresh(T('Start a new run?'),()=>newRun(G.hero)));
+  hb('bPlay',()=>fresh(T('Start a new run?'),startRun));
   hb('bCont',()=>{newRun(G.run.hero,G.run)});
   hb('bHeroes',openHeroes);hb('hRules',openHeat);hb('bMis',openMissions);hb('bHow',openHow);hb('bDaily',openDaily);hb('bRift',startDaily);hb('bSet',openSettings);hb('bProf',openProfile);hb('bUpg',()=>meta?openUpgrades():openWorkshop());hb('bRush',()=>fresh(T('Start a Boss Rush?'),()=>newRun(G.hero,null,null,true)));hb('a2hs',()=>{G.hints.a2hs=1;save();renderHome2()});hb('telN',()=>{telNote=2;renderHome2()});wireNextUp(false);
   hb('bQuit',()=>ask(T('Quit Flickstorm?'),T('Your progress is saved.'),T('Quit'),T('Cancel'),quitGame));
   hb('hMinus',()=>{G.heat=Math.max(0,G.heat-1);save();renderHome2()});hb('hPlus',()=>{G.heat=Math.min(G.heatMax,G.heat+1);save();renderHome2()});
 }
+/* PLAY: once omens or Quick Start are open, the start screen comes first; Back returns to the title screen */
+function startRun(){if(omenOpen()||quickOpen())showOmens(o=>newRun(G.hero,null,null,null,o),()=>{if(state==='home')renderHome2();else showHome()});else newRun(G.hero)}
 /* hub sheets: a sheet opened from a hub goes back to the hub when it is closed */
 function hubGo(id,fn,back){on(id,()=>{sfx('ui');hubBack=back;fn()})}
 function openProfile(){
@@ -494,7 +501,7 @@ function openTrophies(){checkAch();
   const own=Object.keys(SKINS).filter(k=>G.skins[k]),n=ACH.filter(a=>G.ach[a.id]).length;
   const sk=`<div class="sect" style="margin-top:0">${T('Comet skin')}</div><div class="skins">${Object.keys(SKINS).map(k=>{const s=SKINS[k],o=!!G.skins[k],col=s.col==='rainbow'?'conic-gradient(#ff5d8f 0 20%,#ffe95c 0 40%,#9dff7a 0 60%,#5ce1ff 0 80%,#c58bff 0)':s.col||(HEROES[G.hero]||HEROES.nova).col;return`<button class="skin ${G.skin===k?'on':''} ${o?'':'lock'}" data-k="${k}"><span style="background:${col}"></span>${o?T(s.n):ico('lock')}</button>`}).join('')}</div>`;
   const rows=ACH.map(a=>{const d=!!G.ach[a.id];return`<div class="mrow ach ${d?'done':''}"><div class="nm">${ico('trophy')} ${esc(T(a.n))}</div><div class="ft"><span>${esc(T(a.d))}</span><span style="color:${a.rw.skin||a.rw.title?'var(--org)':'var(--yel)'};white-space:nowrap">${achRw(a)}</span></div></div>`}).join('');
-  const hist=(G.hist||[]).slice().reverse().map(r=>`<div class="hrun"><b>${T('W{0}',r.w)}</b><span class="orb" style="color:${(HEROES[r.h]||HEROES.nova).col};width:14px;height:14px"></span><span>${esc((HEROES[r.h]||HEROES.nova).name)}${r.r?' '+ico('skull'):''}${r.d?' '+ico('sun'):''}${r.heat?' '+ico('heat')+r.heat:''}</span><span>${T('lv {0}',r.lv)} · ×${r.ch} · ${gd(r.g)}</span><span class="hr">${/^[a-z0-9,]+$/.test(r.rel||'')?relIcons(r.rel.split(',')):''} ${esc(SRCN[r.top]?T(SRCN[r.top]):'')}</span></div>`).join('');
+  const hist=(G.hist||[]).slice().reverse().map(r=>`<div class="hrun"><b>${T('W{0}',r.w)}</b><span class="orb" style="color:${(HEROES[r.h]||HEROES.nova).col};width:14px;height:14px"></span><span>${esc((HEROES[r.h]||HEROES.nova).name)}${r.r?' '+ico('skull'):''}${r.d?' '+ico('sun'):''}${r.heat?' '+ico('heat')+r.heat:''}${r.o&&OMEN[r.o]?' '+ico(OMEN[r.o].i):''}${r.q?' '+ico('next'):''}</span><span>${T('lv {0}',r.lv)} · ×${r.ch} · ${gd(r.g)}</span><span class="hr">${/^[a-z0-9,]+$/.test(r.rel||'')?relIcons(r.rel.split(',')):''} ${esc(SRCN[r.top]?T(SRCN[r.top]):'')}</span></div>`).join('');
   openSheet('Trophies',`${sk}${hist?`<div class="sect">${T('Recent runs')}</div><div class="hist">${hist}</div>`:''}<div class="sect">${T('Trophies')} · ${n}/${ACH.length}</div>${rows}`);
   document.querySelectorAll('#shB .skin').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(!G.skins[k]){sfx('deny');toast(skinHow(k),1800,true);return}G.skin=k;save();sfx('pick');openTrophies()});
 }
@@ -615,7 +622,7 @@ setInterval(()=>{if(state==='home'&&$('sheet').hidden&&$('dlg').hidden&&!documen
   const cards=()=>Object.keys(R.cards||{}).map(k=>{const c=R.cards[k];return k+(c&&typeof c==='object'?(c.n|0):(c|0))}).join(',').slice(0,300);
   wrap('newRun',null,(c,a)=>{TEL.run={t:Date.now()};if(a[1])tel('run_resume',{hero:R.hero,wave:R.wave|0,mode:mode()});else{tel('run_start',{hero:R.hero,heat:R.heat|0,mode:mode()});once('run');if((G.tot.runs|0)>=1)once('run2')}});
   wrap('startWave',null,()=>{TEL.wv={t:Date.now(),hp:R.hp,k:R.kills,f:TEL.fc}});
-  wrap('waveCleared',null,()=>{const v=TEL.wv||{t:Date.now(),hp:R.hp,k:R.kills,f:TEL.fc},s=Math.max(1,(Date.now()-v.t)/1000);tel('wave_end',{wave:WV.w,boss:WV.boss?1:0,ev:WV.ev||'',mode:mode(),dur:Math.round(s),hp:R.hp,maxhp:S.maxHp,lost:Math.max(0,v.hp-R.hp),kills:R.kills-v.k,chain:R.bestChain,lvl:R.level,gold:R.gold,fps:Math.round((TEL.fc-v.f)/s)});once('wave')});
+  wrap('waveCleared',null,()=>{const v=TEL.wv||{t:Date.now(),hp:R.hp,k:R.kills,f:TEL.fc},s=Math.max(1,(Date.now()-v.t)/1000);tel('wave_end',{wave:WV.w,boss:WV.boss?1:0,ev:WV.ev||WV.sp||'',mode:mode(),dur:Math.round(s),hp:R.hp,maxhp:S.maxHp,lost:Math.max(0,v.hp-R.hp),kills:R.kills-v.k,chain:R.bestChain,lvl:R.level,gold:R.gold,fps:Math.round((TEL.fc-v.f)/s)});once('wave')});
   wrap('flick',()=>{once('flick');return 1},null);
   wrap('killEnemy',()=>{once('kill');return 1},null);
   wrap('pickCard',o=>{tel('card_pick',{id:o.id,t:o.t|0,wave:R.wave,lvl:R.level});once('card');return 1},null);

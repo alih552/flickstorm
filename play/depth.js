@@ -86,7 +86,7 @@ const BADGES=[
   {id:'chain100', n:'Storm Chain',i:'momentum',d:'Make a 100 chain'},
 ];
 function badgeTest(id,won){const ab=Object.keys(R.cards).filter(k=>CARDS[k]&&CARDS[k].k==='a').length;
-  switch(id){case 'blitz':return won&&(R.rp||0)>0&&R.rp<BLITZ_S;case 'gambler':return won&&!!R.cursePick;case 'lean':return won&&ab<=8;case 'ghost':return(R.nohitB|0)>=10;case 'untouched':return(R.bossClean|0)>0;
+  switch(id){case 'blitz':return won&&!R.quick&&(R.rp||0)>0&&R.rp<BLITZ_S;case 'gambler':return won&&!!R.cursePick;case 'lean':return won&&ab<=8;case 'ghost':return(R.nohitB|0)>=10;case 'untouched':return(R.bossClean|0)>0;
     case 'calm':return won&&!(R.riskT|0);case 'pure':return won&&!Object.keys(R.cards).some(k=>CARDS[k]&&CARDS[k].k==='f');case 'precise':return(R.perfW|0)>=5;case 'chain100':return R.bestChain>=100}return false}
 
 /* ---------- Daily Rift: lists frozen by id, so every version and platform builds the same Rift from the same date ---------- */
@@ -113,6 +113,9 @@ function ensureDepth(){
   if(G.rbest!==undefined&&!(isObj(G.rbest)&&typeof G.rbest.k==='string'))delete G.rbest;
   if(typeof G.dtry!=='string')G.dtry='';
   if(typeof G.title!=='string'||!TITLES[G.title]||!G.titles[G.title])G.title='';
+  ensureOmen();
+  /* surprise waves (game.js): their bad-luck counter */
+  if(typeof ensureSurp==='function')ensureSurp();
 }
 /* first load after the update: fill the new records from what the save already knows. Nothing is taken away. */
 function depthMigrate(raw){
@@ -140,7 +143,9 @@ function depthMigrate(raw){
 function depthWin(){ensureDepth();if(R.daily||R.rush)return;
   const h=R.hero,H=clamp(R.heat|0,0,10);heatArr('wb',h)[H]++;
   const b=heatArr('bw',h);if(30>b[H])b[H]=30;
-  const t=Math.round(R.rp||0);if(t>0&&(!G.rec.fast||t<G.rec.fast.t)){G.rec.fast={t,h,heat:H};R.newFast=1}
+  const t=Math.round(R.rp||0);if(t>0&&!R.quick&&(!G.rec.fast||t<G.rec.fast.t)){G.rec.fast={t,h,heat:H};R.newFast=1}
+  /* an omen's best win: the highest Heat it was won on */
+  if(R.omen&&OMEN[R.omen]){const w=G.om.won,o=w[R.omen];if(o==null||H>o){w[R.omen]=H;R.omNew=1}}
   for(const L of MARK_LV)if(H>=L&&!G.mk[h+L]){grantMark(h,L);(R.mkNew=R.mkNew||[]).push(L);tel('mark',{hero:h,heat:L})}}
 /* text lines for the victory screen */
 function depthWinLines(hm0){const out=[],H=R.heat|0;
@@ -149,6 +154,7 @@ function depthWinLines(hm0){const out=[],H=R.heat|0;
   else if(!R.daily&&G.heatMax<10&&H<G.heatMax)out.push(T('Win on Heat {0} to unlock Heat {1}.',G.heatMax,G.heatMax+1));
   for(const L of R.mkNew||[])out.push(T('<b style="color:var(--yel)">Mark earned: {0} on Heat {1}</b> · {2}',esc(HEROES[R.hero].name),L,esc(markRw(R.hero,L))));
   if(R.newFast)out.push(T('New record: fastest win, {0}',mmss(G.rec.fast.t)));
+  if(R.omen&&OMEN[R.omen])out.push(T('<b style="color:var(--vio)">Omen won: {0}</b> on Heat {1}',esc(T(OMEN[R.omen].n)),H));
   return out.join('<br>')}
 const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function riftRecord(){const k=R.daily;G.dtry=k;let e=G.rh.find(x=>x.k===k);
@@ -167,6 +173,8 @@ function depthRunEnd(){ensureDepth();const rows=[],h=R.hero,normal=!R.daily&&!R.
   if(R.daily){if(R.prac)tel('rift_practice',{wave:R.wave|0});else{riftRecord();if(R.newRiftBest&&G.rh.length>1)rows.push(`<div class="mdone">${ico('sun')} ${T('New Daily Rift best: wave {0}',R.wave)}</div>`)}}
   for(const L of R.mkNew||[])rows.push(`<div class="mdone hero">${ico('star')} ${T('Mark: {0} on Heat {1} · {2}',esc(HEROES[h].name),L,esc(markRw(h,L)))}</div>`);
   if(!R.rush&&(G.tot.bosses|0)>=1&&!G.hints.rushU){G.hints.rushU=1;rows.push(`<div class="mdone hero">${ico('skull')} ${T('Boss Rush unlocked: all four bosses back to back. Find it on the title screen.')}</div>`)}
+  if(!R.rush&&!R.daily&&omenOpen()&&!G.hints.omenU){G.hints.omenU=1;rows.push(`<div class="mdone hero">${ico('flag')} ${T('Omens unlocked: pick a rule for your next run after PLAY.')}</div>`)}
+  if(!R.rush&&!R.daily&&quickOpen()&&!G.hints.qsU){G.hints.qsU=1;rows.push(`<div class="mdone hero">${ico('next')} ${T('Quick Start unlocked: begin at wave 11. Switch it on after PLAY.')}</div>`)}
   return rows.join('')}
 
 /* ---------- goals ("Next up" and the title screen line) ---------- */
@@ -218,5 +226,61 @@ function openRecords(){ensureDepth();const hs=Object.keys(HEROES),rec=G.rec;
   /* titles */
   const own=Object.keys(TITLES).filter(k=>G.titles[k]);
   const tt=`<div class="tpick"><button class="tbtn${G.title?'':' on'}" data-t="">${T('No title')}</button>${own.map(k=>`<button class="tbtn${G.title===k?' on':''}" data-t="${k}">${esc(T(TITLES[k].n))}</button>`).join('')}</div>${Object.keys(TITLES).filter(k=>!G.titles[k]).map(k=>`<div class="rrow off"><span>${ico('lock')} ${esc(T(TITLES[k].n))}</span><b>${esc(titleHow(k))}</b></div>`).join('')}`;
-  openSheet('Records',`<div class="sect" style="margin-top:0">${T('Mastery')}</div>${g}${marks}<div class="sect">${T('Heroes')}</div>${ht}<div class="sect">${T('Records')}</div>${rr}<div class="sect">Daily Rift</div>${rift}<div class="sect">${T('Badges · {0}/{1}',Object.keys(G.bdg).length,BADGES.length)}</div>${bd}<div class="sect">${T('Title')}</div><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Shown under your hero on the title screen and in what you share.')}</div>${tt}`);
+  openSheet('Records',`<div class="sect" style="margin-top:0">${T('Mastery')}</div>${g}${marks}<div class="sect">${T('Heroes')}</div>${ht}<div class="sect">${T('Records')}</div>${rr}<div class="sect">Daily Rift</div>${rift}<div class="sect">${T('Badges · {0}/{1}',Object.keys(G.bdg).length,BADGES.length)}</div>${bd}${omenRecHtml()}<div class="sect">${T('Title')}</div><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Shown under your hero on the title screen and in what you share.')}</div>${tt}`);
   document.querySelectorAll('#shB .tbtn').forEach(b=>b.onclick=()=>{G.title=b.dataset.t;save();sfx('pick');openRecords()})}
+
+/* ---------- Omens: one run rule chosen before wave 1, with a boon, a bane and a score bonus (sc) ----------
+   They open with the first boss kill. Daily Rift and Boss Rush never have one. The first six reuse the Daily Rift twists through dm()
+   (the Daily Rift lists above stay frozen, so the daily seed is unchanged); the last four are rules of their own, read with om().
+   sc follows the balance bot (ebot prog, 48 seeds, average wave against 30.5 with no omen): +5% for omens the bot finds easier
+   (Rift Storm 34.3, Royal Court 36.2, Early Fusion 34.3, Open Doors 35.7), +10% for even ones (Pinball 31.8, Lava 30.7,
+   Mystery 32.4, Heirloom 31.9), more for hard ones (Warp 27.3: +20%, Glass Comet 24.8: +40%). */
+const OMENS=[
+  {id:'events', n:'Rift Storm',  i:'storm',   sc:.05,b:N_('+10% XP'),                          x:N_('A rift event every wave from 2')},
+  {id:'elites', n:'Royal Court', i:'royal',   sc:.05,b:N_('Chests always give 3 or 5 cards'),x:N_('An extra elite each wave from 3. It drops nothing')},
+  {id:'glass',  n:'Glass Comet', i:'glass',   sc:.4, b:N_('+80% damage'),                      x:N_('Only 2 max hearts')},
+  {id:'pinball',n:'Pinball Rift',i:'bumper',  sc:.1, b:N_('Extra bumpers, +40% bank shots'),   x:N_('Bumpers in boss fights too')},
+  {id:'warp',   n:'Warp Rift',   i:'warpcore',sc:.2, b:N_('Portals every wave, Warp Core offered'),x:N_('Enemies use the portals too')},
+  {id:'lava',   n:'Lava Rift',   i:'lavaborn',sc:.1, b:N_('Vents blast enemies, Lavaborn offered'),x:N_('Vents from wave 2 burn you too')},
+  {id:'mystery',n:'Mystery Rift',i:'mystery', sc:.1, b:N_('Every level-up offers a Mystery card'),x:N_('Mystery cards curse 1 time in 4')},
+  {id:'heirloom',n:'Heirloom',   i:'relic',   sc:.1, b:N_('Choose a relic before wave 1'),     x:N_('−1 max heart. First boss gives no relic')},
+  {id:'fusion', n:'Early Fusion',i:'constel', sc:.05,b:N_('Fusions need level 1 abilities'),   x:N_('Abilities stop at level 3')},
+  {id:'doors',  n:'Open Doors',  i:'door',    sc:.05,b:N_('A ??? door at every fork'),         x:N_('No calm doors. Every door is dangerous')},
+];
+const OMEN={};for(const o of OMENS)OMEN[o.id]=o;
+/* the current run's omen is id (a rule only omens have; the Daily Rift twists go through dm) */
+const om=id=>!!R&&R.omen===id;
+const omenSc=()=>R&&R.omen&&OMEN[R.omen]?OMEN[R.omen].sc:0;
+const omenOpen=()=>(G.tot.bosses|0)>=1;
+/* Quick Start: after the first win, a run can begin at wave 11 with a burst draft (the first region is skipped) */
+const quickOpen=()=>(G.wins|0)>=1;
+/* save: G.om = {n:{id:times picked}, won:{id:highest Heat won}, last:'id' or '' for no omen}; G.qs = Quick Start switch */
+function ensureOmen(){if(!isObj(G.om))G.om={};const o=G.om;for(const k of ['n','won'])if(!isObj(o[k]))o[k]={};
+  for(const id in o.n){if(!OMEN[id])delete o.n[id];else o.n[id]=Math.max(0,Math.floor(+o.n[id]||0))}
+  for(const id in o.won){const v=Math.floor(+o.won[id]);if(!OMEN[id]||!(v>=0))delete o.won[id];else o.won[id]=Math.min(10,v)}
+  if(typeof o.last!=='string'||(o.last&&!OMEN[o.last]))o.last='';G.qs=G.qs?1:0}
+/* three different omens; the last one picked is always among them, so picking it again is one tap */
+function omenOffer(){ensureOmen();const last=G.om.last,rest=shuffle(OMENS.map(o=>o.id).filter(id=>id!==last));return shuffle((last?[last]:[]).concat(rest).slice(0,3))}
+const omenTxt=id=>{const o=OMEN[id];return`<b>${esc(T(o.n))}</b> · ${esc(T(o.b))} · <span class="omx">${esc(T(o.x))}</span>`};
+const omenScTxt=id=>T('+{0}% score',Math.round(OMEN[id].sc*100));
+/* a test run can force an omen or Quick Start with ?test&omen=id&quick=1 (the balance bot uses it) */
+const OMENQ=(()=>{if(!TEST)return{};const m=/[?&]omen=([a-z]+)/.exec(location.search);return{omen:m&&OMEN[m[1]]?m[1]:'',quick:/[?&]quick=1/.test(location.search)}})();
+/* the start screen after PLAY: CHOOSE AN OMEN, No omen, and the Quick Start switch. go(opt) starts the run */
+function showOmens(go,back){ensureOmen();const open=omenOpen(),qOpen=quickOpen(),last=G.om.last,offer=open?omenOffer():[];G.hints.omenU=1;if(qOpen)G.hints.qsU=1;let q=qOpen&&G.qs;
+  const card=(id,i)=>{const o=OMEN[id],pre=id===last;return`<button class="card om${pre?' sel':''}" data-i="${i}"${pre?' id="oPre"':''} style="animation-delay:${i*.07}s"><div class="ic">${ico(o.i)}</div><div class="tx"><div class="ra">${omenScTxt(id)}</div><div class="nm">${esc(T(o.n))}</div><div class="ds">${esc(T(o.b))}</div><div class="fh bad">${ico('warn')} ${esc(T(o.x))}</div></div>${pre?`<div class="lv">${T('LAST PICK')}</div>`:''}<kbd class="key">${i+1}</kbd></button>`};
+  /* the title screen is hidden behind it, so nothing shows through the cards and buttons */
+  const home=$('home'),unhide=()=>{home.style.visibility=''};
+  const draw=()=>{home.style.visibility='hidden';openOv(`<div class="ovT">${open?T('CHOOSE AN OMEN'):T('NEW RUN')}</div><div class="ovS">${open?T('A rule for this whole run. Riskier rules score more.'):T('How do you want to start?')}</div>${open?`<div class="cards">${offer.map(card).join('')}</div>`:''}
+    ${qOpen?`<button class="qsw${q?' on':''}" id="oQuick" role="switch" aria-checked="${q?'true':'false'}"><span class="ic">${ico('next')}</span><span class="tx"><b>${T('Quick Start')}</b><small>${T('Begin at wave 11 with a burst draft')}</small></span><i></i></button>`:''}
+    <div class="ovB"><button class="btn ghost" id="oBack">${T('Back')}</button><button class="btn${open&&last?' ghost':' sel'}" id="oNone"${open&&last?'':' data-pre="1"'}>${open?T('No omen'):T('PLAY')}</button></div>`,true);
+    document.querySelectorAll('#ovc .card.om').forEach(b=>b.onclick=()=>{if(!ovReady())return;pick(offer[+b.dataset.i])});
+    on('oNone',()=>pick(''));on('oBack',()=>{sfx('ui');closeOv();unhide();back()});
+    on('oQuick',()=>{q=!q;G.qs=q?1:0;save();sfx('ui');const b=$('oQuick');if(b){b.classList.toggle('on',q);b.setAttribute('aria-checked',q?'true':'false')}})};
+  const pick=id=>{G.om.last=id||'';save();sfx(id?'legend':'ui');closeOv();unhide();go({omen:id||'',quick:!!q})};
+  ovAt=0;draw();sfx('card')}
+/* one line for the pause menu and the run-over screen */
+function omenRow(){if(!R||!R.omen||!OMEN[R.omen])return R&&R.quick?`<div class="omr">${ico('next')} <b>${T('Quick Start')}</b></div>`:'';const o=OMEN[R.omen];
+  return`<div class="omr"><span class="oi">${ico(o.i)}</span><span>${omenTxt(R.omen)} · ${omenScTxt(R.omen)}${R.quick?' · '+T('Quick Start'):''}</span></div>`}
+/* Records: one row per omen, how often it was picked and the highest Heat it was won on */
+function omenRecHtml(){ensureOmen();if(!omenOpen())return'';const n=G.om.n,w=G.om.won;
+  return`<div class="sect">${T('Omens · {0}/{1} won',OMENS.filter(o=>w[o.id]!=null).length,OMENS.length)}</div>${OMENS.map(o=>`<div class="rrow om"><span>${ico(o.i)} ${esc(T(o.n))}</span><b>${[w[o.id]!=null?T('best win: Heat {0}',w[o.id]):'',n[o.id]?'×'+n[o.id]:''].filter(Boolean).join(' · ')||'-'}</b></div>`).join('')}`}

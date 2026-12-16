@@ -190,7 +190,29 @@ const DOOR_REW={
   mystery:{n:'Mystery',   i:'mystery',d:()=>T('A mystery card')},
   hoard:  {n:'Hoard',     i:'greed',d:w=>T('+{0} gold',Math.round((35+w*6)*(S?S.gold:1)*(1+.15*(G.ws.path||0))))},
   storm:  {n:'Storm',     i:'bolt',d:()=>T('A full STORM meter')},
+  /* paid by a surprise wave only (no door offers it) */
+  lvl:    {n:'Level up',  i:'xp',d:()=>T('One full level')},
 };
+
+/* ---------- surprise waves: rare waves that break one rule and say so in their banner. Never in the Daily Rift or Boss Rush.
+   rw: the reward paid when the wave is cleared (a DOOR_REW id; the Vault pays with its own chests) ---------- */
+const SURP={
+  shower:{n:'COMET SHOWER',d:'Stones fall on the marks. Knock enemies in!',col:'#ffcf3f',rw:'chest'},
+  still: {n:'STILL WAVE',  d:'Enemies freeze while you are fast',col:'#9fd8ff',rw:'card'},
+  vault: {n:'VAULT',       d:'Break each Pylon to free its chest',col:'#c9a7ff',rw:null},
+  bumps: {n:'BUMPER FIELD',d:'Every bumper hit adds to your chain',col:'#9dff7a',rw:'storm'},
+  flow:  {n:'THE CURRENT', d:'Enemies drift past. Catch them first!',col:'#5ce1ff',rw:'lvl'},
+};
+
+/* ---------- run openings: each run draws waves 1-10 from one of these. w0: the wave a kind starts (earlier than usual),
+   wt: weight multipliers, fm: spawn formations. A player's first run always plays the first one ---------- */
+const OPENS=[
+  {id:'classic',w0:{},wt:{},fm:['pack','pack','pincer','arc']},
+  {id:'darts',n:'Darts lead the way',w0:{runner:1},wt:{runner:2.2,mite:.7},fm:['pack','pincer','arc']},
+  {id:'guns', n:'Gunners hold the line',w0:{spitter:1},wt:{spitter:1.8,mite:.85},fm:['arc','pack','pincer']},
+  {id:'keg',  n:'Bombers in the crowd',w0:{bomber:2},wt:{bomber:2.4},fm:['pack','ring','arc']},
+  {id:'anvil',n:'Anvils come early',w0:{brute:3,splitter:5},wt:{brute:1.4,splitter:1.3},fm:['pincer','pack','ring']},
+];
 
 /* ---------- relics: one pick after each boss, run-defining ---------- */
 Object.assign(CARDS,{

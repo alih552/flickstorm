@@ -335,7 +335,9 @@
     buy: [0.08, 1, 0, 6.5], deny: [0.1, 1, 0, 5.5], bumper: [0.03, 0, 0.1, 3], shockwave: [0.06, 1, 0.12, 0], chest: [0.15, 1, 0, 2], golden: [0.3, 1, 0, 8],
     portal: [0.1, 1, 0.06, 2], vent: [0.1, 1, 0.12, -3], ventWarn: [0.06, 1, 0.25, 3], inhale: [0.8, 1, 0, -3],
     relic: [0.5, 1, 0, 4], door: [0.25, 1, 0, -1], drain: [0.08, 1, 0.1, 6], shieldBreak: [0.06, 1, 0.1, 4],
-    blink: [0.05, 0, 0.15, 7], fade: [0.05, 0, 0.2, 3]
+    blink: [0.05, 0, 0.15, 7], fade: [0.05, 0, 0.2, 3],
+    chainStep: [0.05, 1, 0.05, 3], tally: [0.03, 1, 0.04, 6], tallyEnd: [0.12, 1, 0, 3], riser: [0.3, 1, 0, 3],
+    sp_shower: [0.8, 1, 0, 0], sp_still: [0.8, 1, 0, 0], sp_vault: [0.8, 1, 0, 0], sp_bumps: [0.8, 1, 0, 0], sp_flow: [0.8, 1, 0, 0]
   };
   (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
   var PENT = [0, 3, 5, 7, 10];   // minor pentatonic over the biome's tonic
@@ -430,6 +432,85 @@
       bell(t, 1976 * P, 0.032 * g, 0.05, o);
       bell(t + 0.05, 2637 * P, 0.036 * g, 0.18, o);
       noise(t + 0.05, 0.012 * g, 0.001, 0.05, 'highpass', 7000, 0, 0.7, 1, o);
+    },
+    // Chain milestone: a thump and a two-note bell; the caller raises the pitch a whole tone per milestone.
+    chainStep: function (t, q) {
+      var K = q.kr * q.P, g = q.g;
+      tone(t, 'sine', 150, 0.12 * g, 0.002, 0.14, 55, 0.12);
+      SEND = true;
+      bell(t, 1047 * K, 0.04 * g, 0.12);
+      bell(t + 0.05, 1568 * K, 0.045 * g, 0.3);
+      shard(t + 0.05, 3136 * K, 0.014 * g, 0.2);
+      SEND = false;
+    },
+    // Flight Tally: one counting tick (pitch rises with each step), then the landing chord.
+    tally: function (t, q) {
+      var K = q.kr * q.P, g = q.g;
+      tone(t, 'triangle', 784 * K, 0.03 * g, 0.002, 0.06, 0, 0, 0, 3500);
+      bell(t, 1568 * K, 0.02 * g, 0.06);
+    },
+    tallyEnd: function (t, q) {
+      var K = q.kr * q.P, g = q.g, sz = q.sz;
+      tone(t, 'sine', 140, (0.06 + 0.08 * sz) * g, 0.002, 0.16, 55, 0.14);
+      SEND = true;
+      bell(t, 1047 * K, 0.03 * g, 0.25);
+      bell(t, 1319 * K, 0.025 * g, 0.25);
+      bell(t, 1568 * K, 0.03 * g, 0.35);
+      SEND = false;
+    },
+    // Wave killcam: a short rising sweep under the slow motion.
+    riser: function (t, q) {
+      var P = q.P, g = q.g;
+      noise(t, 0.05 * g, 0.4, 0.12, 'bandpass', 500 * P, 4500 * P, 1.4, 1);
+      tone(t, 'sawtooth', 220 * P, 0.018 * g, 0.4, 0.1, 880 * P, 0.48, 0, 2400);
+      tone(t, 'sine', 330 * P, 0.03 * g, 0.4, 0.12, 1320 * P, 0.5);
+    },
+    // Surprise wave stings: each one sounds like its rule.
+    sp_shower: function (t, q) {   // three stones whistle down, then land
+      var K = q.kr, g = q.g, i;
+      for (i = 0; i < 3; i++) {
+        var ti = t + i * 0.16;
+        tone(ti, 'sine', (2600 - i * 300) * K, 0.03 * g, 0.01, 0.42, 500 * K, 0.42, bus(i - 1));
+        tone(ti + 0.42, 'sine', 120, 0.12 * g, 0.002, 0.25, 45, 0.22);
+        noise(ti + 0.42, 0.06 * g, 0.002, 0.25, 'lowpass', 1400, 250, 0.8, 0.9);
+      }
+      SEND = true; bell(t + 0.95, 1319 * K, 0.035 * g, 0.5); SEND = false;
+    },
+    sp_still: function (t, q) {    // time stops: a glassy chord that holds, then cuts
+      var K = q.kr, g = q.g;
+      noise(t, 0.05 * g, 0.25, 0.05, 'highpass', 3000, 9000, 0.8, 1);
+      SEND = true;
+      bell(t + 0.25, 1319 * K, 0.04 * g, 1.1);
+      bell(t + 0.25, 1760 * K, 0.035 * g, 1.1);
+      bell(t + 0.25, 2637 * K, 0.02 * g, 1.1);
+      SEND = false;
+      tone(t + 0.25, 'triangle', 659 * K, 0.03 * g, 0.01, 0.9, 0, 0, 0, 2000);
+      tone(t, 'sine', 90, 0.1 * g, 0.24, 0.3, 40, 0.5);
+    },
+    sp_vault: function (t, q) {    // a heavy lock, then the chest notes
+      var K = q.kr, g = q.g, fs = [1047, 1319, 1568, 2093], i;
+      tone(t, 'square', 92, 0.06 * g, 0.002, 0.12, 60, 0.1, 0, 600);
+      noise(t, 0.09 * g, 0.002, 0.14, 'lowpass', 1200, 200, 0.9, 0.8);
+      tone(t + 0.16, 'square', 120, 0.05 * g, 0.002, 0.1, 80, 0.08, 0, 600);
+      noise(t + 0.16, 0.07 * g, 0.002, 0.1, 'bandpass', 2400, 900, 1.2, 1);
+      SEND = true;
+      for (i = 0; i < 4; i++) bell(t + 0.32 + i * 0.08, fs[i] * K, 0.032 * g, i === 3 ? 0.5 : 0.16, bus((i - 1.5) / 2));
+      SEND = false;
+    },
+    sp_bumps: function (t, q) {    // a run of bumper blips going up
+      var K = q.kr, g = q.g, fs = [523, 659, 784, 1047, 1319, 1568], i;
+      for (i = 0; i < 6; i++) {
+        tone(t + i * 0.07, 'square', fs[i] * K, 0.022 * g, 0.002, 0.07, fs[i] * K * 0.7, 0.06, bus((i % 2) ? 0.6 : -0.6), 2600);
+        tone(t + i * 0.07, 'sine', 180, 0.05 * g, 0.002, 0.06, 90, 0.05);
+      }
+      SEND = true; bell(t + 0.45, 2093 * K, 0.04 * g, 0.5); SEND = false;
+    },
+    sp_flow: function (t, q) {     // a current sweeping from one side to the other
+      var K = q.kr, g = q.g;
+      noise(t, 0.06 * g, 0.35, 0.35, 'bandpass', 300, 2400, 1.2, 0.8, bus(-0.8));
+      noise(t + 0.3, 0.06 * g, 0.25, 0.4, 'bandpass', 2400, 400, 1.2, 0.8, bus(0.8));
+      tone(t, 'sine', 196 * K, 0.04 * g, 0.3, 0.6, 392 * K, 0.7);
+      SEND = true; bell(t + 0.6, 1175 * K, 0.03 * g, 0.5, bus(0.5)); SEND = false;
     },
     levelup: function (t, q) {
       var K = q.kr * q.P, g = q.g, fs = [523, 659, 784, 1047, 1319, 1568], ch = [523, 659, 784, 1047], sp = [2093, 2637, 3136, 4186], i;

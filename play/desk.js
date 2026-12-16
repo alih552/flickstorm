@@ -35,7 +35,7 @@ function updSide(){if(!WIDE||!R||!S)return;
   if(key!==sideKey){sideKey=key;$('sBuild').innerHTML=ids.length?ids.map(chipHtml).join(''):'<span style="color:var(--dim);font-size:12.5px">'+T('Level up to pick cards.')+'</span>';$('sBuildD').textContent='';
     document.querySelectorAll('#sBuild .chip').forEach(ch=>{const show=()=>{$('sBuildD').innerHTML='<b>'+esc(T(CARDS[ch.dataset.id].n))+':</b> '+esc(chipDesc(ch.dataset.id))};ch.onmouseenter=show;ch.onclick=show})}
   const sk=R.kills+'/'+R.bestChain+'/'+R.rerolls+'/'+R.hero+'/'+(R.heat|0);
-  if(sk!==sideSKey){sideSKey=sk;const h=HEROES[R.hero]||HEROES.nova;$('sStats').innerHTML=`<div class="sstat">${T('Hero')}<b>${h.name}</b></div><div class="sstat">${T('Kills')}<b>${fmt(R.kills)}</b></div><div class="sstat">${T('Best chain')}<b>×${R.bestChain}</b></div><div class="sstat">${T('Rerolls')}<b>${R.rerolls}</b></div>${R.heat?`<div class="sstat">Heat<b>${R.heat}</b></div>`:''}`}}
+  if(sk!==sideSKey){sideSKey=sk;const h=HEROES[R.hero]||HEROES.nova;$('sStats').innerHTML=`<div class="sstat">${T('Hero')}<b>${h.name}</b></div><div class="sstat">${T('Kills')}<b>${fmt(R.kills)}</b></div><div class="sstat">${T('Best chain')}<b>×${R.bestChain}</b></div><div class="sstat">${T('Rerolls')}<b>${R.rerolls}</b></div>${R.heat?`<div class="sstat">Heat<b>${R.heat}</b></div>`:''}${R.omen&&OMEN[R.omen]?`<div class="sstat">${T('Omen')}<b>${esc(T(OMEN[R.omen].n))}</b></div>`:''}`}}
 
 /* ---------- keyboard ---------- */
 const vis=el=>!!el&&!el.hidden&&el.style.visibility!=='hidden'&&el.offsetParent!==null;
@@ -45,7 +45,8 @@ function ctlKey(el){if(!el||!el.tagName)return'';if(el.id)return'#'+el.id;let s=
 function defaultAction(strong){
   if(!$('dlg').hidden){const y=$('dYes');if(y&&!y.classList.contains('red')){y.click();return true}return false}
   if(!$('sheet').hidden)return false;
-  if(!$('ov').hidden){for(const id of ['mRes','dGo','mGo','myOk','vEnd','vCash','chOk','dOk'].concat(strong?['goAgain']:[])){const b=$(id);if(vis(b)){b.click();return true}}
+  if(!$('ov').hidden){/* the start screen: the choice made last time */const pre=$('oPre')||($('oNone')&&$('oNone').dataset.pre&&$('oNone'));if(vis(pre)){pre.click();return true}
+    for(const id of ['mRes','dGo','mGo','myOk','vEnd','vCash','chOk','dOk'].concat(strong?['goAgain']:[])){const b=$(id);if(vis(b)){b.click();return true}}
     if(document.querySelector('#ovc .reels')){$('ovc').click();return true}return false}
   if(state==='home'){const b=$('bCont')||$('bPlay');if(b){b.click();return true}}
   return false}
@@ -54,6 +55,7 @@ function backAction(){
   if(!$('sheet').hidden){$('shX').click();return true}
   if(state==='play'){openMenu();return true}
   if(state==='pause'){const r=$('mRes');if(r)r.click();return true}
+  if(!$('ov').hidden&&$('oBack')){$('oBack').click();return true}
   return false}
 addEventListener('keydown',e=>{
   const k=e.key,tg=e.target&&e.target.tagName;
