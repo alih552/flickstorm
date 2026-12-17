@@ -51,6 +51,7 @@ Object.assign(TITLES,{
   bdg6:  {n:'Decorated',   how:N_('Earn 6 different badges')},
   pr10:  {n:'Cool Head',   how:N_('Reach Pressure 10')},
   pr15:  {n:'Stormchaser', how:N_('Reach Pressure 15')},
+  cas10: {n:'Chain Reactor',how:N_('Set off a cascade of 10 blasts')},
 });
 /* the chosen title, translated: it is shown on the title screen and in the share text */
 const titleName=()=>G.title&&TITLES[G.title]&&G.titles&&G.titles[G.title]?T(TITLES[G.title].n):'';
@@ -76,19 +77,22 @@ ACH.push(
   {id:'pr15',  n:'Front Runner',    d:'Reach Pressure 15',               c:g=>prRec(g)>=15,rw:{title:'pr15'}},
   {id:'pr20',  n:'Top of the Storm',d:'Reach Pressure 20',               c:g=>prRec(g)>=20,rw:{skin:'supercell'}},
 );
+/* 1.2.25: the biggest Chain Reaction cascade is a record (G.rec.cas, kept at the end of each run) with a title trophy at 10 blasts */
+const casRec=g=>(g.rec&&g.rec.cas)|0;
+ACH.push({id:'cas10',n:'Chain Reactor',d:'Set off a cascade of 10 blasts',c:g=>casRec(g)>=10,rw:{title:'cas10'}});
 /* trophy progress for the goal list: [now, target] */
 const ACHP={first:g=>[g.tot.ends|0,1],chain25:g=>[g.bestChain,25],boss1:g=>[g.tot.bosses|0,1],risk:g=>[g.tot.risky|0,10],fusion:g=>[g.tot.fusions|0,1],w20:g=>[g.best,20],bounce:g=>[g.tot.bounces|0,2500],chests:g=>[g.tot.chests|0,25],
   chain60:g=>[g.bestChain,60],relics:g=>[g.tot.relics|0,5],lv25:g=>[g.bestLevel|0,25],kills:g=>[g.tot.kills|0,5000],roster:g=>[Object.keys(HEROES).filter(h=>g.heroes[h]).length,Object.keys(HEROES).length],
   codex:g=>[Object.keys(EN).filter(k=>g.seen&&g.seen[k]).length,Object.keys(EN).length],rush:g=>[g.bestRush|0,4],heat3:g=>[g.heatMax,3],
   deep40:g=>g.wins?[Math.max(30,(g.rec.end|0))-30,10]:[0,1],deep50:g=>(g.rec.end|0)>=40?[(g.rec.end|0)-30,20]:[0,1],deep60:g=>(g.rec.end|0)>=50?[(g.rec.end|0)-30,30]:[0,1],
   heat6:g=>[g.heatMax,6],heat10:g=>[Math.max(0,maxWon(g)),10],seven:g=>[Object.keys(MARK_TITLE).filter(h=>g.mk[h+'3']).length,7],rift7:g=>[(g.rift&&g.rift.n)|0,7],mis50:g=>[g.mdone|0,50],bdg6:g=>[Object.keys(g.bdg||{}).length,6],
-  pr10:g=>[prRec(g),10],pr15:g=>[prRec(g),15],pr20:g=>[prRec(g),20]};
+  pr10:g=>[prRec(g),10],pr15:g=>[prRec(g),15],pr20:g=>[prRec(g),20],cas10:g=>[casRec(g),10]};
 
 /* ---------- end-of-run badges: what was unusual about this run (at most three, the rarer first) ---------- */
 const BLITZ_S=14*60;
 const BADGES=[
   {id:'blitz',    n:'Blitz',      i:'timer',   d:'Win in under 14 minutes of play'},
-  {id:'gambler',  n:'Gambler',    i:'flip',    d:'Win holding a curse you picked'},
+  {id:'gambler',  n:'Cursed Champion',    i:'flip',    d:'Win holding a curse you picked'},
   {id:'lean',     n:'Lean Build', i:'card',    d:'Win holding 8 or fewer abilities'},
   {id:'ghost',    n:'Ghost',      i:'shield',  d:'Clear 10 waves in a row without getting hit'},
   {id:'untouched',n:'Untouched',  i:'skull',   d:'Beat a boss without getting hit'},
@@ -120,7 +124,7 @@ function ensureDepth(){
   for(const k of ['wb','bw','rec','mk','titles','bdg'])if(!isObj(G[k]))G[k]={};
   if(!Array.isArray(G.rh))G.rh=[];
   for(const k of ['wb','bw'])for(const h in G[k]){const a=G[k][h];if(!HEROES[h]||!Array.isArray(a)){delete G[k][h];continue}for(let i=0;i<11;i++)a[i]=Math.max(0,Math.floor(+a[i]||0));a.length=11}
-  const r=G.rec;if(!isObj(r.endBy))r.endBy={};if(!isObj(r.rush))r.rush={};if(r.fast!==undefined&&!(isObj(r.fast)&&r.fast.t>0))delete r.fast;if(typeof r.hw0!=='number')r.hw0=-1;if(typeof r.pr!=='number'||!(r.pr>=0))r.pr=0;
+  const r=G.rec;if(!isObj(r.endBy))r.endBy={};if(!isObj(r.bp))r.bp={};for(const k in r.bp)if(typeof r.bp[k]!=='number'||!(r.bp[k]>=0&&r.bp[k]<=99))delete r.bp[k];if(!isObj(r.rush))r.rush={};if(r.fast!==undefined&&!(isObj(r.fast)&&r.fast.t>0))delete r.fast;if(typeof r.hw0!=='number')r.hw0=-1;if(typeof r.pr!=='number'||!(r.pr>=0))r.pr=0;if(typeof r.cas!=='number'||!(r.cas>=0))r.cas=0;paceFix(r);
   G.rh=G.rh.filter(x=>isObj(x)&&typeof x.k==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(x.k)).slice(-RIFT_DAYS);
   if(G.rbest!==undefined&&!(isObj(G.rbest)&&typeof G.rbest.k==='string'))delete G.rbest;
   if(typeof G.dtry!=='string')G.dtry='';
@@ -174,13 +178,48 @@ function riftRecord(){const k=R.daily;G.dtry=k;let e=G.rh.find(x=>x.k===k);
   e.w=Math.max(e.w|0,R.wave);e.b=(R.badges||[]).length;if(R.won)e.v=1;
   G.rh=G.rh.filter(x=>typeof dayGap!=='function'||dayGap(x.k)<RIFT_DAYS).slice(-RIFT_DAYS);
   if(!G.rbest||e.w>(G.rbest.w|0)){G.rbest={k,w:e.w,h:R.hero};R.newRiftBest=1}}
+/* 1.2.37 Split Pace: every wave clear from wave 5 shows your score against your reference run at the same wave (the
+   best-scoring normal run since 1.2.37; the first one finished becomes it). One to three waves before your best wave it counts
+   the waves left; the wave your last normal run fell on says so at its start, and clearing it stamps AVENGED once. Normal runs
+   only (no Daily Rift, no Boss Rush). Feel only: no rewards, no rnd() draws.
+   G.rec.spl: {s: score at the clear of wave 1, 2, ...; f: that run's final score; fw: the wave the last run fell on, 0 if none} */
+const PACE_MAX=80;
+function paceFix(r){const o=r.spl;if(!isObj(o)||!Array.isArray(o.s)){r.spl={s:[],f:0,fw:0};return}
+  o.s=Array.from(o.s.slice(0,PACE_MAX),x=>Math.max(0,Math.floor(+x||0)));o.f=Math.max(0,Math.floor(+o.f||0));o.fw=Math.max(0,Math.floor(+o.fw||0))}
+const paceOk=()=>!!R&&!R.daily&&!R.rush;
+function paceRec(){if(!isObj(G.rec))G.rec={};if(!isObj(G.rec.spl)||!Array.isArray(G.rec.spl.s))G.rec.spl={s:[],f:0,fw:0};return G.rec.spl}
+/* startWave, after the banner is set */
+function paceStart(w){if(!paceOk()||!banner)return;const fw=paceRec().fw;if(fw>=3&&w===fw&&!R.splAv&&!banner.sub2)banner.sub2=T('Your last run ended here')}
+/* waveCleared, after the clear banner is set */
+function paceClear(v){if(!paceOk())return;const w=v.w,sc=runScore(),S0=paceRec(),parts=[];if(!Array.isArray(R.spl))R.spl=[];if(w<=PACE_MAX)R.spl[w-1]=sc;
+  if(w>=5){const b=S0.s[w-1]|0;if(b>0){const d=sc-b;parts.push(T('{0} vs your best run',(d>=0?'+':'-')+fmt(Math.abs(d))))}}
+  const n=(G.best|0)-w;if((G.best|0)>=5&&n>=1&&n<=3)parts.push(TN('{n} wave to your best|{n} waves to your best',n));
+  if(banner&&parts.length&&!banner.sub2)banner.sub2=parts.join(' · ');
+  if(S0.fw>=3&&w===S0.fw&&!R.splAv){R.splAv=1;if(banner){banner.rec=T('AVENGED');banner.recHot=1;banner.life=Math.max(banner.life||2.3,3)}
+    RING.push({x:AW/2,y:AH*.36,r0:24,r1:AW*.55,t:0,life:.6,col:'#ffd25a',w:7});haptic(40);setTimeout(()=>sfx('legend',{vol:.6}),380)}}
+/* depthRunEnd: a normal run that scores more than the reference becomes it; the wave it fell on (0 for a finished run) is kept */
+function paceEnd(){if(!paceOk())return;const S0=paceRec(),f=runScore();
+  if(Array.isArray(R.spl)&&R.spl.length&&(f>S0.f||!S0.s.length)){S0.s=Array.from(R.spl.slice(0,PACE_MAX),x=>x|0);S0.f=f}
+  S0.fw=R.hp<=0?R.wave|0:0}
+/* 1.2.35 Boss record bar: dying on a boss wave keeps how much of the boss's health you took, best per boss wave (G.rec.bp,
+   key 'w10', 'w20', ...; the Heat 10 Twin Finale is 'w30t'). The boss intro shows it, passing it mid-fight says so */
+const bpKey=v=>v&&v.boss?'w'+v.w+(v.twin?'t':''):'';
+function bossPct(v){if(!v||!v.boss)return -1;let hp=0,mx=0;for(const e of v.twin||[v.boss0]){if(!e)continue;mx+=e.maxHp;hp+=e.dead?0:Math.max(0,e.hp)}return mx>0?clamp(Math.floor(100*(1-hp/mx)+1e-6),0,99):-1}
+function bpBest(v){const r=G.rec&&G.rec.bp,k=bpKey(v);return r&&k&&typeof r[k]==='number'?r[k]:0}
+function bossName(v){const bs=(v.twin||[v.boss0]).filter(Boolean);return bs.length?bs.map(e=>T(e.name)).join(' + '):T(BOSSES[(v.w/10-1)%BOSSES.length].name)}
 /* gameOver, after the run's own records and before trophies: returns the rows to show on the run-over screen */
-function depthRunEnd(){ensureDepth();const rows=[],h=R.hero,normal=!R.daily&&!R.rush,H=clamp(R.heat|0,0,10);
+function depthRunEnd(){ensureDepth();const rows=[],h=R.hero,normal=!R.daily&&!R.rush,H=clamp(R.heat|0,0,10);paceEnd();
   if(normal){const b=heatArr('bw',h);if(R.wave>b[H])b[H]=R.wave}
   if(normal&&R.wave>30){if(R.wave>(G.rec.end|0)){if((G.rec.end|0)>30)rows.push(`<div class="mdone">${ico('globe')} ${T('New record: deepest endless wave, {0}',R.wave)}</div>`);G.rec.end=R.wave}if(R.wave>(G.rec.endBy[h]|0))G.rec.endBy[h]=R.wave}
   if(R.rush){const rb=G.rec.rush[h]||(G.rec.rush[h]={b:0,t:0});rb.b=Math.max(rb.b|0,R.bosses|0)}
   /* 1.2.7: the highest Pressure ever reached (any mode but Boss Rush, which has none); a line when an earlier record falls */
   if(!R.rush&&(R.prMax|0)>(G.rec.pr|0)){if((G.rec.pr|0)>0)rows.push(`<div class="mdone">${ico('up')} ${T('New record: highest Pressure, {0}',R.prMax|0)}</div>`);G.rec.pr=R.prMax|0}
+  /* 1.2.25: the biggest cascade (3+ blasts); a line when an earlier record falls */
+  if(!R.rush&&(R.casMax|0)>=3&&(R.casMax|0)>casRec(G)){if(casRec(G)>=3)rows.push(`<div class="mdone">${ico('detonate')} ${T('New record: biggest cascade, {0}',R.casMax|0)}</div>`);G.rec.cas=R.casMax|0}
+  if(!R.rush&&R.hp<=0&&WV&&WV.boss&&!WV.bossDead){const p=bossPct(WV),k=bpKey(WV),b=bpBest(WV);if(p>=0&&k){const nm=esc(bossName(WV));
+    if(p>b&&b>0)rows.push(`<div class="mdone">${ico('skull')} ${T('New best on {0}: {1}% of its health',nm,p)}</div>`);
+    else rows.push(`<div class="mdone">${ico('skull')} ${T('{0}: {1}% of its health (best {2}%)',nm,p,Math.max(p,b))}</div>`);
+    if(p>b)G.rec.bp[k]=p}}
   const won=!!(R.won&&!R.rush),got=BADGES.filter(b=>{try{return badgeTest(b.id,won)}catch(e){return false}}).slice(0,3);
   R.badges=got.map(b=>b.id);for(const b of got)G.bdg[b.id]=(G.bdg[b.id]|0)+1;
   if(got.length){rows.push(`<div class="dbdg">${got.map(b=>`<span>${ico(b.i)} ${esc(T(b.n))}</span>`).join('')}</div>`);tel('badge',{ids:R.badges.join(','),mode:R.rush?'rush':R.daily?'daily':'normal'})}
@@ -231,7 +270,7 @@ function openRecords(){ensureDepth();const hs=Object.keys(HEROES),rec=G.rec;
   const ht=`<div class="rtab"><div class="rh">${T('Hero')}</div><div class="rh">${T('Best wave')}</div><div class="rh">${T('Deepest')}</div><div class="rh">Boss Rush</div>${hs.map(h=>{const rb=rec.rush[h];return`<div class="rn${G.heroes[h]?'':' off'}">${esc(HEROES[h].name)}</div><div>${(G.bestBy||{})[h]||'-'}</div><div>${rec.endBy[h]||'-'}</div><div>${rb&&(rb.b||rb.t)?(rb.t?mmss(rb.t):rb.b+'/4'):'-'}</div>`}).join('')}</div>`;
   /* records */
   const kv=(k,v)=>`<div class="rrow"><span>${k}</span><b>${v}</b></div>`,fs=rec.fast;
-  const rr=kv(T('Best wave'),G.best||'-')+kv(T('Best score'),G.bestScore?fmt(G.bestScore):'-')+kv(T('Wins'),G.wins|0)+kv(T('Fastest win'),fs?`${mmss(fs.t)} · ${esc((HEROES[fs.h]||HEROES.nova).name)} · Heat ${fs.heat}`:'-')+kv(T('Deepest endless wave'),rec.end||'-')+kv(T('Highest Pressure'),rec.pr||'-')+kv(T('Longest chain'),G.bestChain|0)+kv(T('Best level in a run'),G.bestLevel|0)
+  const rr=kv(T('Best wave'),G.best||'-')+kv(T('Best score'),G.bestScore?fmt(G.bestScore):'-')+kv(T('Wins'),G.wins|0)+kv(T('Fastest win'),fs?`${mmss(fs.t)} · ${esc((HEROES[fs.h]||HEROES.nova).name)} · Heat ${fs.heat}`:'-')+kv(T('Deepest endless wave'),rec.end||'-')+kv(T('Highest Pressure'),rec.pr||'-')+kv(T('Biggest cascade'),rec.cas||'-')+kv(T('Longest chain'),G.bestChain|0)+kv(T('Best level in a run'),G.bestLevel|0)
     +kv('Boss Rush',G.rushWins?TN('{n} clear|{n} clears',G.rushWins)+' · '+T('best {0}',mmss(G.rushTime)):G.bestRush?T('best {0}/4',G.bestRush):'-')+kv(T('Best Daily Cache streak'),(G.daily&&G.daily.best)|0)+kv(T('Time played (real time, since this update)'),T('{0} min',Math.round((G.tot.rt||0)/60)));
   /* daily rift */
   const today=dayKey(),days=[];for(let i=RIFT_DAYS-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(dayKey(d))}

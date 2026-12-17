@@ -67,6 +67,11 @@ function computeStats(){
   if(hero){hero.r=s.r;hero.charges=Math.min(hero.charges,s.charges);hero.focus=Math.min(hero.focus,s.focus)}
   if(R.hp>s.maxHp)R.hp=s.maxHp;
 }
+/* Afterburner (1.2.38): each wave clear burns 10 points off its damage bonus; at 0 the card is gone and can be offered again. No rnd() draws. */
+function burnTick(){const c=R.cards.burn;if(!c)return;c.b=Math.max(0,(c.b==null?60:c.b)-10);
+  if(c.b<=0){delete R.cards.burn;R.order=R.order.filter(x=>x!=='burn');txt(hero.x,hero.y-62,T('AFTERBURNER OUT'),'#ff8a3c',15,1.4)}
+  else txt(hero.x,hero.y-62,T('AFTERBURNER +{0}%',c.b),'#ff8a3c',14,1.2);
+  computeStats()}
 function addCard(id,tier){
   const c=CARDS[id];if(!c)return;
   const cur=R.cards[id]||(R.cards[id]={n:0,m:0,t:0});
@@ -77,6 +82,7 @@ function addCard(id,tier){
   if(id==='patch')R.hp=Math.min(S.maxHp,R.hp+(thinM()?1:2));
   if(id==='cap'||id==='pact')hero&&(hero.charges=Math.min(S.charges,hero.charges+(id==='pact'?2:1)));
   if(id==='aegis'&&cur.n===1)R.aegis=true;
+  if(id==='burn')cur.b=60;
   if(id==='titanh')R.hp=S.maxHp;
   if(c.k==='f')G.tot.fusions=(G.tot.fusions||0)+1;if(c.k==='r')G.tot.relics=(G.tot.relics||0)+1;
   fuseCheck();
@@ -126,7 +132,7 @@ function newRun(heroId,snap,daily,rush,opt){
 function resetArena(){
   for(const a of [COM,E,BUL,LAS,PK,PT,TX,FIRE,SHD,RING,BOLT,HOLE,OBS,HAZ,MRK])a.length=0;
   hero=mkComet(AW/2,AH*.72,false);hero.charges=S.charges;hero.chargeT=0;hero.focus=S.focus;hero.inv=0;hero.emptyT=0;
-  FUSEFX.length=0;ocCell=null;lsCell=null;lsOpen=null;splCell=null;aim=null;ts=1;hitstop=0;killcam=0;shakeA=0;flashA=0;banner=null;chainPop=null;callout=null;lastChain=0;msFlashT=-9;kcZ=null;stillNow=false;
+  FUSEFX.length=0;CASQ.length=0;casD=0;casN=0;ocCell=null;lsCell=null;lsOpen=null;splCell=null;aim=null;ts=1;hitstop=0;killcam=0;shakeA=0;flashA=0;banner=null;chainPop=null;callout=null;lastChain=0;msFlashT=-9;kcZ=null;stillNow=false;
 }
 function mkComet(x,y,ghost){const c={id:++cid,x,y,vx:0,vy:0,r:ghost?S.r*.75:S.r,ghost,blaze:false,bounces:0,trail:[],life:3,dist:0,lastFire:0,face:-Math.PI/2,dmgMul:1,dead:false};COM.push(c);return c}
 
@@ -169,9 +175,9 @@ function startWave(w){
     if(hr(1)&&w>=3){WV.eliteAt.push(rr(.2,.75));WV.eliteDone.push(false);WV.guard=WV.eliteAt.length-1}
     WV.golden=w>1&&rnd()<.13+S.luck*.004;WV.goldenAt=rr(.25,.7);
     if(dm('elites')&&w>=3){WV.eliteAt.push(rr(.2,.8));WV.eliteDone.push(false);if(om('elites'))WV.guard2=WV.eliteAt.length-1}
-    const forceEv=dm('swarm')?'swarm':dm('events')&&w>=2?pick(Object.keys(EVT).filter(k=>!(w<5&&(k==='giant'||k==='royal'))&&!(w<7&&k==='hunt'))):null;
-    if(door){WV.ev=door.ev||null;WV.rew=door.rew||null;WV.rew2=door.rew2||null;WV.dk=door.k||null}
-    else if(forceEv||w>=3&&w%5!==0&&rnd()<.32)WV.ev=forceEv||pick(Object.keys(EVT).filter(k=>!(w<5&&(k==='giant'||k==='royal'))));
+    const forceEv=dm('swarm')?'swarm':dm('events')&&w>=2?pick(Object.keys(EVT).filter(k=>k!=='blast'&&k!=='echo'&&!(w<5&&(k==='giant'||k==='royal'))&&!(w<7&&k==='hunt'))):null;
+    if(door){WV.ev=door.ev||null;WV.rew=door.rew||null;WV.rew2=door.rew2||null;WV.dk=door.k||null;WV.dare=door.dare?1:0}
+    else if(forceEv||w>=3&&w%5!==0&&rnd()<.32)WV.ev=forceEv||pick(Object.keys(EVT).filter(k=>k!=='blast'&&k!=='echo'&&!(w<5&&(k==='giant'||k==='royal'))));
     if(door&&(door.k==='risk'||door.k==='myst'&&om('doors')))WV.budget=Math.round(WV.budget*1.2);
     if(WV.ev==='swarm')WV.budget=Math.round(WV.budget*1.6);if(WV.ev==='giant'){WV.eliteAt.push(rr(.3,.6));WV.eliteDone.push(false)}if(WV.ev==='gold')WV.golden=true;
     if(WV.ev==='royal')for(let i=0;i<2;i++){WV.eliteAt.push(rr(.15,.85));WV.eliteDone.push(false)}
@@ -191,11 +197,12 @@ function startWave(w){
   banner={t:0,txt:boss?T(bi.name).toUpperCase():ev?T(ev.n):T('WAVE {0}',w),sub:boss?(hr(10)&&w===30?T('TWIN FINALE · WAVE 30'):T('BOSS · WAVE {0}',w)):ev?T('WAVE {0}',w)+' · '+T(ev.d):(w%5===0?T('ELITE WAVE · CHESTS INSIDE'):(R.prac?T('DAILY RIFT PRACTICE'):R.heat?'HEAT '+R.heat:'')),col:boss?'#ff5d8f':ev?ev.col:(w%5===0?'#ffd25a':'#7ff6ff')};
   if(newRegion){const RH={ice:T('ice fields let you glide'),vent:T('lava vents erupt on anything slow'),portal:T('portals teleport your comet')},hk=HAZ[0]&&HAZ[0].k;banner={t:0,txt:T(BIOMES[b].name).toUpperCase(),sub:T('WAVE {0}',w)+(WV.ev?' · '+T(EVT[WV.ev].n):hk?' · '+RH[hk]:''),col:BIOMES[b].acc}}
   if(w===1&&R.ov&&OPENS[R.ov]&&!ev)banner.sub=T(OPENS[R.ov].n)+(R.heat?' · HEAT '+R.heat:'');
+  if(boss&&!R.rush){const bb=bpBest(WV);R.bpPast=0;if(bb>0)banner.sub2=T('Your best on this boss: {0}%',bb)}
   if(sp)banner=surpBanner(sp,w);
   if(lap){const RH={ice:T('ice fields let you glide'),vent:T('lava vents erupt on anything slow'),portal:T('portals teleport your comet')},hz=HAZ[0]&&HAZ[0].k;
     banner={t:0,life:3.4,tag:(newRegion?T(BIOMES[b].name).toUpperCase()+' · ':'')+T('WAVE {0}',w),txt:T('VICTORY LAP'),sub:T('A crowd of weak enemies. Mow them down!'),sub2:newRegion&&hz?RH[hz]:'',col:'#9dff7a'};
     flash('157,255,122',.14);shake(4);haptic(40);RING.push({x:AW/2,y:AH*.36,r0:20,r1:AW*.62,t:0,life:.6,col:'#9dff7a',w:8})}
-  recWave(w);
+  recWave(w);paceStart(w);
   mus('setMode',boss?'boss':'battle');sfx(boss?'bossIntro':sp?'sp_'+sp:'waveStart');
   if(lv('stormc')&&R.storm<50&&R.stormT<=0)R.storm=50;
   updHUD(true);stormUI();
@@ -339,6 +346,7 @@ function updSpawner(dt){
       const p=edgePoint(200);const e=mkEnemy(t.id,p.x,p.y,true,.3);if(v.guard===i||v.prE&&v.prE.includes(i))e.guard=1;if(v.guard2===i){e.guard=1;e.xp=0;e.gold=0}/* the Royal Court omen's extra elite drops nothing */addAffix(e,v.w);txt(clamp(p.x,60,AW-60),clamp(p.y,40,AH-40),'ELITE','#ffd25a',16,1.2)}
     if(v.golden&&!v.goldenDone&&v.spent>=v.budget*v.goldenAt){v.goldenDone=true;const p=edgePoint(220);const g=mkEnemy('golden',p.x,p.y,false,0);g.spawnT=.4;sfx('golden');toast(ico('gold')+' '+T('A <b>Bounty</b> appeared. Catch it!'),1800,true)}
   }
+  if(v.boss&&!R.rush&&!R.bpPast&&R.hp>0){const bb=bpBest(v);if(bb>0&&bossPct(v)>bb){R.bpPast=1;const e=v.boss0;txt(e?e.x:AW/2,(e?e.y-e.r:AH*.3)-34,'PAST YOUR BEST','#fff3c4',16,1.4);if(e)RING.push({x:e.x,y:e.y,r0:e.r,r1:e.r*2.2,t:0,life:.5,col:'#fff3c4',w:5});sfx('legend',{vol:.45});haptic(25)}}
   /* a fusion that has waited a whole wave for an elite drops its core by itself */
   if(!R.core&&R.fuseW&&v.w>R.fuseW&&(v.boss?v.t>8:v.spent>=v.budget*.35)){const a=rnd()*TAU,d=rr(.18,.3)*Math.min(AW,AH);coreDrop(clamp(AW/2+Math.cos(a)*d,50,AW-50),clamp(AH*.42+Math.sin(a)*d,80,AH-120))}
   let alive=false;for(const e of E)if(!e.dead&&e.type!=='golden'){alive=true;break}
@@ -364,9 +372,12 @@ function waveCleared(){
   if(R.contract&&R.contract.w===v.w){const k=R.contract;R.contract=null;if(!R.hitWave){const g=k.bet*3;R.gold+=g;G.tot.gold+=g;txt(hero.x,hero.y-40,T('CONTRACT PAID +{0}',fmt(g)),'#ffd25a',18,1.6);sfx('jackpot')}}
   if(v.dk==='risk'||v.dk==='myst'){G.tot.risky=(G.tot.risky||0)+1;R.riskT=(R.riskT|0)+1}
   const ml=lv('mend');if(ml){R.mendK=(R.mendK||0)+1;if(R.mendK>=[0,4,3,2][ml]*(thinM()?2:1)){R.mendK=0;if(R.hp<S.maxHp){R.hp++;txt(hero.x,hero.y-30,'REJUVENATE +1 HP','#ff7aa0',15,1);sfx('heal');updHUD(true)}}}
+  burnTick();
   const rw=[v.rew,v.rew2].filter(Boolean).map(id=>grantRew(id,v.w)).filter(Boolean);
+  if(v.dare&&rw.length){rw.unshift(T('DARING'));R.dareN=(R.dareN|0)+1;txt(hero.x,hero.y-46,T('DARING PAID'),'#ffd25a',19,1.7);setTimeout(()=>sfx('jackpot'),350)}
   if(v.sp&&SURP[v.sp].rw){const g=grantRew(SURP[v.sp].rw,v.w);if(SURP[v.sp].rw==='card')R.pendBoon=3;if(g)rw.push(g)}
   banner={t:0,txt:v.boss?T('BOSS DOWN'):T('WAVE CLEAR'),sub:T('+{0} GOLD',bonus)+(rw.length?' · '+rw.join(' · '):'')+(!R.hitWave?' · '+T('FLAWLESS'):'')+prS,col:v.boss?'#ffd25a':'#9dff7a'};
+  paceClear(v);
   if(!v.clrS)sfx('waveClear');mus('setMode','shop');computeStats();stormUI();
   if(!R.rush)mbest('wave',v.w);
   /* hot opening: every normal run gets a chest by wave 2, and that chest always lands at least a pair (3 cards) */
@@ -480,6 +491,13 @@ cv.addEventListener('pointerdown',e=>{unlockAudio();if(state!=='play'||aim)retur
 cv.addEventListener('pointermove',e=>{if(aim&&e.pointerId===aim.id){aim.x=e.clientX;aim.y=e.clientY}});
 function endAim(e,cancel){if(!aim||e.pointerId!==aim.id)return;const a=aim;aim=null;mus('setSlowmo',false);if(cancel||state!=='play')return;const v=aimVec(a);if(v)flick(v.dx,v.dy,v.pow)}
 cv.addEventListener('pointerup',e=>endAim(e,false));
+/* Taut slingshot (1.2.32): the moment the pull reaches full power it clicks with a light buzz (once per aim; it re-arms below 90%).
+   A full-power release then launches harder: a deep boom, a ring and a small kick. Feel only: speed, damage and rnd() are untouched. */
+let tautN=0,fullN=0;
+function pullTaut(){const v=aimVec(aim);if(v&&v.pow>=1&&hero.charges>=1){if(!aim.taut){aim.taut=1;tautN++;sfx('pullMax',{vol:.8});haptic(10)}}else if(aim.taut&&(!v||v.pow<.9))aim.taut=0}
+function fullRelease(dx,dy){fullN++;sfx('fullPull',{vol:.9});
+  RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:hero.r+46,t:0,life:.26,col:heroCol(),w:4});RING.push({x:hero.x-dx*12,y:hero.y-dy*12,r0:hero.r*.5,r1:hero.r+20,t:0,life:.16,col:'#ffffff',w:2});
+  shake(2.2)}
 cv.addEventListener('pointercancel',e=>endAim(e,true));
 
 function flick(dx,dy,pow){
@@ -489,6 +507,7 @@ function flick(dx,dy,pow){
   if(R.stormT<=0)hero.charges--;
   const was=hero.blaze,sp=S.vmax*(.38+.62*pow);
   {const s0=Math.hypot(hero.vx,hero.vy),th=S.vmax*S.blazeFrac;if(was&&R.stormT<=0&&s0<th*1.45&&R.chain>=1){R.perfects=(R.perfects||0)+1;G.tot.perfects=(G.tot.perfects||0)+1;R.pw=(R.pw|0)+1;if(R.pw>(R.perfW|0))R.perfW=R.pw;hero.chargeT+=.2;if(hero.chargeT>=1){hero.chargeT-=1;hero.charges=Math.min(S.charges,hero.charges+1)}gainStorm(3);txt(hero.x,hero.y-30,'PERFECT!','#ffffff',15,.6);RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:hero.r+34,t:0,life:.22,col:'#ffffff',w:3});sfx('parry',{pitch:1.5,vol:.6});haptic(30)}}
+  {const s0=Math.hypot(hero.vx,hero.vy);hero.revF=was&&s0>30&&(hero.vx*dx+hero.vy*dy)/s0<NS_REV?1:0;hero.ft=gT;hero.dh=hero.dist;hero.wallT=-9;hero.ns={}}/* Named Shots: a fresh set of stamps for every flick */
   hero.vx=dx*sp;hero.vy=dy*sp;hero.bounces=0;hero.blaze=true;hero.fGain=0;hero.ovr=pow>=.9&&lv('overchg')>0;hero.lx=hero.x;hero.ly=hero.y;hero.boomed=false;
   if(!was){R.chain=0;R.kc=0;R.holeK=0;R.fB=0;R.fR=0;R.fS=0}else R.fR=(R.fR|0)+1;
   const tl=lv('twin');
@@ -500,7 +519,7 @@ function flick(dx,dy,pow){
     for(const o of [-1,1].slice(0,Math.max(0,6-live))){const a=base+o*SPL_A;const g=mkComet(hero.x,hero.y,true);g.vx=Math.cos(a)*sp;g.vy=Math.sin(a)*sp;g.blaze=true;g.dmgMul=SPL_DMG;g.spl=1}
     RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:hero.r+28,t:0,life:.2,col:SPL_COL,w:3});if(!hero.splN)txt(hero.x,hero.y-30,'SPLIT OVER','#d6fff8',11,.7)}
   if(lv('echo')&&COM.filter(c=>c.ghost&&!c.dead).length<6){const g=mkComet(hero.x,hero.y,true);g.vx=-dx*sp;g.vy=-dy*sp;g.blaze=true;g.dmgMul=.7}
-  sfx('flick',{size:pow});haptic(pow>.6?24:12);
+  sfx('flick',{size:pow});haptic(pow>=1?30:pow>.6?24:12);if(pow>=1)fullRelease(dx,dy);
   burst(hero.x,hero.y,heroCol(),8,160);
   if(!G.hints.flick){G.hints.flick=1;save()}
   return true;
@@ -542,7 +561,7 @@ function onWall(c,side){
   if(!c.blaze)return;
   c.bounces++;
   if(!c.ghost){
-    R.bounces++;G.tot.bounces++;R.fB=(R.fB|0)+1;if(WHIT.length<12)WHIT.push({side,p:side<3?c.y:c.x,t:0,col:heroCol()});
+    c.wallT=gT;R.bounces++;G.tot.bounces++;R.fB=(R.fB|0)+1;if(WHIT.length<12)WHIT.push({side,p:side<3?c.y:c.x,t:0,col:heroCol()});
     sfx('bounce',{pitch:.9+Math.min(c.bounces,8)*.07,vol:.7});shake(2);
     bounceFx(c);
   }
@@ -579,7 +598,7 @@ function collideCrys(c,e){
       if(c.blaze&&gT-k.lh>.1){k.lh=gT;sfx('shield',{vol:.5});sparks(x+nx*15,y+ny*15,'#bff9ff',6,240)}}}
 }
 function cometHit(c,e,nx,ny){
-  const sp=Math.hypot(c.vx,c.vy);
+  const sp=Math.hypot(c.vx,c.vy),uh=c.dist-(c.dh||0);c.dh=c.dist;
   if(e.type==='warden'){const ia=Math.atan2(c.y-e.y,c.x-e.x);
     if(Math.abs(angDiff(ia,e.face))<1.05){bounceOff(c,e.x,e.y,nx,ny,e.r,.85);sfx('shield',{vol:.6});sparks(e.x+Math.cos(e.face)*e.r,e.y+Math.sin(e.face)*e.r,'#cfe0ff',8,260);txt(e.x,e.y-e.r-6,'BLOCK','#cfe0ff',11,.5);e.kx-=nx*120/e.mass;e.ky-=ny*120/e.mass;return}
     if((e.stun>0||e.frz>0||(stillNow&&!e.thaw))&&Math.abs(angDiff(ia,e.face))>1.9)txt(e.x,e.y-e.r-6,'OPEN!','#9fd8ff',12,.55)}
@@ -592,6 +611,7 @@ function cometHit(c,e,nx,ny){
   if(e.frz>0)d*=1.5;
   const spk=e.spk&&hero.blaze&&!R.fS;let crit=rnd()<S.crit;if(spk)crit=true;if(crit){d*=S.critx;R.crits++;G.tot.crits++}
   const killed=dmgEnemy(e,d,crit,c,c.ghost?'ghost':'hit');e.grace=gT+.5;if(spk)sparkHit(e);
+  if(killed&&c===hero)namedShot(c,e,uh);
   if((e.type==='thorn'||hasA(e,'spiked'))&&!killed&&!c.ghost){hurt(1,e.x,e.y,e.type==='thorn'?'thorn':'spiked')}
   if(!killed){
     const pl=lv('phase');
@@ -627,6 +647,18 @@ function onLand(c){
     for(const e of E){if(e.dead||e.spawnT>0)continue;if(Math.hypot(e.x-c.x,e.y-c.y)<r+e.r){dmgEnemy(e,S.power*(.6+.2*sl),false,null,'shock');if(!e.dead){e.stun=Math.max(e.stun,.6);if(gl&&!e.boss)e.frz=2;if(!e.boss){const a=Math.atan2(e.y-c.y,e.x-c.x);e.kx+=Math.cos(a)*240/e.mass;e.ky+=Math.sin(a)*240/e.mass}}}}}
   endChain();
 }
+/* Named Shots (1.2.34): a kill by the hero comet earns a stamp when it is made in style: OFF THE WALL (within NS_WALL s of a wall
+   bounce), LONG SHOT (NS_LONG px or more flown without touching an enemy), POINT BLANK (within NS_PB s of the release) or REVERSAL
+   (a re-flick that turns more than 150 degrees, then kills). One kind at most once per flick, one stamp per kill; each has its own
+   sound. Feel only for now: no STORM, XP or gold (a +2 STORM version raised the prog bot 14% over 32 runs, cycle 35, while
+   the owner finds the game too easy). No rnd() draws, so waves play out the same */
+const NS_WALL=.3,NS_LONG=460,NS_PB=.15,NS_REV=-.866;let nsN=0;const NSC={wall:0,long:0,blank:0,rev:0};
+const NSHOT={rev:['REVERSAL','#c9a7ff','parry',.9],blank:['POINT BLANK','#ff8a5c','crit',1.35],wall:['OFF THE WALL','#7fe0ff','bounce',1.6],long:['LONG SHOT','#ffd25a','spark',.8]};
+function namedShot(c,e,uh){if(!R||state!=='play')return null;const ns=c.ns||(c.ns={});let k=null;
+  if(c.revF&&!ns.rev)k='rev';else if(gT-(c.ft==null?-9:c.ft)<NS_PB&&!ns.blank)k='blank';else if(gT-(c.wallT==null?-9:c.wallT)<NS_WALL&&!ns.wall)k='wall';else if(uh>=NS_LONG&&!ns.long)k='long';
+  if(!k)return null;ns[k]=1;nsN++;NSC[k]++;R.nsN=(R.nsN|0)+1;const q=NSHOT[k];
+  txt(e.x,e.y-e.r-22,q[0],q[1],15,.9);RING.push({x:e.x,y:e.y,r0:e.r,r1:e.r+28,t:0,life:.24,col:q[1],w:3});
+  sfx(q[2],{pitch:q[3],vol:.6});sfx('tally',{pitch:1.5,vol:.5});haptic(15);return k}
 function endChain(){
   const n=R.chain;
   if(n>=5){const bonus=Math.floor(Math.pow(n,1.3)*.18*S.gold);R.gold+=bonus;G.tot.gold+=bonus}
@@ -754,6 +786,9 @@ function dmgEnemy(e,amt,crit,c,src){
   if(e.hp<=0){killEnemy(e,c,src);return true}
   return false;
 }
+/* Echoes (1.2.28): the faint copy that rises where an enemy fell */
+function spawnEcho(e){const m=mkEnemy('mite',e.x,e.y,false,0);m.echo=1;m.spawnT=.45;m.r=Math.max(9,Math.min(14,e.r*.7));m.hp=m.maxHp=Math.max(1,e.maxHp*.35);m.xp=e.xp*.3;m.gold=0;m.col='#8fe3ff';m.spd*=.9;R.echoN=(R.echoN|0)+1;sfx('echoRise',{vol:.7,pitch:.9+.25*(R.echoN*.618%1)});
+  RING.push({x:e.x,y:e.y,r0:4,r1:m.r*2.2,t:0,life:.45,col:'#8fe3ff',w:2});if(R.echoN===1&&!G.hints.echo){G.hints.echo=1;txt(e.x,e.y-20,'ECHO','#8fe3ff',13,.9)}return m}
 function killEnemy(e,c,src){
   if(e.dead)return;e.dead=true;
   const self=src==='self';
@@ -774,12 +809,15 @@ function killEnemy(e,c,src){
     if(e.elite&&!e.guard){drop('chest',e.x,e.y,1);sfx('chest')}
     if(e.elite&&!(WV&&WV.guard2>=0&&e.guard&&!e.xp))coreDrop(e.x,e.y);
     const si=lv('siphon');if(si){R.siphonK++;if(R.siphonK>=[0,45,35,25][si]*(thinM()?2:1)){R.siphonK=0;if(R.hp<S.maxHp){R.hp++;sfx('heal');txt(hero.x,hero.y-26,'+1 HP','#ff7aa0',14,.8);updHUD(true)}}}
+    if(lv('backlash')&&lv('aegis')&&!R.aegis)R.aegisT+=1;/* Backlash: every kill brings the bubble back 1 s sooner */
     if(c){const n=lv('shards');if(n&&(!c.ghost||lv('constel')))spawnShards(e.x,e.y,c.ghost?2:n+1)}
     if(e.type==='golden'){txt(e.x,e.y-16,'CAUGHT!','#ffd25a',18,1.1);sfx('jackpot',{vol:.7});burst(e.x,e.y,'#ffd700',30,380)}
   }
   if(e.type==='bomber')explode(e.x,e.y,72,S.power*2.2+e.maxHp*.6,'bomb',self);
   if(e.type==='bastion'){RING.push({x:e.x,y:e.y,r0:e.dr||78,r1:(e.dr||78)+26,t:0,life:.35,col:e.col,w:5});txt(e.x,e.y-e.r-14,'DOME DOWN','#b9c8ff',13,.8);for(const o of E)if(o.wardT>gT)o.wardT=0}
   if(hasA(e,'volatile'))explode(e.x,e.y,95,S.power*2+e.maxHp*.2,'bomb',true);
+  else if(WV&&WV.ev==='blast'&&e.type!=='bomber'&&e.type!=='golden'){R.blastN=(R.blastN|0)+1;explode(e.x,e.y,BLAST_R,S.power*.9+e.maxHp*.2,'blast',true)}
+  if(WV&&WV.ev==='echo'&&!e.echo&&!e.guard&&e.type!=='golden'&&e.type!=='bomber'&&!(e.type==='mite'&&e.xp<=.5)&&!(e.type==='crawler'&&e.ld)&&E.filter(o=>o.echo&&!o.dead).length<ECHO_MAX)spawnEcho(e);
   if(hasA(e,'brood'))for(let i=0;i<4;i++){const a2=i*TAU/4+rnd();const m=mkEnemy('mite',e.x+Math.cos(a2)*10,e.y+Math.sin(a2)*10,false,0);m.spawnT=0;m.kx=Math.cos(a2)*240;m.ky=Math.sin(a2)*240;m.xp=.5;m.gold=.08}
   if(e.elite&&!self&&lv('bloodm')&&R.hp<S.maxHp){R.hp++;txt(hero.x,hero.y-26,'+1 HP','#ff7aa0',14,.8);updHUD(true)}
   if(e.type==='splitter'){for(let i=0;i<3;i++){const a=i*TAU/3+rnd();const m=mkEnemy('mite',e.x+Math.cos(a)*8,e.y+Math.sin(a)*8,false,0);m.spawnT=0;m.kx=Math.cos(a)*220;m.ky=Math.sin(a)*220;m.xp=.5;m.gold=.08;m.hp=m.maxHp=m.maxHp*.7}}
@@ -809,13 +847,29 @@ function bossDeath(e){
   mbest('boss',1);
 }
 function explode(x,y,r,dmg,src,hostile){
-  RING.push({x,y,r0:4,r1:r,t:0,life:.32,col:src==='bomb'?'#ffd23c':'#ff9a3c',w:6});
-  burst(x,y,'#ffb347',12,300);
-  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.spawnT>0)continue;const dd=Math.hypot(e.x-x,e.y-y);if(dd<r+e.r){dmgEnemy(e,dmg*(e.boss?.5:1),false,null,src);if(!e.boss&&!e.dead){const k=200/e.mass;e.kx+=(e.x-x)/(dd||1)*k;e.ky+=(e.y-y)/(dd||1)*k}}}
-  if(hostile&&!hero.blaze&&Math.hypot(hero.x-x,hero.y-y)<r*.85+hero.r)hurt(1,x,y,'bomb');
+  const bl=src==='blast',top=bl&&!casD;let quiet=bl&&gT-blastFx<.06,cd=0;if(bl&&!quiet)blastFx=gT;
+  /* Chain Reaction cascade (1.2.24): the blasts of one cascade all go off in the same tick (each kill calls explode again);
+     their rings and sounds are staggered 55 ms apart so the chain reads and sounds like a chain. Damage, reach and timing stay the same. */
+  if(bl){if(top){casN=0;casX=x;casY=y;casQuiet=quiet}casN++;cd=Math.min(casN-1,CAS_MAXQ)*CAS_STEP;if(!top){quiet=true;if(!casQuiet&&casN<=CAS_MAXQ+1)CASQ.push({t:cd,p:1+Math.min(casN-1,CAS_MAXQ)*.06})}}
+  RING.push({x,y,r0:4,r1:r,t:-cd,life:.32,col:src==='bomb'?'#ffd23c':bl?'#ffa53c':'#ff9a3c',w:bl?4+Math.min(casN-1,8)*.35:6});
+  burst(x,y,'#ffb347',bl?7:12,bl?240:300);
+  if(bl)casD++;
+  try{for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.spawnT>0)continue;const dd=Math.hypot(e.x-x,e.y-y);if(dd<r+e.r){dmgEnemy(e,dmg*(e.boss?.5:1),false,null,src);if(!e.boss&&!e.dead){const k=200/e.mass;e.kx+=(e.x-x)/(dd||1)*k;e.ky+=(e.y-y)/(dd||1)*k}}}}finally{if(bl)casD--}
+  if(top&&casN>=3)casEnd(casN);
+  if(hostile&&!hero.blaze&&Math.hypot(hero.x-x,hero.y-y)<r*.85+hero.r)hurt(1,x,y,bl?'blast':'bomb');
   if(src==='det'&&lv('inferno'))addFire(x,y,true);
-  sfx('explode',{size:Math.min(1,r/90),vol:.75});shake(r/14);
+  if(!quiet){sfx('explode',{size:Math.min(1,r/90),vol:bl?.55:.75});shake(bl?2.5:r/14)}
 }
+let blastFx=-9,casD=0,casN=0,casX=0,casY=0,casQuiet=false;
+const CASQ=[],CAS_STEP=.055,CAS_MAXQ=10;
+/* the end of a cascade of 3 or more blasts: CASCADE xN where it started; 6+ also gets a short hit-stop, flash and shake */
+function casEnd(n){R.casMax=Math.max(R.casMax|0,n);const big=n>=6;
+  /* its own line, centred just under the chain callout's line (NICE!, ON FIRE...), so the two never overlap; placed after txt() because txt nudges labels up past fresh damage numbers */const cy=((R.chain>=3&&hero&&hero.blaze)||chainPop?AH*.29:AH*.22)+(WV&&WV.boss0&&!WV.boss0.dead?16:0);
+  txt(AW/2,cy+46,T('CASCADE ×{0}',n),big?'#ffcf3f':'#ffa53c',15+Math.min(n,12)*.6,1.1+Math.min(n,12)*.04);{const o=TX[TX.length-1];o.x=AW/2;o.y=cy+46;o.vy=-10}
+  if(big){hitstop=Math.max(hitstop,.06);flash('255,165,60',.1);shake(4+Math.min(n,12)*.5);haptic(30)}
+  /* 1.2.25: beating the saved cascade record (3+) mid-run says NEW BEST under the count, once a run; the record itself is kept at the end of the run */
+  const rc=(G.rec&&G.rec.cas)|0;if(!R.rush&&!R.casRec&&rc>=3&&n>rc){R.casRec=1;txt(AW/2,cy+68,T('NEW BEST'),'#fff3c4',13,1.4);{const o=TX[TX.length-1];o.x=AW/2;o.y=cy+68;o.vy=-10}sfx('legend',{vol:.5})}}
+function casTick(dt){for(const q of CASQ){q.t-=dt;if(q.t<=0)sfx('explode',{size:.5,vol:.42,pitch:q.p})}filterInPlace(CASQ,q=>q.t>0)}
 function zap(from,n,dmg,src){
   const seen=new Set([from]);let cur=from;
   for(let k=0;k<n;k++){let best=null,bd=130*130;for(const e of E){if(e.dead||e.spawnT>0||e.eth||seen.has(e))continue;const q=d2(e,cur);if(q<bd){bd=q;best=e}}
@@ -825,15 +879,18 @@ function zap(from,n,dmg,src){
 }
 const HURTLOG={};
 const hitN=()=>!WV?1:R&&R.rush?(WV.w>=40?2:1):WV.w>=40?3:WV.w>=25?2:1;
+/* Backlash fusion (Aegis + Siphon): the breaking bubble bursts around the hero */
+function backlashBurst(){const r=130,x=hero.x,y=hero.y;RING.push({x,y,r0:hero.r,r1:r,t:0,life:.45,col:'#ffc96b',w:8});RING.push({x,y,r0:hero.r,r1:r*.6,t:0,life:.3,col:'#fff1cf',w:4});sparks(x,y,'#ffc96b',14,260);sfx('shockwave',{vol:.75});shake(7);txt(x,y-46,'BACKLASH','#ffc96b',15,.9);R.blN=(R.blN|0)+1;
+  for(const e of E){if(e.dead||e.spawnT>0)continue;if(Math.hypot(e.x-x,e.y-y)<r+e.r){dmgEnemy(e,S.power*2.5,false,null,'backlash');if(!e.dead){e.stun=Math.max(e.stun,e.boss?.4:1.2);if(!e.boss){const a=Math.atan2(e.y-y,e.x-x);e.kx+=Math.cos(a)*300/e.mass;e.ky+=Math.sin(a)*300/e.mass}}}}}
 function hurt(n,x,y,src){
   if(state!=='play'||hero.inv>0||R.stormT>0)return;
-  if(R.aegis){R.aegis=false;R.aegisT=0;hero.inv=.7;sfx('shield');RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:70,t:0,life:.4,col:'#7ff6ff',w:5});txt(hero.x,hero.y-28,'BLOCKED','#7ff6ff',14,.8);updHUD(true);return}
+  if(R.aegis){R.aegis=false;R.aegisT=0;hero.inv=.7;sfx('shield');RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:70,t:0,life:.4,col:'#7ff6ff',w:5});txt(hero.x,hero.y-28,'BLOCKED','#7ff6ff',14,.8);if(lv('backlash'))backlashBurst();updHUD(true);return}
   if(hr(8)&&WV&&WV.w>=21&&!hero.blaze&&n<2)n=2;/* Heat 8 Hard Hits: hits while slow cost 2 hearts from wave 21 */
   R.hp-=n;R.hitWave=true;R.hitN=(R.hitN|0)+n;if(R.contract&&R.contract.w===R.wave){R.contract=null;if(G.run)G.run.contract=null;txt(hero.x,hero.y-46,'CONTRACT LOST','#ff6b8a',14,1.2)}hero.inv=S.inv;HURTLOG[src||'?']=(HURTLOG[src||'?']||0)+n;R.lastHit=src||'?';
   const a=Math.atan2(hero.y-y,hero.x-x);hero.vx+=Math.cos(a)*230;hero.vy+=Math.sin(a)*230;
   flash('255,50,90',.42);shake(12);hitstop=.09;sfx('hurt');haptic(40);for(const e of E){if(e.dead||e.boss)continue;const q=Math.hypot(e.x-hero.x,e.y-hero.y);if(q<110){const b=Math.atan2(e.y-hero.y,e.x-hero.x);e.kx+=Math.cos(b)*380/e.mass;e.ky+=Math.sin(b)*380/e.mass;e.stun=Math.max(e.stun,.35)}}burst(hero.x,hero.y,'#ff4d6d',16,260);
   if(R.hp<=0&&(G.tot.ends|0)===0&&R.wave<=2&&!R.daily&&!R.rush&&!R.saved1){R.saved1=1;R.hp=1;hero.inv=2.5;txt(hero.x,hero.y-34,'CLOSE CALL','#ffffff',18,1.4);RING.push({x:hero.x,y:hero.y,r0:10,r1:140,t:0,life:.5,col:'#ffffff',w:6});toast(T('You are only hurt while <b>slow</b>. Flick again before you stop.'),3600,true)}
-  if(R.hp<=0&&lv('phoenix')&&R.phx!==R.wave){R.phx=R.wave;R.hp=1;hero.inv=2;sfx('heal');txt(hero.x,hero.y-34,'PHOENIX','#ffb347',20,1.3);RING.push({x:hero.x,y:hero.y,r0:10,r1:150,t:0,life:.5,col:'#ffb347',w:8});flash('255,170,80',.3)}
+  if(R.hp<=0&&lv('phoenix')&&R.phx!==R.wave){R.phx=R.wave;R.hp=1;hero.inv=2;sfx('heal');txt(hero.x,hero.y-34,'LAST EMBER','#ffb347',20,1.3);RING.push({x:hero.x,y:hero.y,r0:10,r1:150,t:0,life:.5,col:'#ffb347',w:8});flash('255,170,80',.3)}
   if(R.hp<=0){
     if(G.ws.revive&&!R.revived){R.revived=true;R.hp=Math.min(2,S.maxHp);hero.inv=2.2;sfx('heal');txt(hero.x,hero.y-34,'SECOND WIND','#9dff7a',20,1.4);
       RING.push({x:hero.x,y:hero.y,r0:10,r1:190,t:0,life:.5,col:'#9dff7a',w:9});
@@ -955,8 +1012,10 @@ function shoot(x,y,a,sp,r){if(BUL.length>220)return;const dark=rnd()<darkP(),b={
    a ring closes in on it and a deep charge sounds; then it fires. ENRAGED also releases a ring of orbs, one aimed at the comet
    (not in Boss Rush). */
 const BT_T=1,BT_N=12;
+/* each boss winds up in its own voice (1.2.29); DESPERATION plays it lower */
+const BT_SND={queen:'bt_queen',prism:'bt_prism',eclipse:'bt_eclipse',maw:'bt_maw'};
 function bossTell(e,k){if(k==='rage')e.wuR=1;else e.wuD=1;if(e.wu>0)return;e.wu=BT_T;R.btN=(R.btN|0)+1;
-  sfx('laserCharge',{pitch:.5,vol:.9});sfx('inhale',{vol:.4,pitch:1.5});shake(3);haptic(25);
+  sfx(BT_SND[e.bid]||'bt_queen',{vol:.95,pitch:k==='desp'?.84:1});shake(3);haptic(25);
   RING.push({x:e.x,y:e.y,r0:e.r+170,r1:e.r+6,t:0,life:BT_T,col:k==='desp'?'#ff3c3c':'#ff5d8f',w:7},{x:e.x,y:e.y,r0:e.r+110,r1:e.r+6,t:-.3,life:BT_T-.3,col:'#ffffff',w:4});
   txt(e.x,e.y-e.r-18,'!','#ff5d8f',30,BT_T)}
 function bossBreak(e){const o=Math.atan2(hero.y-e.y,hero.x-e.x);for(let i=0;i<BT_N;i++)shoot(e.x,e.y,o+i*TAU/BT_N,130,7);
@@ -1077,7 +1136,7 @@ function updHoles(dt){
    bounces off. The smash gives the fusion card, with a hit-stop, the two ability icons merging (FUSEFX, drawn in render.js) and a
    mark on the comet for the rest of the run. */
 const CORE_R=16,FUSEFX=[];
-const FUSC={slingshot:'#8fd3ff',storm:'#ffe066',inferno:'#ff8a4c',constel:'#c9b8ff',horizon:'#b78cff',plague:'#9be870',perpetuum:'#5ff0d0',glacier:'#b8f1ff'};
+const FUSC={slingshot:'#8fd3ff',storm:'#ffe066',inferno:'#ff8a4c',constel:'#c9b8ff',horizon:'#b78cff',plague:'#9be870',perpetuum:'#5ff0d0',glacier:'#b8f1ff',backlash:'#ffc96b'};
 const fuseCol=id=>FUSC[id]||'#7ff6ff';
 function fuseReady(){if(!R)return[];return Object.keys(CARDS).filter(id=>CARDS[id].k==='f'&&!R.cards[id]&&eligible(id))}
 function fuseCheck(){if(!R||R.core)return;const r=fuseReady();if(!r.length){R.fuseW=0;return}
@@ -1129,7 +1188,7 @@ function collect(p){
     case 'gold':R.gold+=p.v;G.tot.gold+=p.v;sfx('coin',{vol:.4,pitch:1+rnd()*.1});break;
     case 'heart':if(R.hp<S.maxHp){R.hp++;txt(hero.x,hero.y-26,'+1 HP','#ff7aa0',14,.8)}sfx('heal');updHUD(true);break;
     case 'chest':R.pendChest++;R.chests++;G.tot.chests++;sfx('chest');txt(hero.x,hero.y-30,'CHEST!','#ffd25a',18,1);break;
-    case 'star':{const g=Math.round((10+WV.w*2)*S.gold);R.gold+=g;G.tot.gold+=g;gainXp(6+WV.w*1.5);txt(hero.x,hero.y-34,T('JACKPOT +{0}',g),'#ffd25a',20,1.4);sfx('jackpot');burst(hero.x,hero.y,'#ffd700',30,380);flash('255,220,120',.25);break}
+    case 'star':{const g=Math.round((10+WV.w*2)*S.gold);R.gold+=g;G.tot.gold+=g;gainXp(6+WV.w*1.5);txt(hero.x,hero.y-34,T('STAR +{0}',g),'#ffd25a',20,1.4);sfx('jackpot');burst(hero.x,hero.y,'#ffd700',30,380);flash('255,220,120',.25);break}
   }
 }
 function gainXp(v){
@@ -1152,7 +1211,7 @@ function flash(c,a){if(!G.set.flash)a*=.25;flashC=c;flashA=Math.max(flashA,a)}
 function updFx(dt){
   for(const p of PT){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k===2)p.rot+=p.vr*dt;const f=Math.exp(-p.drag*dt);p.vx*=f;p.vy*=f;p.life-=dt}filterInPlace(PT,p=>p.life>0);
   for(const t of TX){t.t+=dt;t.y+=t.vy*dt;t.vy*=Math.exp(-3*dt)}filterInPlace(TX,t=>t.t<t.life);
-  for(const r of RING)r.t+=dt;filterInPlace(RING,r=>r.t<r.life);
+  for(const r of RING)r.t+=dt;filterInPlace(RING,r=>r.t<r.life);if(CASQ.length)casTick(dt);
   for(const b of BOLT)b.t+=dt;filterInPlace(BOLT,b=>b.t<b.life);
   if(callout){callout.t+=dt;if(callout.t>1.1)callout=null}
   if(hero.emptyT>0)hero.emptyT-=dt;
@@ -1162,6 +1221,7 @@ function updFx(dt){
 function update(dt,rdt){
   gT+=dt;R.time+=dt;G.tot.time+=dt;R.rp=(R.rp||0)+rdt/TSPD;G.tot.rt=(G.tot.rt||0)+rdt/TSPD;if(R.rush&&WV&&WV.phase==='fight')R.rt=(R.rt||0)+rdt/TSPD;
   if(banner){banner.t+=rdt;if(banner.t>(banner.life||2.3))banner=null}
+  if(aim)pullTaut();
   stillNow=!!(WV&&WV.sp==='still'&&WV.phase==='fight'&&hero.blaze&&!aim);if(WV&&WV.sp==='still'&&WV.phase==='fight'&&WV.spent>=WV.budget)stillThaw();if(WV&&WV.phase==='fight')loneWarden();
   updSpawner(dt);updObs(dt);if(HAZ.length)updHaz(dt);if(WV.sp)updSurp(dt);if(WV.phase==='fight'&&!WV.boss&&prLv()>=PR_FRONT)updFront(dt);
   if(hero.charges<S.charges){hero.chargeT+=dt*S.regen*(hero.ocT>0?3:1);if(hero.chargeT>=1){hero.chargeT=0;hero.charges++;sfx('charge',{vol:.3})}}else hero.chargeT=0;
@@ -1192,10 +1252,30 @@ let pfAvg=.004,pfSlow=0,workMs=0,frozenT=0;
 function applyGfx(){const lo=lowFx();PTMAX=lo?280:650;resize()}
 function perfWatch(work){if(G.set.gfx!=='auto'||LOWFX||TSPD>1)return;pfAvg=pfAvg*.95+Math.min(work,.1)*.05;if(pfAvg>.014)pfSlow+=1/60;else pfSlow=Math.max(0,pfSlow-1/120);if(pfSlow>4){LOWFX=true;applyGfx();if(TEST)window.__lowfx=1}}
 let dcSlow=0;
+/* Last Heart (1.2.36): at 1 heart (of more than 1) the music goes muffled and a soft heartbeat keeps time on beats 1 and 3;
+   a heal that lifts you out of it breathes in. Sound only: no rewards, no rnd() draws. Off outside play (pause, cards, run over). */
+let lhOn=false,lhT=0;
+function lastHeart(rdt){
+  const on=state==='play'&&!!R&&!!S&&R.hp===1&&S.maxHp>1;
+  if(on!==lhOn){
+    if(!on&&state==='play'&&R&&R.hp>1)sfx('breathIn');
+    lhOn=on;lhT=0;mus('setLastHeart',on);
+  }
+  if(on&&!(G.set.music>0&&window.FXA&&FXA.music&&FXA.music.playing)){lhT-=rdt;if(lhT<=0){lhT=.95;sfx('heartbeat',{vol:.8})}}
+}
+/* Pressure you can hear (1.2.39): the battle and boss music run one gear (+1% tempo) per Pressure level. A heart lost mid-wave
+   drops the gear at once to where the clear will leave your Pressure (2 per heart), so you hear it go and want it back. Sound only. */
+let drvN=-1;
+function prDrive(){
+  const p=R?prLv():0,g=R&&WV&&WV.phase==='fight'?Math.max(0,p-2*(R.hitN|0)):p;
+  if(g!==drvN){drvN=g;mus('setDrive',g)}
+}
 function frame(t){
   requestAnimationFrame(frame);
   const now=t/1000;const rdt=Math.min(.05,Math.max(0,now-(lastT||now)));lastT=now;
   try{
+    lastHeart(rdt);
+    prDrive();
     if(state==='play'){
       let target=1;
       if(aim&&hero.focus>0){target=.12;if(!(lv('chrono')&&R.chain>=10))hero.focus=Math.max(0,hero.focus-rdt);if(hero.focus<=0){sfx('focusOut',{vol:.4});mus('setSlowmo',false)}}

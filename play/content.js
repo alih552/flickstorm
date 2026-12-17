@@ -79,6 +79,7 @@ const wsCost=(w,l)=>Math.round(w.base*Math.pow(w.gr,l));
    k: s = stat (a hidden size tier is rolled, magnitude x TM), a = ability (levels), c = curse, f = fusion, h = heal, m = mystery
    r: how often an ability is offered (1 common, 2 scarce). Players never see a rarity: no label, colour or sound ranks one card above another. */
 const TM=[1,1.6,2.4,3.6];
+const burnB=()=>{const c=R&&R.cards&&R.cards.burn;return c&&c.b!=null?c.b:60};
 const CARDS={
   power: {k:'s',n:'Heavy Core', d:m=>T('+{0} damage',pc(.18*m)),f:(s,c)=>{s.power*=1+.18*c.m}},
   speed: {k:'s',n:'Overdrive',  d:m=>T('+{0} flick speed and +{1} damage',pc(.07*m),pc(.04*m)),f:(s,c)=>{s.vmax*=1+.07*c.m;s.power*=1+.04*c.m}},
@@ -103,7 +104,7 @@ const CARDS={
   moons:    {k:'a',r:1,max:5,n:'Moons',      d:l=>TN('{n} moon orbits you for 50% damage, even while you are slow|{n} moons orbit you for 50% damage, even while you are slow',l)},
   shock:    {k:'a',r:1,max:5,n:'Impact Wave',d:l=>T('When you slow down, a shockwave deals {0}% damage and stuns',60+20*l)},
   frost:    {k:'a',r:1,max:4,n:'Frostbite',  d:l=>T('Hits chill enemies (−40% speed). Chilled enemies take +{0}% damage from comet hits',10*l)},
-  venom:    {k:'a',r:1,max:5,n:'Venom',      d:l=>T('Hits poison for {0}% damage per second for 3s (stacks 3×)',20*l)},
+  venom:    {k:'a',r:1,max:5,n:'Toxin',      d:l=>T('Hits poison for {0}% damage per second for 3s (stacks 3×)',20*l)},
   twin:     {k:'a',r:2,max:3,n:'Twin Comet', d:l=>l<2?T('A ghost comet flies beside you (60% damage)'):l<3?T('Two ghost comets (80% damage)'):T('Ghost comets deal 100% damage')},
   detonate: {k:'a',r:2,max:4,n:'Detonator',  d:l=>T('Wall and bumper bounces explode for {0}% damage',50+25*l)},
   reaper:   {k:'a',r:2,max:3,n:'Reaper',     d:l=>T('Hits execute non-boss enemies below {0}% HP',10+5*l)},
@@ -111,11 +112,13 @@ const CARDS={
   siphon:   {k:'a',r:2,max:3,n:'Siphon',     d:l=>TN('Heal 1 heart every {n} kills',[0,45,35,25][l])},
   phase:    {k:'a',r:2,max:3,n:'Phase Core', d:l=>T('{0}% chance to pierce an enemy that survives instead of bouncing off',20*l)},
   kcharge:  {k:'a',r:2,max:3,n:'Perpetual',  d:l=>TN('Every {n} kills in one chain refund a flick charge',[0,7,5,3][l])},
-  star:     {k:'a',r:2,max:3,n:'Lucky Star', d:l=>T('Kills have a {0}% chance to burst into a jackpot of gold and XP (luck raises it)',l)},
+  star:     {k:'a',r:2,max:3,n:'Lucky Star', d:l=>T('Kills have a {0}% chance to burst into a shower of gold and XP (luck raises it)',l)},
   hole:     {k:'a',r:2,max:3,n:'Singularity',d:l=>TN('Every {n} chain kills opens a black hole that pulls and shreds enemies',[0,10,7,5][l])},
 
   mend:     {k:'a',r:1,max:3,n:'Rejuvenate', d:l=>[0,T('Clearing every 4th wave heals 1 heart'),T('Clearing every 3rd wave heals 1 heart'),T('Clearing every 2nd wave heals 1 heart')][l]},
   boom:     {k:'a',r:2,max:3,n:'Boomerang',  d:l=>T('Once per flick, when you slow down you snap back toward your launch point at {0}% speed',[0,60,80,100][l])},
+  /* Afterburner (1.2.38): costs 1 max heart while held (it comes back, unhealed, when the card burns out); +60% damage that loses 10 points after each wave you clear and burns out at 0 (burnTick in game.js); one held at a time */
+  burn:     {k:'a',r:1,max:1,n:'Afterburner',d:()=>T('+{0}% damage but 1 less max heart. 10 less damage after each wave you clear. Burns out at 0',burnB()),f:(s,c)=>{s.power*=1+(c.b==null?60:c.b)/100;s.maxHp-=1}},
   magnetar: {k:'a',r:1,max:4,n:'Magnetar',   d:l=>T('While fast, you pull nearby enemies toward you (range {0})',70+20*l)},
 
   icewalk:  {k:'a',r:1,max:2,haz:'ice', n:'Frostwalker',d:l=>T('Enemies inside ice fields take +{0}% damage and are chilled',30*l)},
@@ -129,6 +132,7 @@ const CARDS={
   plague:   {k:'f',r:3,max:1,n:'Plague Reaper',req:['venom','reaper'],d:()=>T('Poisoned enemies are executed below 30% HP and spread poison when they die')},
   perpetuum:{k:'f',r:3,max:1,n:'Perpetuum',    req:['kcharge','ricochet'],d:()=>T('Each wall or bumper bounce has a 30% chance to refund a flick charge')},
   glacier:  {k:'f',r:3,max:1,n:'Glacier',      req:['frost','shock'],d:()=>T('Shockwaves freeze enemies for 2s. Frozen enemies take +50% damage from comet hits')},
+  backlash: {k:'f',r:3,max:1,n:'Backlash',     i:'shield',req:['aegis','siphon'],d:()=>T('Every kill recharges your Aegis bubble 1s sooner. When the bubble breaks it bursts for 250% damage and stuns enemies around you')},
 
   glass:    {k:'c',max:1,n:'Glass Cannon',d:()=>T('+60% damage. Max hearts −2'),f:s=>{s.power*=1.6;s.maxHp-=2}},
   fools:    {k:'c',max:1,n:"Fool's Gold", d:()=>T('+80% gold and +15 luck. Enemies have +25% HP'),f:s=>{s.gold*=1.8;s.luck+=15;s.enemyHp*=1.25}},
@@ -182,13 +186,25 @@ const DMODS=[
 /* ---------- Rift Paths: pick the next wave's door (threat + reward) ---------- */
 EVT.royal={n:'ROYAL COURT',d:'two extra elites, each drops a chest',col:'#ffd25a'};
 EVT.hunt ={n:'HUNTERS',   d:'Lancers and Seers everywhere',col:'#5ce1ff'};
+/* Chain Reaction (1.2.23): dangerous and ??? doors only, from wave 4, never in the Daily Rift. Every enemy bursts when it falls */
+EVT.blast={n:'CHAIN REACTION',d:'every enemy bursts when it falls. Stay fast near the blasts',col:'#ffa53c'};
+const BLAST_R=62,blastOk=n=>n>=4&&!(R&&(R.daily||R.rush));
+/* Echoes (1.2.28): dangerous and ??? doors only, from wave 6, never in the Daily Rift or Boss Rush. A fallen enemy (not a boss, Bounty,
+   Bomber, small spawn or an echo) rises once more 0.45 s later as a faint echo: Mote-sized, 35% of its health, no gold, 30% of its XP.
+   More to break (harder), but every echo is another chain link. At most ECHO_MAX alive at once */
+EVT.echo={n:'ECHOES',d:'every fallen enemy rises once more as a faint echo. Break those too',col:'#8fe3ff'};
+const ECHO_MAX=24,echoOk=n=>n>=6&&!(R&&(R.daily||R.rush));
+/* Daring (1.2.26): every 3rd dangerous path in a row pays a second big reward when its wave is cleared. A ??? door keeps the streak
+   going (it neither adds to it nor ends it), a calm path ends it. R.dare = dangerous paths taken in the current streak (0-2).
+   Not in the Daily Rift, Boss Rush or under the Open Doors omen (every door is dangerous there) */
+const DARE_N=3,dareOk=()=>!!R&&!R.daily&&!R.rush&&!om('doors');
 const DOOR_LO=['purse','spring','fate','insight'],DOOR_HI=['chest','card','mystery','hoard','storm'];
 const DOOR_REW={
   purse:  {n:'Purse',     i:'purse',d:w=>T('+{0} gold',Math.round((12+w*2.5)*(S?S.gold:1)*(1+.15*(G.ws.path||0))))},
   spring: {n:'Spring',    i:'heart',d:()=>T('Heal 2 hearts')},
   fate:   {n:'Fate',      i:'reroll',d:()=>T('+2 card rerolls')},
   insight:{n:'Insight',   i:'xp',d:()=>T('Half a level of XP')},
-  chest:  {n:'Chest',     i:'chest',d:()=>T('A chest to spin')},
+  chest:  {n:'Chest',     i:'chest',d:()=>T('A chest to open')},
   card:   {n:'Bonus card',i:'card',d:()=>T('An extra card pick')},
   mystery:{n:'Mystery',   i:'mystery',d:()=>T('A mystery card')},
   hoard:  {n:'Hoard',     i:'greed',d:w=>T('+{0} gold',Math.round((35+w*6)*(S?S.gold:1)*(1+.15*(G.ws.path||0))))},
@@ -225,7 +241,7 @@ Object.assign(CARDS,{
   midas:   {k:'r',max:1,n:'Midas Touch',    d:()=>T('+10% crit chance. Critical hits can drop gold'),f:s=>{s.crit+=.1}},
   echo:    {k:'r',max:1,n:'Echo Comet',     d:()=>T('Every flick also fires a ghost comet the opposite way')},
   thunder: {k:'r',max:1,n:'Thunder Heart',  d:()=>T('STORM charges 60% faster and lasts 9 seconds')},
-  phoenix: {k:'r',max:1,n:'Phoenix Feather',d:()=>T('Once per wave, a killing blow leaves you at 1 heart instead')},
+  phoenix: {k:'r',max:1,n:'Last Ember',d:()=>T('Once per wave, a killing blow leaves you at 1 heart instead')},
   gravity: {k:'r',max:1,n:'Gravity Well',   d:()=>T('When you slow down, nearby enemies are pulled in and stunned for 1s')},
   prism:   {k:'r',max:1,n:'Prism Lens',     d:()=>T('Wall and bumper bounces fire 2 splinters')},
   clover4: {k:'r',max:1,n:'Four-Leaf',      d:()=>T('+25 luck. Chests always land at least a pair'),f:s=>{s.luck+=25}},
@@ -236,7 +252,8 @@ Object.assign(CARDS,{
   bloodm:  {k:'r',max:1,n:'Blood Moon',     d:()=>T('Elites heal 1 heart and bosses heal 3 when they die')},
 });
 
-for(const k in CARDS)CARDS[k].i=k;
+ICO.burn=ICO.burn||ICO.bolt;/* Afterburner uses the bolt shape under its own icon name */
+for(const k in CARDS)CARDS[k].i=CARDS[k].i||k;
 
 /* ---------- elite affixes ---------- */
 const AFX={

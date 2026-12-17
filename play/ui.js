@@ -54,7 +54,7 @@ function rollCard(luck,noCurse,exclude){
   const t=tierRoll(luck);
   let pool=Object.keys(CARDS).filter(id=>{const c=CARDS[id];if(exclude.has(id)||!eligible(id))return false;return c.k==='s'||c.k==='a'||c.k==='h'});
   if(newb){const ab=pool.filter(id=>CARDS[id].k==='a');if(ab.length)pool=ab}
-  const it=wpick(pool,id=>{const c=CARDS[id];if(c.k==='h')return R.hp<=2?3:.8;if(c.k==='s')return 1;
+  const it=wpick(pool,id=>{const c=CARDS[id];if(c.k==='h')return R.hp<=2?3:.8;if(c.k==='s')return 1;if(id==='burn')return R.wave%10>=7?1.4:.35;
     const own=lv(id)>0?1.6:1,pair=fusePair(id)?1.5:1;return(c.r===2?(t>=2?1.2:.45):(t>=1?1.1:.75))*own*pair});
   const c=CARDS[it];
   return{id:it,t:c.k==='s'?t:c.k==='h'?0:c.r};
@@ -66,7 +66,7 @@ function offer(n,luck,safe){const ex=new Set(),out=[];
   return out}
 function cardDesc(o){const c=CARDS[o.id];if(c.k==='s')return c.d(TM[o.t]);if(c.k==='a')return c.d(lv(o.id)+1);return c.d()}
 function cardCls(o){const c=CARDS[o.id];if(c.k==='r')return 'rl';if(c.k==='c')return 'cu';if(c.k==='m')return 'my';return c.k==='s'||c.k==='h'?'ks':'ka'}
-function rarLabel(o){const c=CARDS[o.id];if(c.k==='r')return T('Relic · lasts the whole run');if(c.k==='c')return T('Cursed · big upside');if(c.k==='m')return T('??? · Mystery');if(c.k==='f')return T('Fusion');if(c.k==='h')return T('Heal');return c.k==='a'?T('Ability'):T('Boost')}
+function rarLabel(o){const c=CARDS[o.id];if(o.id==='burn')return T('Burns out · 6 waves');if(c.k==='r')return T('Relic · lasts the whole run');if(c.k==='c')return T('Cursed · big upside');if(c.k==='m')return T('??? · Mystery');if(c.k==='f')return T('Fusion');if(c.k==='h')return T('Heal');return c.k==='a'?T('Ability'):T('Boost')}
 function lvLabel(o){const c=CARDS[o.id];if(c.k!=='a')return c.k==='s'&&R.cards[o.id]?T('OWNED ×{0}',R.cards[o.id].n):'';const l=lv(o.id);return l?T('LV {0} to {1}',l,l+1):T('NEW')}
 function fuseHint(id){if(CARDS[id].k!=="a")return"";const B=R.banned||{};for(const f in CARDS){const c=CARDS[f];if(c.k!=="f"||R.cards[f]||B[f]||!c.req.includes(id))continue;const other=c.req.find(x=>x!==id);if(!lv(other)||(B[other]&&lv(other)<2))continue;return`<div class="fh">${ico('constel')} ${T('Fuses with your {0} into {1}',esc(T(CARDS[other].n)),esc(T(c.n)))}</div>`}return""}
 function cardHtml(o,i){const c=CARDS[o.id];return`<button class="card ${cardCls(o)}" data-i="${i}" style="animation-delay:${i*.07}s"><div class="ic">${ico(c.i)}</div><div class="tx"><div class="ra">${rarLabel(o)}</div><div class="nm">${esc(T(c.n))}</div><div class="ds">${esc(cardDesc(o))}</div>${fuseHint(o.id)}</div><div class="lv">${lvLabel(o)}</div><kbd class="key">${i+1}</kbd></button>`}
@@ -106,27 +106,37 @@ function pickCard(o){
   resumePlay();
 }
 /* ---------- Rift Paths: choose the next wave ---------- */
-const EVI={gold:'greed',swarm:'swarm',frenzy:'frenzy',giant:'giant',static:'bolt',lucky:'luck',royal:'royal',hunt:'hunt'};
+const EVI={gold:'greed',swarm:'swarm',frenzy:'frenzy',giant:'giant',static:'bolt',lucky:'luck',royal:'royal',hunt:'hunt',blast:'detonate',echo:'echo'};
 let curDoors=null;
 function genDoors(n){
-  const fe=dm('swarm')?'swarm':null,pos=['gold','lucky','static'],bad=['swarm','frenzy'].concat(n>=3?['royal']:[],n>=5?['giant']:[],n>=7?['hunt']:[]);
+  const fe=dm('swarm')?'swarm':null,pos=['gold','lucky','static'],bad=['swarm','frenzy'].concat(n>=3?['royal']:[],n>=5?['giant']:[],n>=7?['hunt']:[],blastOk(n)?['blast']:[],echoOk(n)?['echo']:[]);
   const lo=DOOR_LO.filter(id=>id!=='spring'||R.hp<S.maxHp);
   const A={ev:fe||(dm('events')||rnd()<.35?pick(pos):null),rew:pick(lo),k:'calm'};
   const bEv=fe||pick(bad),B={ev:bEv,rew:bEv==='royal'||om('doors')?null:pick(DOOR_HI),k:'risk'};/* Open Doors omen: the dangerous door pays nothing; the ??? door pays from the whole mix */
+  if(dareOk()&&(R.dare|0)>=DARE_N-1){B.dare=1;B.rew2=pick(DOOR_HI.filter(x=>x!==B.rew))}
   const out=om('doors')?[B]:[A,B];
-  if(om('doors')||rnd()<.28+Math.min(40,S.luck)*.005+.1*(G.ws.path||0)){const all=Object.keys(EVT).filter(k=>!(n<5&&(k==='giant'||k==='royal'))&&!(n<7&&k==='hunt')),rw=pick(DOOR_HI);const od=om('doors');out.push({ev:fe||(od?pick(bad):rnd()<.25&&!dm('events')?null:pick(all)),rew:od?pick(lo.concat(DOOR_HI)):rw,rew2:od?null:rnd()<.35?pick(DOOR_HI.concat(lo).filter(x=>x!==rw)):null,k:'myst'})}
+  if(om('doors')||rnd()<.28+Math.min(40,S.luck)*.005+.1*(G.ws.path||0)){const all=Object.keys(EVT).filter(k=>!(n<5&&(k==='giant'||k==='royal'))&&!(n<7&&k==='hunt')&&(k!=='blast'||blastOk(n))&&(k!=='echo'||echoOk(n))),rw=pick(DOOR_HI);const od=om('doors');out.push({ev:fe||(od?pick(bad):rnd()<.25&&!dm('events')?null:pick(all)),rew:od?pick(lo.concat(DOOR_HI)):rw,rew2:od?null:rnd()<.35?pick(DOOR_HI.concat(lo).filter(x=>x!==rw)):null,k:'myst'})}
   return shuffle(out)}
 function doorHtml(d,i,n){
-  if(d.k==='myst')return`<button class="card my door" data-i="${i}" style="animation-delay:${i*.07}s"><div class="ic">${ico('mystery')}</div><div class="tx"><div class="ra">${T('Unknown door · a gamble')}</div><div class="nm">???</div><div class="ds">${T('Anything could be behind it. Always a big reward, sometimes two.')}</div></div></button>`;
+  if(d.k==='myst')return`<button class="card my door" data-i="${i}" style="animation-delay:${i*.07}s"><div class="ic">${ico('mystery')}</div><div class="tx"><div class="ra">${T('Unknown door · a risk')}</div><div class="nm">???</div><div class="ds">${T('Anything could be behind it. Always a big reward, sometimes two.')}</div></div></button>`;
   const ev=d.ev&&EVT[d.ev],rw=d.rew&&DOOR_REW[d.rew];
-  return`<button class="card ${d.k==='risk'?'cu':'r1'} door" data-i="${i}" style="animation-delay:${i*.07}s"><div class="ic" style="color:${ev?ev.col:'#bfe9e4'}">${ico(ev?EVI[d.ev]||'warn':'calm')}</div><div class="tx"><div class="ra">${d.k==='risk'?T('Dangerous path'):T('Calm path')}</div><div class="nm" style="color:${ev?ev.col:'#bfe9e4'}">${ev?T(ev.n):T('QUIET WAVE')}</div><div class="ds">${ev?esc(T(ev.d)):T('A normal wave')}</div>${rw?`<div class="fh">${ico(rw.i)} ${T('Reward: {0} · {1}',T(rw.n),esc(rw.d(n)))}</div>`:`<div class="fh">${T('Reward: just the usual drops')}</div>`}${d.k==='risk'?'<div class="fh bad">'+ico('warn')+' '+T('20% more enemies')+'</div>':''}</div></button>`}
+  return`<button class="card ${d.k==='risk'?'cu':'r1'} door" data-i="${i}" style="animation-delay:${i*.07}s"><div class="ic" style="color:${ev?ev.col:'#bfe9e4'}">${ico(ev?EVI[d.ev]||'warn':'calm')}</div><div class="tx"><div class="ra">${d.k==='risk'?T('Dangerous path'):T('Calm path')}</div><div class="nm" style="color:${ev?ev.col:'#bfe9e4'}">${ev?T(ev.n):T('QUIET WAVE')}</div><div class="ds">${ev?esc(T(ev.d)):T('A normal wave')}</div>${rw?`<div class="fh">${ico(rw.i)} ${T('Reward: {0} · {1}',T(rw.n),esc(rw.d(n)))}</div>`:`<div class="fh">${T('Reward: just the usual drops')}</div>`}${d.k==='risk'?'<div class="fh bad">'+ico('warn')+' '+T('20% more enemies')+'</div>':''}${dareHtml(d,n)}</div></button>`}
+/* Daring line: the dangerous door shows the streak count (or the second reward on the 3rd in a row); the calm door warns it ends the streak */
+function dareHtml(d,n){if(!dareOk())return'';const k=R.dare|0;
+  if(d.k==='risk'&&d.dare){const r2=DOOR_REW[d.rew2];return r2?`<div class="fh dare">${ico('flag')} ${T('DARING {0}/{1}: second reward, {2} · {3}',DARE_N,DARE_N,T(r2.n),esc(r2.d(n)))}</div>`:''}
+  if(d.k==='risk')return`<div class="fh dare dim">${ico('flag')} ${T('Daring {0}/{1}: the 3rd dangerous path in a row pays twice',k+1,DARE_N)}</div>`;
+  if(d.k==='calm'&&k>0)return`<div class="fh bad">${ico('flag')} ${T('Ends your Daring streak ({0}/{1})',k,DARE_N)}</div>`;
+  return''}
 function showPaths(){
   state='cards';aim=null;mus('setSlowmo',false);const n=R.wave+1;curDoors=R.doors||genDoors(n);R.doors=curDoors;G.run=snapshot();save();sfx('card');
   openOv(`<div class="ovT">${T('CHOOSE YOUR PATH')}</div><div class="ovS">${T('Wave {0} · the reward is paid when you clear it',n)}${hpTag()}</div><div class="cards">${curDoors.map((d,i)=>doorHtml(d,i,n)).join('')}</div>`);
   document.querySelectorAll('#ovc .card').forEach(b=>b.onclick=()=>{if(!ovReady())return;pickDoor(curDoors[+b.dataset.i],n)});
 }
 function pickDoor(d,n){
-  R.doors=null;R.door={ev:d.ev,rew:d.rew,rew2:d.rew2||null,k:d.k};G.run=snapshot();save();
+  const dOk=dareOk();R.doors=null;R.door={ev:d.ev,rew:d.rew,rew2:d.rew2||null,k:d.k,dare:d.dare?1:0};
+  if(dOk){const k0=R.dare|0;R.dare=d.k==='calm'||d.dare?0:Math.min(DARE_N-1,k0+(d.k==='risk'?1:0))}
+  G.run=snapshot();save();
+  if(d.dare){sfx('door');setTimeout(()=>sfx('legend'),200);resumePlay();toast(ico('flag')+' '+T('<b>Daring!</b> Clear this wave for a second reward.'),2400,true);return}
   if(d.k!=='myst'){sfx('door');resumePlay();return}
   const ev=d.ev&&EVT[d.ev],rs=[d.rew,d.rew2].filter(Boolean).map(id=>DOOR_REW[id]);sfx('door');setTimeout(()=>sfx(d.rew2?'jackpot':'legend'),250);
   openOv(`<div class="ovT ${d.rew2?'gold':''}">${d.rew2?T('DOUBLE REWARD!'):T('THE DOOR OPENS')}</div><div class="ovS">${T('Wave {0}',n)}</div><div class="cards"><button class="card my door" data-i="0"><div class="ic" style="color:${ev?ev.col:'#bfe9e4'}">${ico(ev?EVI[d.ev]||'warn':'calm')}</div><div class="tx"><div class="ra">${T('Behind the door')}</div><div class="nm" style="color:${ev?ev.col:'#bfe9e4'}">${ev?T(ev.n):T('QUIET WAVE')}</div><div class="ds">${ev?esc(T(ev.d)):T('A normal wave')}</div>${rs.map(r=>`<div class="fh">${ico(r.i)} ${T('Reward: {0}',T(r.n))}</div>`).join('')}</div></button></div><div class="ovB"><button class="btn big" id="dGo">${T('GO')}</button></div>`);
@@ -152,12 +162,12 @@ function showRelics(){
 const DEALS=[
   {id:'mys',  n:'Mystery Box',   i:'mystery', d:'A face-down card, usually a strong one',                 cost:()=>Math.max(20,Math.round(R.gold*.3)),ok:()=>true,          f:()=>{R.pendMys++}},
   {id:'heal', n:'Healing Spring',i:'mend', d:()=>thinM()?T('Restore half your missing hearts (Thin Mending)'):T('Restore all your hearts'),cost:()=>25+R.wave*3,ok:()=>R.hp<S.maxHp,f:()=>{R.hp=thinM()?Math.min(S.maxHp,R.hp+Math.ceil((S.maxHp-R.hp)/2)):S.maxHp;updHUD(true)}},
-  {id:'chest',n:'Sealed Chest',  i:'chest', d:'Spin the chest reels: 1, 3 or 5 cards',               cost:()=>Math.max(30,Math.round(R.gold*.4)),ok:()=>true,          f:()=>{R.pendChest++;R.chests++;G.tot.chests++}},
+  {id:'chest',n:'Sealed Chest',  i:'chest', d:'Open a sealed chest: 1, 3 or 5 cards',               cost:()=>Math.max(30,Math.round(R.gold*.4)),ok:()=>true,          f:()=>{R.pendChest++;R.chests++;G.tot.chests++}},
   {id:'blood',n:'Blood Altar',   i:'pact', d:'Give up 1 max heart. Gain a random powerful ability',     cost:()=>0,hp:1,ok:()=>S.maxHp>2&&epicPool().length>0,            f:()=>{R.bloodHp=(R.bloodHp||0)+1;const id=pick(epicPool());addCard(id,2);return CARDS[id].n}},
   {id:'reroll',n:'Fate Tokens',  i:'reroll', d:'+2 card rerolls',                                     cost:()=>15+R.wave*2,ok:()=>true,                                 f:()=>{R.rerolls+=2}},
   {id:'relic',n:'Relic Cache',   i:'vault', d:'Choose a relic for this run',                              cost:()=>Math.max(150,Math.round(R.gold*.6)),ok:()=>R.wave>=15&&Object.keys(CARDS).some(id=>CARDS[id].k==='r'&&!R.cards[id]),f:()=>{R.pendRelic=1}},
-  {id:'contract',n:'Flawless Contract',i:'contract',d:'Bet 40% of your gold. Clear the next wave without getting hit and win 3× back', cost:()=>Math.floor(R.gold*.4),ok:()=>R.gold>=40&&!R.contract&&!R.rush,f:()=>{R.contract={bet:Math.floor(R.gold*.4)+0,w:R.wave+1}}},
-  {id:'flip', n:'Coin Flip',     i:'flip', d:'Bet half your gold. Win and it doubles. Luck helps.', cost:()=>Math.floor(R.gold/2),ok:()=>R.gold>=20,                  f:null},
+  {id:'contract',n:'Flawless Contract',i:'contract',d:'Put up 40% of your gold. Clear the next wave without getting hit and get 3× back', cost:()=>Math.floor(R.gold*.4),ok:()=>R.gold>=40&&!R.contract&&!R.rush,f:()=>{R.contract={bet:Math.floor(R.gold*.4)+0,w:R.wave+1}}},
+  {id:'flip', n:'Coin Flip',     i:'flip', d:'Put in half your gold. Win the toss and it doubles. Luck helps.', cost:()=>Math.floor(R.gold/2),ok:()=>R.gold>=20,                  f:null},
 ];
 const epicPool=()=>Object.keys(CARDS).filter(id=>CARDS[id].k==='a'&&CARDS[id].r===2&&eligible(id));
 let mDeals=null,mBought=null;
@@ -179,11 +189,11 @@ function buyDeal(d){
   if(d.id==='flip'){
     const bet=c;R.gold-=bet;mBought.add(d.id);
     const win=rnd()<.5+Math.min(.15,S.luck*.003);
-    openOv(`<div class="ovT gold">${T('COIN FLIP')}</div><div class="ovS">${T('Bet {0}',gd(bet))}</div><div class="reels"><div class="reel coin" id="coin">${ico('gold')}</div></div><div class="jack" id="cRes"></div>`);
+    openOv(`<div class="ovT gold">${T('COIN FLIP')}</div><div class="ovS">${T('On the coin: {0}',gd(bet))}</div><div class="reels"><div class="reel coin" id="coin">${ico('gold')}</div></div><div class="jack" id="cRes"></div>`);
     let n=0;const iv=setInterval(()=>{n++;const el=$('coin');if(el)el.style.transform='scaleX('+(n%2?.25:1)+')';sfx('tick',{pitch:1+n*.03,vol:.4});
       if(n>=16){clearInterval(iv);if(win){R.gold+=bet*2;sfx('jackpot');flash('255,220,120',.3)}else sfx('hurt',{vol:.5});
         if(el){el.style.transform='';el.innerHTML=ico(win?'gold':'x');if(win)el.classList.add('win')}const r=$('cRes');if(r)r.textContent=win?T('WIN! +{0}',fmt(bet*2)):T('LOST');
-        setTimeout(()=>{if(state==='cards')renderMerchant(win?T('Doubled!'):T('The rift keeps your bet'))},900)}},70);
+        setTimeout(()=>{if(state==='cards')renderMerchant(win?T('Doubled!'):T('The rift keeps your gold'))},900)}},70);
     return;
   }
   if(!d.hp)R.gold-=c;
@@ -211,7 +221,7 @@ function showChest(){
   const items=[];const ex=new Set();for(let i=0;i<k;i++){const o=rollCard(L+15,true,ex);ex.add(o.id);if(CARDS[o.id].k==='h'&&R.hp>=S.maxHp)continue;items.push(o)}
   const icons=['power','crit','bolt','fire','moons','detonate','star','greed','comet','luck'];
   const fin=k===5?['star','star','star']:k===3?(()=>{const s=pick(icons);return shuffle([s,s,pick(icons.filter(x=>x!==s))])})():(()=>{const a=shuffle(icons.slice());return[a[0],a[1],a[2]]})();
-  openOv(`<div class="ovT gold">${T('CHEST')}</div><div class="ovS">${COARSE?T('Free cards. A pair gives 3, three of a kind gives 5. Tap to stop a reel early.'):T('Free cards. A pair gives 3, three of a kind gives 5. Click to stop a reel early.')}</div><div class="reels"><div class="reel" id="rl0">${ico('mystery')}</div><div class="reel" id="rl1">${ico('mystery')}</div><div class="reel" id="rl2">${ico('mystery')}</div></div><div class="jack" id="jk"></div><div class="loot" id="loot"></div><div class="ovB"><button class="btn big" id="chOk" style="visibility:hidden">${T('COLLECT')}</button></div>`);
+  openOv(`<div class="ovT gold">${T('CHEST')}</div><div class="ovS">${COARSE?T('Free cards. Two matching icons give 3, all three give 5. Tap to reveal sooner.'):T('Free cards. Two matching icons give 3, all three give 5. Click to reveal sooner.')}</div><div class="reels"><div class="reel" id="rl0">${ico('mystery')}</div><div class="reel" id="rl1">${ico('mystery')}</div><div class="reel" id="rl2">${ico('mystery')}</div></div><div class="jack" id="jk"></div><div class="loot" id="loot"></div><div class="ovB"><button class="btn big" id="chOk" style="visibility:hidden">${T('COLLECT')}</button></div>`);
   sfx('chest');
   let t=0,stopped=0,done=false,doneAt=0,taps=0;const stopAt=[.9,1.45,2.05];
   const tick=setInterval(()=>{t+=.06;for(let i=stopped;i<3;i++)$('rl'+i).innerHTML=ico(pick(icons));sfx('tick',{pitch:1+stopped*.15,vol:.35});
@@ -219,7 +229,7 @@ function showChest(){
     if(stopped>=3&&!done)finish()},60);
   function finish(){done=true;doneAt=performance.now();clearInterval(tick);{const h=document.querySelector('#ovc .ovS');if(h)h.textContent=COARSE?T('Tap anywhere to collect'):T('Click anywhere to collect')}
     if(k>1){for(let i=0;i<3;i++)if(k===5||fin[i]===fin.find((x,j)=>fin.indexOf(x)!==j))$('rl'+i).classList.add('win')}
-    $('jk').textContent=k===5?T('JACKPOT ×5'):k===3?T('PAIR ×3'):'';
+    $('jk').textContent=k===5?T('FULL CHEST ×5'):k===3?T('MATCH ×3'):'';
     if(k===5){sfx('jackpot');flash('255,220,120',.3)}else if(k===3)sfx('levelup');
     const descs=items.map(o=>cardDesc({id:o.id,t:o.t}));items.forEach(o=>addCard(o.id,o.t));
     $('loot').innerHTML=items.map((o,i)=>{const c=CARDS[o.id];return`<div class="mini ${cardCls(o)}" style="animation-delay:${i*.12}s"><div class="ic">${ico(c.i)}</div><div><b>${esc(T(c.n))}</b><div>${esc(descs[i])}</div></div></div>`}).join('')||'<div class="ovS">'+T('Fully stocked: +gold instead')+'</div>';
@@ -264,10 +274,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==
 addEventListener('blur',()=>{if(state==='play')openMenu();if(aim&&aim.pad)aim=null});addEventListener('pagehide',()=>{if(state==='play')openMenu();save();natFlush()});
 
 /* ---------- game over / victory ---------- */
-const SRCN={hit:N_('Comet'),ghost:N_('Ghost comets'),arc:N_('Arc Coil'),fire:N_('Wildfire'),psn:N_('Venom'),shard:N_('Splinters'),moon:N_('Moons'),hole:N_('Singularity'),det:N_('Detonator'),bomb:N_('Explosions'),shock:N_('Impact Wave'),storm:N_('STORM blast'),revive:N_('Second Wind'),vent:N_('Lava vents'),pinball:N_('Pinball Wizard'),bump:N_('Bumper King')};
+const SRCN={hit:N_('Comet'),ghost:N_('Ghost comets'),arc:N_('Arc Coil'),fire:N_('Wildfire'),psn:N_('Toxin'),shard:N_('Splinters'),moon:N_('Moons'),hole:N_('Singularity'),det:N_('Detonator'),bomb:N_('Explosions'),blast:N_('Chain Reaction'),shock:N_('Impact Wave'),storm:N_('STORM blast'),revive:N_('Second Wind'),vent:N_('Lava vents'),pinball:N_('Pinball Wizard'),bump:N_('Bumper King')};
 /* final-blow names and tips for the six newer kinds and their attacks */
-const KNAME={front:N_('a Storm Front stone'),eye:N_('a Storm Eye orb'),sweep:N_('a Storm Sweep beam'),stomp:N_('a Lander impact'),shell:N_('a Mortar shell')};
-const KTIP={sweep:N_('Tip: at Pressure 20, a Seer\'s beam stays lit and turns after you. Keep flying ahead of it instead of doubling back.'),eye:N_('Tip: from Pressure 18, dark orbs bend toward you for a moment after they are fired. Turn hard across their path to slip them.'),front:N_('Tip: from Pressure 15, a Storm Front drops a marked stone where you are every few seconds. Keep moving, or be fast when it lands.'),stomp:N_('Tip: a Lander marks the ring where it will land. Leave the ring, or be fast when it comes down.'),
+const KNAME={blast:N_('a Chain Reaction blast'),front:N_('a Storm Front stone'),eye:N_('a Storm Eye orb'),sweep:N_('a Storm Sweep beam'),stomp:N_('a Lander impact'),shell:N_('a Mortar shell')};
+const KTIP={blast:N_('Tip: in a Chain Reaction wave every enemy bursts when it falls. Stay fast until the blasts die down.'),sweep:N_('Tip: at Pressure 20, a Seer\'s beam stays lit and turns after you. Keep flying ahead of it instead of doubling back.'),eye:N_('Tip: from Pressure 18, dark orbs bend toward you for a moment after they are fired. Turn hard across their path to slip them.'),front:N_('Tip: from Pressure 15, a Storm Front drops a marked stone where you are every few seconds. Keep moving, or be fast when it lands.'),stomp:N_('Tip: a Lander marks the ring where it will land. Leave the ring, or be fast when it comes down.'),
   shell:N_('Tip: a Mortar shell bursts on its marked circle after a second. Leave the circle, or be fast when it lands.'),
   'touch:crawler':N_('Tip: every Convoy segment can be smashed. Flick along the line while you are fast.'),
   'touch:lurker':N_('Tip: a Sentry only moves while you are slow or aiming. Smash it while you are fast and it stands still.'),
@@ -325,7 +335,7 @@ function showVictory(){
   state='cards';const hm0=G.heatMax;if(!R.winCounted){G.wins++;R.winCounted=1;if(G.run)G.run.winCounted=1;depthWin()}G.heatMax=Math.max(G.heatMax,Math.min(10,R.heat+1));const dwl=depthWinLines(hm0);const bonus=Math.round(300*(1+R.heat*.5));R.gold+=bonus;save();
   sfx('victory');flash('255,240,200',.6);
   openOv(`<div class="ovT gold">${T('STORM CONQUERED')}</div><div class="ovS">${R.heat?T('You beat all 30 waves on Heat {0}!',R.heat):T('You beat all 30 waves!')}<br>${T('{0} victory bonus',gd(bonus,'+'))}${dwl?'<br>'+dwl:''}</div>
-  <div class="hbtns" style="margin:0 auto"><button class="btn big" id="vEnd">${T('KEEP GOING')}<small>${T('endless mode')}</small></button><button class="btn gold" id="vCash">${T('Cash out')}</button></div>`);
+  <div class="hbtns" style="margin:0 auto"><button class="btn big" id="vEnd">${T('KEEP GOING')}<small>${T('endless mode')}</small></button><button class="btn gold" id="vCash">${T('Finish run')}</button></div>`);
   on('vEnd',()=>{R.endless=true;sfx('ui');resumePlay()});
   on('vCash',()=>{closeOv();state='play';gameOver()});
 }
@@ -365,7 +375,7 @@ function renderHome2(){
     ${DESK?'<button class="btn ghost" id="bQuit">'+T('Quit to desktop')+'</button>':''}
   </div>
   ${(()=>{try{return !DESK&&!NAT&&/iP(hone|od|ad)/.test(navigator.userAgent)&&navigator.standalone===false&&!G.hints.a2hs?'<div class="a2hs" id="a2hs">'+T('Full screen and offline play: tap <b>Share</b>, then <b>Add to Home Screen</b>. Copy your save code first (Settings). <u>Got it</u>')+'</div>':''}catch(e){return''}})()}${telOn()&&telNote===1?'<div class="a2hs" id="telN">'+T('Flickstorm sends anonymous play statistics (such as waves reached and errors) to help improve the game. No name, no account. You can turn this off in Settings. <u>Got it</u>')+'</div>':''}
-  <div class="foot">${DESK||NAT?'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':PUB?((G.tot.runs|0)>=1?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br>':'')+'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br><button class="vlink" id="bVer">'+T('Build {0}',BUILD)+'</button>'}</div></div>`;
+  <div class="foot">${NOSAVE?'<span id="noSave">'+T('Progress is not saved in this window. {0} to keep it.','<a id="noSaveA" href="https://alih552.github.io/flickstorm/play/?src=embed" target="_blank" rel="noopener">'+T('Open the game in its own tab')+'</a>')+'</span><br>':''}${DESK||NAT?'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':PUB?((G.tot.runs|0)>=1?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br>':'')+'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br><button class="vlink" id="bVer">'+T('Build {0}',BUILD)+'</button>'}</div></div>`;
   const hb=(id,fn)=>{const el=$(id);if(el)el.onclick=()=>{unlockAudio();sfx('ui');fn()}};
   const fresh=(title,fn)=>{if(G.run)ask(title,T('Your saved run will be lost.'),T('Start'),T('Cancel'),()=>{G.run=null;fn()},true);else fn()};
   hb('bPlay',()=>fresh(T('Start a new run?'),startRun));
@@ -437,7 +447,7 @@ function openDaily(){
   let t=0,stopped=0;const stopAt=[.8,1.3,1.9];
   const tick=setInterval(()=>{t+=.06;for(let i=stopped;i<3;i++){const el=$('rl'+i);if(el)el.innerHTML=ico(pick(icons))}sfx('tick',{pitch:1+stopped*.15,vol:.35});
     while(stopped<3&&t>=stopAt[stopped]){const el=$('rl'+stopped);if(el){el.innerHTML=ico(fin[stopped]);el.classList.add('stop')}stopped++;sfx('pick',{vol:.5,pitch:1+stopped*.1})}
-    if(stopped>=3){clearInterval(tick);if(!$('jk'))return;$('jk').textContent=k===5?T('JACKPOT'):k===3?T('PAIR'):'';$('dEarn').style.visibility='visible';$('dOk').style.visibility='visible';ovAt=performance.now()-200;
+    if(stopped>=3){clearInterval(tick);if(!$('jk'))return;$('jk').textContent=k===5?T('BIG CACHE'):k===3?T('MATCH'):'';$('dEarn').style.visibility='visible';$('dOk').style.visibility='visible';ovAt=performance.now()-200;
       if(k===5){sfx('jackpot');for(let i=0;i<3;i++)$('rl'+i).classList.add('win')}else sfx(k===3?'levelup':'coin');
       on('dOk',()=>{sfx('ui');closeOv();renderHome2();remOffer()})}},60);
 }
@@ -461,13 +471,13 @@ function openHow(){
   ${hw('check',T('Re-flick in the last moment before you slow down (a white ring flashes) for a <b>PERFECT</b>: it refunds part of a charge and fills STORM.'))}
   ${hw('momentum',T('Kills while you are fast build a <b>CHAIN</b>. Re-flick before you slow down to keep it alive. Bigger chains pay more XP and gold.'))}
   ${hw('ricochet',T('Bank shots off walls: <b>Wardens</b> block hits from the front. <b>Thorns</b> hurt you unless your hit kills them.'))}
-  ${hw('card',T('Level up to pick cards. Read them: the same card can come with bigger or smaller numbers, and <b>Luck</b> makes the bigger ones more common. Two matching abilities at level 2 or higher can <b>fuse</b> into a new one. Cursed cards are a gamble. <b>Reroll</b> an offer, or <b>Banish</b> a card (2 per run) so it never shows up again that run.'))}
-  ${hw('door',T('<b>Rift Paths:</b> between waves, pick the next door. Calm doors give small rewards, dangerous ones give big rewards, and the <b>???</b> door is a gamble.'))}
+  ${hw('card',T('Level up to pick cards. Read them: the same card can come with bigger or smaller numbers, and <b>Luck</b> makes the bigger ones more common. Two matching abilities at level 2 or higher can <b>fuse</b> into a new one. Cursed cards are a risk. <b>Reroll</b> an offer, or <b>Banish</b> a card (2 per run) so it never shows up again that run.'))}
+  ${hw('door',T('<b>Rift Paths:</b> between waves, pick the next door. Calm doors give small rewards, dangerous ones give big rewards, and the <b>???</b> door is a risk.'))}
   ${hw('bumper',T('<b>Bumpers</b> kick you faster, count as bank shots and block enemy orbs. The aim line shows the bounce.'))}
   ${hw('darkorb',T('<b>Dark orbs</b> (wave 16 on, earlier on Heat) cannot be smashed and hurt you even while you are fast. From wave 25, lasers, dark orbs and lava deal 2 hearts (3 from wave 40).'))}
   ${hw('globe',T('Each region has its own hazard: <b>ice fields</b> (waves 11 to 20) let you glide, <b>lava vents</b> (21 to 30) erupt on anything slow, and <b>portals</b> (31 to 40) teleport your comet.'))}
   ${hw('relic',T('Every boss drops a <b>relic</b> choice: a strong effect that lasts the whole run. Elites can have <b>affixes</b> like Shielded or Blinking.'))}
-  ${hw('crown',T('<b>Elites</b> drop chests: spin the reels for 1, 3 or 5 free cards. Catch the rare <b>Bounty</b> for a pile of gold.'))}
+  ${hw('crown',T('<b>Elites</b> drop chests: open one for 1, 3 or 5 free cards. Catch the odd <b>Bounty</b> for a pile of gold.'))}
   ${hw('gold',T('Gold you collect is kept when the run ends. Spend it in the <b>Workshop</b>, unlock <b>Heroes</b>, build the <b>Star Forge</b>. Beat wave 30 to unlock <b>Heat</b>: ten levels, each adds a new rule. Win on your highest Heat to open the next. Wins on Heat 3, 6 and 10 earn hero marks (see <b>Records</b>).'))}
   <details class="cdx"><summary class="sect">${T('Abilities')}</summary><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Shown at level 1. Picking one again levels it up.')}</div>${Object.keys(CARDS).filter(k=>CARDS[k].k==="a").map(k=>{const c=CARDS[k],col='var(--teal)';return`<div class="hw"><div class="ic" style="color:${col}">${ico(c.i)}</div><div><b style="color:${col}">${esc(T(c.n))}</b> <span style="color:var(--dim);font-size:12px">${T('max lv {0}',c.max)}${c.haz?" · "+T('region card'):""}</span><br>${esc(c.d(1))}</div></div>`}).join("")}</details>
   <details class="cdx"><summary class="sect">${T('Fusions')}</summary><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Get both abilities to level 2 and the next elite drops a Fusion Core. Smash it with a fast comet to fuse them.')}</div>${Object.keys(CARDS).filter(k=>CARDS[k].k==='f').map(k=>{const c=CARDS[k];return`<div class="hw"><div class="ic">${ico(c.i)}</div><div><b style="color:var(--teal)">${esc(T(c.n))}</b> <span style="color:var(--dim);font-size:12px">${c.req.map(r=>esc(T(CARDS[r].n))).join(' + ')}</span><br>${esc(c.d())}</div></div>`}).join('')}</details>
@@ -486,7 +496,7 @@ function openSettings(){
   <div class="sect">${T('Save backup')}</div><div class="ovS" style="text-align:left">${DESK?T('Your progress is saved on this computer. A save code is a text copy of it: use it as a backup, or to move progress between devices.'):NAT?T('Your progress is saved on this device. A save code is a text copy of it: use it as a backup, or to move progress to another device.'):T('On iPhone, tap Share then <b>Add to Home Screen</b> for full-screen play. The Home Screen app starts with its own empty save, so copy your save code here first and load it there.')}</div>
   <div class="row"><button class="btn" id="sExp">${T('Copy save code')}</button><button class="btn" id="sImp">${T('Load save code')}</button></div>
   <div class="sect">${T('Stats')}</div><div class="ovS" style="text-align:left">${[T('Runs {0}',G.tot.runs),T('Wins {0}',G.wins),T('Kills {0}',fmt(G.tot.kills)),T('Best chain {0}',G.bestChain),T('Bosses {0}',G.tot.bosses),T('Time played {0} min',Math.round(G.tot.time/60)),G.bestScore?T('Best score {0}',fmt(G.bestScore)):'',G.rushWins?T('Boss Rush clears {0}',G.rushWins)+(G.rushTime?' '+T('(best {0})',Math.floor(G.rushTime/60)+':'+String(G.rushTime%60).padStart(2,"0")):''):'',T('Perfect re-flicks {0}',fmt(G.tot.perfects||0))].filter(Boolean).join(' · ')}</div>
-  ${NAT||telAvail()?'<div class="sect">'+T('About')+'</div>'+(telAvail()?'<div class="setrow">'+T('Play statistics')+' '+seg('stats',oo)+'</div><div class="ovS" style="text-align:left;margin:0 2px 10px">'+T('Anonymous numbers about how the game is played, such as waves reached and errors. No name, no account, no ads.')+(G.tid?' '+T('Install number: {0}',esc(G.tid)):'')+'</div>':'')+(NAT?'<div class="row"><button class="btn" id="sRate">'+T('Rate Flickstorm')+'</button><button class="btn" id="sPriv">'+T('Privacy policy')+'</button></div>':''):''}<div class="sect">${T('Danger zone')}</div><button class="btn red" id="sReset" style="width:100%">${T('Reset all progress')}</button>`);
+  ${NAT||telAvail()?'<div class="sect">'+T('About')+'</div>'+(telAvail()?'<div class="setrow">'+T('Play statistics')+' '+seg('stats',oo)+'</div><div class="ovS" style="text-align:left;margin:0 2px 10px">'+T('Anonymous numbers about how the game is played, such as waves reached and errors. No name, no account, no ads.')+(G.tid?' '+T('Install number: {0}',esc(G.tid)):'')+'</div>':'')+(NAT?'<div class="row"><button class="btn" id="sRate">'+T('Rate Flickstorm')+'</button><button class="btn" id="sPriv">'+T('Privacy policy')+'</button></div>':'<div class="row"><button class="btn" id="sPriv">'+T('Privacy policy')+'</button></div>'):''}<div class="sect">${T('Danger zone')}</div><button class="btn red" id="sReset" style="width:100%">${T('Reset all progress')}</button>`);
   /* a new language shows at once: the page text, the HUD labels and the reminders are written again; nothing else changes */
   document.querySelectorAll('#shB [data-lang]').forEach(b=>b.onclick=()=>{G.set.lang=b.dataset.lang;save();setLang();hudWide=null;layoutHud();remSync();sfx('ui');openSettings()});
   document.querySelectorAll('#shB .seg button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;if(k==='stats'&&+v===0){tel('stats_off',{});telFlush(false)}G.set[k]=isNaN(+v)?v:+v;applyVol();if(k==='gfx')applyGfx();save();sfx('ui');openSettings()});
@@ -655,7 +665,7 @@ setInterval(()=>{if(state==='home'&&$('sheet').hidden&&$('dlg').hidden&&!documen
   wrap('flick',()=>{once('flick');return 1},null);
   wrap('killEnemy',()=>{once('kill');return 1},null);
   wrap('pickCard',o=>{tel('card_pick',{id:o.id,t:o.t|0,wave:R.wave,lvl:R.level});once('card');return 1},null);
-  wrap('pickDoor',d=>{tel('door_pick',{k:d.k||'',ev:d.ev||'',rew:d.rew||'',wave:R.wave});return 1},null);
+  wrap('pickDoor',d=>{tel('door_pick',{k:d.k||'',ev:d.ev||'',rew:d.rew||'',wave:R.wave,dare:d.dare?1:0,ds:R.dare|0});return 1},null);
   wrap('buyDeal',d=>({g:R.gold,id:d.id}),c=>{if(R.gold<c.g||mBought.has(c.id))tel('deal_buy',{id:c.id,wave:R.wave,cost:c.g-R.gold})});
   wrap('showChest',null,()=>tel('chest',{wave:R.wave}));
   wrap('bossDeath',null,(c,a)=>tel('boss_kill',{wave:R.wave,boss:(a[0]&&(a[0].name||a[0].type))||'',mode:mode()}));
@@ -665,4 +675,7 @@ setInterval(()=>{if(state==='home'&&$('sheet').hidden&&$('dlg').hidden&&!documen
   wrap('leaveRun',()=>{tel('run_leave',{wave:R?R.wave|0:0,state:state});return 1},null);
   wrap('openSheet',null,(c,a)=>tel('screen',{name:String(a[0]||'').slice(0,24)}));
   document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button[id],a[id]');if(b&&b.id&&b.id!=='shX')tel('tap',{id:b.id,state:state})},true);
-  telInit();G.ns=(G.ns|0)+1;tel('app_open',{first:G.ns===1?1:0,saved:G.run?1:0,gold:G.gold|0,heroes:Object.keys(G.heroes||{}).length});save()})();
+  telInit();G.ns=(G.ns|0)+1;/* bot-proof visitor counting (SPRINT funnel 3): automation, iframe, pointer kind, tab visibility and blocked saving on app_open, and one first_input per session on the first tap or key. Game state only, no new personal data. */
+  let fIn=0;const fI=e=>{if(fIn)return;fIn=1;document.removeEventListener('pointerdown',fI,true);document.removeEventListener('keydown',fI,true);tel('first_input',{sec:Math.round(performance.now()/100)/10,kind:e.type==='keydown'?'key':(e.pointerType||'pointer'),state:state})};document.addEventListener('pointerdown',fI,true);document.addEventListener('keydown',fI,true);
+  let inFr=0;try{inFr=window.top!==window?1:0}catch(e){inFr=1}
+  tel('app_open',{first:G.ns===1?1:0,saved:G.run?1:0,gold:G.gold|0,heroes:Object.keys(G.heroes||{}).length,wd:navigator.webdriver?1:0,fr:inFr,ptr:matchMedia('(pointer:fine)').matches?'fine':'coarse',vis:document.visibilityState==='visible'?'visible':'hidden',ns:NOSAVE?1:0});save()})();

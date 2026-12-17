@@ -12,6 +12,11 @@
  *   music.setIntensity(v)     0..1, smoothed. Battle layers: drums > .25, bass > .45, lead + 16th arp > .7.
  *   music.setBiome(i)         0..3 (violet nebula, ice, ember, void). Switches on the next bar.
  *   music.setSlowmo(on)       Lowpass (~500Hz) + small dip on the music bus only. SFX stay unfiltered.
+ *   music.setLastHeart(on)    Last Heart (1.2.36): the music goes muffled (~1.2kHz lowpass) and a soft heartbeat
+ *                             plays on beats 1 and 3, in time with the music.
+ *   music.setDrive(n)         Pressure you can hear (1.2.39): gear 0..20. Battle and boss music run 1% faster per gear
+ *                             (changes land on the next beat). A drop in battle plays a gear-down sweep; a battle that
+ *                             starts in a higher gear than the last one plays a short gear-up rise.
  *   setVolumes(sfx01, mus01)  0..1 each (squared for a perceptual curve). Nothing is persisted.
  *   ctx                       The AudioContext, or null before unlock().
  *
@@ -32,10 +37,11 @@
   var SOFT = 40, HARD = 110;              // live sfx voice caps: droppable sounds / important sounds
   var MUS_OUT = 0.74;                     // music master gain (calibrated: ~-20 dBFS RMS in full battle)
   var FADE_IN = 1.2, FADE_OUT = 0.8, AHEAD = 0.4, TICK_MS = 80;
-  var SLOW_HZ = 500, SLOW_DIP = 0.72;
+  var SLOW_HZ = 500, SLOW_DIP = 0.72, LOW_HZ = 1200;
+  var DRIVE_STEP = 0.01, DRIVE_MAX = 20;  // Pressure you can hear: +1% tempo per gear in battle/boss
 
   // Desired state, remembered before unlock() and applied when the engine is built.
-  var want = { music: false, mode: 'menu', I: 0, biome: 0, slow: false, sfxV: 1, musV: 1 };
+  var want = { music: false, mode: 'menu', I: 0, biome: 0, slow: false, low: false, drive: 0, sfxV: 1, musV: 1 };
   var E = null;            // realtime engine
   var listening = false;
   // iPhone and iPad (also an iPad that calls itself a Mac). Their web audio can stay silent after the app has been in the
@@ -337,7 +343,9 @@
     relic: [0.5, 1, 0, 4], door: [0.25, 1, 0, -1], drain: [0.08, 1, 0.1, 6], shieldBreak: [0.06, 1, 0.1, 4],
     blink: [0.05, 0, 0.15, 7], fade: [0.05, 0, 0.2, 3],
     chainStep: [0.05, 1, 0.05, 3], spark: [0.08, 1, 0.05, 3], tally: [0.03, 1, 0.04, 6], tallyEnd: [0.12, 1, 0, 3], riser: [0.3, 1, 0, 3],
-    sp_shower: [0.8, 1, 0, 0], sp_still: [0.8, 1, 0, 0], sp_vault: [0.8, 1, 0, 0], sp_bumps: [0.8, 1, 0, 0], sp_flow: [0.8, 1, 0, 0]
+    sp_shower: [0.8, 1, 0, 0], sp_still: [0.8, 1, 0, 0], sp_vault: [0.8, 1, 0, 0], sp_bumps: [0.8, 1, 0, 0], sp_flow: [0.8, 1, 0, 0],
+    bt_queen: [0.8, 1, 0, 1], bt_prism: [0.8, 1, 0, 3], bt_eclipse: [0.8, 1, 0, 2], bt_maw: [0.8, 1, 0, -1], echoRise: [0.07, 0, 0.15, 4],
+    pullMax: [0.08, 1, 0.1, 4], fullPull: [0.05, 1, 0.08, 1], heartbeat: [0.3, 1, 0, 2], breathIn: [0.5, 1, 0, 3]
   };
   (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
   var PENT = [0, 3, 5, 7, 10];   // minor pentatonic over the biome's tonic
@@ -472,6 +480,77 @@
       noise(t, 0.05 * g, 0.4, 0.12, 'bandpass', 500 * P, 4500 * P, 1.4, 1);
       tone(t, 'sawtooth', 220 * P, 0.018 * g, 0.4, 0.1, 880 * P, 0.48, 0, 2400);
       tone(t, 'sine', 330 * P, 0.03 * g, 0.4, 0.12, 1320 * P, 0.5);
+    },
+    // Boss tells (1.2.29): each boss winds up in its own voice for the 1 s before ENRAGED or DESPERATION
+    // (DESPERATION plays the same voice lower). They replace the shared laser-charge sound.
+    bt_queen: function (t, q) {   // The Carrier: a hollow horn swell over pulses that speed up, like a launcher loading
+      var P = q.P, g = q.g, i, ti = 0, dt = 0.16;
+      tone(t, 'triangle', 82 * P, 0.07 * g, 0.7, 0.25, 165 * P, 0.9, 0, 900);
+      tone(t, 'sawtooth', 110 * P, 0.022 * g, 0.75, 0.2, 220 * P, 0.9, 0, 1200);
+      for (i = 0; i < 8 && ti < 0.92; i++) { tone(t + ti, 'square', (196 + i * 28) * P, 0.016 * g, 0.004, 0.06, 0, 0, 0, 1600); ti += dt; dt *= 0.8; }
+      tone(t + 0.95, 'sine', 140 * P, 0.08 * g, 0.003, 0.18, 60 * P, 0.16);
+    },
+    bt_prism: function (t, q) {   // Prism Warden: glass bells climb and a crystal whine tightens
+      var P = q.P, g = q.g, K = q.kr, N = [0, 3, 5, 7, 10, 12, 15], i;
+      for (i = 0; i < N.length; i++) bell(t + i * 0.13, 880 * K * P * Math.pow(2, N[i] / 12), 0.022 * g, 0.3, rpan());
+      tone(t + 0.1, 'sine', 1320 * P, 0.016 * g, 0.75, 0.12, 2640 * P, 0.85);
+      noise(t, 0.022 * g, 0.85, 0.12, 'highpass', 3000, 9000, 0.9, 1.3);
+      fm(t + 0.95, 1760 * P, 2.76, 1.2, 0.03 * g, 0.002, 0.3);
+    },
+    bt_eclipse: function (t, q) {   // Eclipse: a wobbling tone sinks, then swirls up faster, like a portal opening
+      var P = q.P, g = q.g;
+      fmv(t, 520 * P, 180 * P, 6, 40 * P, 12 * P, 0.035 * g, 0.05, 0.45);
+      fmv(t + 0.45, 180 * P, 880 * P, 14, 30 * P, 90 * P, 0.035 * g, 0.4, 0.2);
+      tone(t, 'sine', 261 * P, 0.02 * g, 0.5, 0.45, 130 * P, 0.5, bus(-0.6));
+      tone(t + 0.02, 'sine', 264 * P, 0.02 * g, 0.5, 0.45, 132 * P, 0.5, bus(0.6));
+      noise(t + 0.4, 0.03 * g, 0.5, 0.12, 'bandpass', 400 * P, 3600 * P, 2.2, 1);
+    },
+    bt_maw: function (t, q) {   // The Vortex: a deep drain that pulls the air down, then a low gulp
+      var P = q.P, g = q.g;
+      noise(t, 0.08 * g, 0.75, 0.2, 'lowpass', 900 * P, 160 * P, 1.2, 0.7);
+      tone(t, 'sawtooth', 82 * P, 0.035 * g, 0.7, 0.25, 41 * P, 0.9, 0, 600);
+      tone(t, 'sawtooth', 83 * P, 0.03 * g, 0.7, 0.25, 41.5 * P, 0.9, 0, 600);
+      tone(t, 'sine', 60 * P, 0.1 * g, 0.75, 0.25, 32 * P, 0.95);
+      tone(t + 0.92, 'sine', 110 * P, 0.08 * g, 0.004, 0.2, 45 * P, 0.18);
+    },
+    // Echoes (1.2.29): a soft ghostly lift as a fallen enemy rises again.
+    echoRise: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      tone(t, 'sine', 520 * P, 0.025 * g, 0.18, 0.2, 1040 * P, 0.36, o);
+      tone(t + 0.05, 'sine', 785 * P, 0.012 * g, 0.16, 0.18, 1570 * P, 0.33, o);
+      noise(t, 0.012 * g, 0.2, 0.15, 'bandpass', 1800 * P, 5200 * P, 3, 1, o);
+    },
+    // Taut slingshot (1.2.32): a tight click when the pull reaches full power...
+    pullMax: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || S.inp;
+      tone(t, 'triangle', 1320 * P, 0.05 * g, 0.001, 0.045, 1180 * P, 0.04, o);
+      tone(t, 'square', 2640 * P, 0.01 * g, 0.0005, 0.02, 0, 0, o);
+      noise(t, 0.03 * g, 0.0005, 0.015, 'highpass', 3500, 0, 0.7, 1.4, o);
+      tone(t + 0.012, 'sine', 330 * P, 0.035 * g, 0.002, 0.08, 300 * P, 0.07, o);
+    },
+    // ...and a deep boom with a bright snap under the normal flick when a full pull is let go.
+    fullPull: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || S.inp;
+      tone(t, 'sine', 120 * P, 0.12 * g, 0.003, 0.22, 42 * P, 0.2);
+      tone(t, 'triangle', 240 * P, 0.045 * g, 0.002, 0.12, 90 * P, 0.1, o);
+      noise(t, 0.06 * g, 0.001, 0.05, 'bandpass', 1800 * P, 600 * P, 1.2, 1, o);
+      noise(t + 0.02, 0.025 * g, 0.03, 0.22, 'highpass', 5000, 9000, 0.7, 1.1, o);
+    },
+    // Last Heart (1.2.36): a soft lub-dub (used when the music is off; with music on, the music plays it on the beat)...
+    heartbeat: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || S.inp;
+      tone(t, 'sine', 72 * P, 0.16 * g, 0.004, 0.16, 48 * P, 0.12, o);
+      tone(t, 'triangle', 150 * P, 0.03 * g, 0.003, 0.07, 100 * P, 0.06, o, 600);
+      tone(t + 0.17, 'sine', 64 * P, 0.11 * g, 0.004, 0.14, 44 * P, 0.1, o);
+      tone(t + 0.17, 'triangle', 134 * P, 0.02 * g, 0.003, 0.06, 92 * P, 0.05, o, 600);
+    },
+    // ...and a slow breath in when a heal lifts you out of it.
+    breathIn: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || S.inp;
+      noise(t, 0.05 * g, 0.42, 0.16, 'bandpass', 500 * P, 2600 * P, 1.6, 1, o);
+      noise(t, 0.018 * g, 0.38, 0.14, 'highpass', 3000, 6000, 0.7, 1, o);
+      tone(t + 0.1, 'sine', 392 * P, 0.022 * g, 0.3, 0.35, 523 * P, 0.4, o);
+      tone(t + 0.18, 'sine', 587 * P, 0.012 * g, 0.28, 0.3, 784 * P, 0.38, o);
     },
     // Surprise wave stings: each one sounds like its rule.
     sp_shower: function (t, q) {   // three stones whistle down, then land
@@ -1061,6 +1140,8 @@
     return f;
   }
   function bpmOf(mode, b) { return MODES[mode].bpm[b]; }
+  function drives(md) { return md === 'battle' || md === 'boss'; }
+  function bpmNow(M) { return bpmOf(M.mode, M.biome) * (drives(M.mode) ? 1 + DRIVE_STEP * M.drive : 1); }
   function layers(md, I) {
     if (md === 'battle') return { drums: ss(0.2, 0.3, I), bass: ss(0.4, 0.5, I), lead: ss(0.65, 0.75, I) };
     if (md === 'boss') return { drums: 1, bass: 1, lead: ss(0.35, 0.5, I) };
@@ -1074,7 +1155,7 @@
     var M = e.M = { on: false, fading: false, stopAt: 0, mode: want.mode, pMode: null, biome: want.biome, pBiome: -1,
       I: want.I, tI: want.I, bpm: 90, nextT: -1, step: 0, bar: 0, barIdx: 0, intro: 0, wall: Date.now(),
       chord: null, tones: null, next: null, pat: PATS[0], lv: layers(want.mode, want.I), crash: false, roll: false,
-      grp: null, lastF: 0, lastEnd: -1, pf: {} };
+      grp: null, lastF: 0, lastEnd: -1, pf: {}, drive: want.drive, pDrive: -1, lastBD: want.drive };
     var vol = e.musVol = gn(ac, volCurve(want.musV));
     vol.connect(e.master);
     var sg = M.slowG = gn(ac, want.slow ? SLOW_DIP : 1);
@@ -1082,7 +1163,9 @@
     var lp = M.slowLP = flt(ac, 'lowpass', want.slow ? SLOW_HZ : e.topF, 0.707);
     lp.connect(sg);
     var bio = M.bio = gn(ac, BIOMES[M.biome].lvl);
-    bio.connect(lp);
+    var llp = M.lowLP = flt(ac, 'lowpass', want.low ? LOW_HZ : e.topF, 0.707);   // Last Heart muffle
+    M.low = want.low;
+    bio.connect(llp); llp.connect(lp);
     var out = M.out = gn(ac, 0);
     out.connect(bio);
 
@@ -1162,6 +1245,34 @@
     o.onended = function () { o.onended = null; cut(o); cut(g); };
     mPluck(M.drum, 'triangle', 440, t, v * 0.2, 0.001, 0.035, 0, 110);   // knock: audible on phone speakers
     if (dk) duck(t, dk);
+  }
+  function gearM(t, up) {   // Pressure you can hear: a gear shift, on the music's own drum bus
+    var M = S.M;
+    if (up) {
+      mPluck(M.drum, 'triangle', 220, t, 0.16, 0.004, 0.12, 0, 440);
+      mPluck(M.drum, 'sine', 330, t + 0.07, 0.12, 0.004, 0.14, 0, 660);
+    } else {
+      mPluck(M.drum, 'sawtooth', 260, t, 0.15, 0.006, 0.42, 0, 70);
+      mPluck(M.drum, 'sine', 120, t, 0.45, 0.004, 0.38, 0, 42);
+    }
+  }
+  function applyDrive(t) {   // on a beat: take the pending gear, retime, and mark a drop in battle
+    var M = S.M, old = M.drive;
+    M.drive = M.pDrive; M.pDrive = -1;
+    M.bpm = bpmNow(M); setDelay(t);
+    if (drives(M.mode) && M.on) { if (M.drive < old) gearM(t, false); M.lastBD = M.drive; }
+  }
+  function musicDrive(e, v) {
+    var M = e.M;
+    if (!M.on && !M.fading) { M.drive = M.lastBD = v; M.pDrive = -1; M.bpm = bpmNow(M); return; }
+    M.pDrive = v === M.drive ? -1 : v;
+  }
+  function heartM(t, v) {   // Last Heart lub-dub, on the music's own drum bus
+    var M = S.M;
+    mPluck(M.drum, 'sine', 72, t, v, 0.004, 0.16, 0, 48);
+    mPluck(M.drum, 'triangle', 150, t, v * 0.2, 0.003, 0.07, 0, 100);
+    mPluck(M.drum, 'sine', 64, t + 0.17, v * 0.7, 0.004, 0.14, 0, 44);
+    mPluck(M.drum, 'triangle', 134, t + 0.17, v * 0.13, 0.003, 0.06, 0, 92);
   }
   function snare(t, v) {
     var M = S.M;
@@ -1321,7 +1432,7 @@
     var M = S.M;
     if (M.pBiome >= 0) {
       M.biome = M.pBiome; M.pBiome = -1; M.bar = 0;
-      M.bpm = bpmOf(M.mode, M.biome);
+      M.bpm = bpmNow(M);
       applyBiome(t); setDelay(t);
     }
     var old = M.lv, mo = MODES[M.mode];
@@ -1343,8 +1454,9 @@
     M.mode = M.pMode; M.pMode = null;
     releasePad(t);
     M.step = 0; M.bar = 0; M.intro = M.mode === 'menu' ? 2 : 0;
-    M.bpm = bpmOf(M.mode, M.biome);
+    M.bpm = bpmNow(M);
     M.pf = {};
+    if (drives(M.mode)) { if (M.drive > M.lastBD) gearM(t, true); M.lastBD = M.drive; }
     setDelay(t);
     M.lv = { drums: 1, bass: 1, lead: 1 };   // suppress the entry crash in beginBar; accents handled here
     if (M.mode === 'boss') { kick(t, 0.5, 0); crash(t, 0.12); mPluck(M.drum, 'sine', 90, t, 0.28, 0.003, 0.9, 0, 32); }
@@ -1432,9 +1544,11 @@
       var t = M.nextT;
       if (!M.on && (!M.fading || t >= M.stopAt)) break;
       if (M.pMode && (M.step & 3) === 0) switchMode(t);
+      if (M.pDrive >= 0 && (M.step & 3) === 0) { try { applyDrive(t); } catch (er) {} }
       if (M.step === 0) beginBar(t);
       if ((M.step & 3) === 0) params(t);
       try { stepMusic(M.step, t); } catch (er) {}
+      if (M.low && M.on && (M.step === 0 || M.step === 8)) { try { heartM(t, 0.36); } catch (er) {} }
       M.nextT = t + 15 / M.bpm;
       M.step = (M.step + 1) & 15;
     }
@@ -1491,7 +1605,7 @@
     }
     M.on = true; M.mode = mode; M.pMode = null; M.biome = biome; M.pBiome = -1;
     M.I = M.tI = I; M.wall = Date.now();
-    M.bpm = bpmOf(mode, biome); M.step = 0; M.bar = 0; M.intro = mode === 'menu' ? 2 : 0;
+    M.bpm = bpmNow(M); M.step = 0; M.bar = 0; M.intro = mode === 'menu' ? 2 : 0;
     M.lv = layers(mode, I); M.nextT = t + 0.06; M.lastF = 0; M.pf = {};
     applyBiome(t); setDelay(t);
     hold(p, t); p.linearRampToValueAtTime(MUS_OUT, t + FADE_IN);
@@ -1519,6 +1633,14 @@
     hold(f, t); hold(g, t);
     if (on) { f.exponentialRampToValueAtTime(SLOW_HZ, t + 0.12); g.linearRampToValueAtTime(SLOW_DIP, t + 0.12); }
     else { f.exponentialRampToValueAtTime(e.topF, t + 0.2); g.linearRampToValueAtTime(1, t + 0.2); }
+  }
+
+  function applyLow(e, on, t) {
+    var M = e.M, f = M.lowLP.frequency;
+    M.low = on;
+    hold(f, t);
+    if (on) f.exponentialRampToValueAtTime(LOW_HZ, t + 0.5);
+    else f.exponentialRampToValueAtTime(e.topF, t + 0.7);
   }
 
   /* ============================== lifecycle ============================== */
@@ -1625,6 +1747,27 @@
           if (E) applySlow(E, on, E.ac.currentTime);
         } catch (er) {}
       },
+      setLastHeart: function (on) {
+        try {
+          on = !!on;
+          if (on === want.low) return;
+          want.low = on;
+          if (E) applyLow(E, on, E.ac.currentTime);
+        } catch (er) {}
+      },
+      setDrive: function (n) {
+        try {
+          n = +n;
+          if (n !== n) return;
+          n = clamp(Math.round(n), 0, DRIVE_MAX);
+          if (n === want.drive) return;
+          want.drive = n;
+          if (E) { S = E; musicDrive(E, n); }
+        } catch (er) {}
+      },
+      get drive() { return want.drive; },
+      get bpm() { try { return E ? E.M.bpm : 0; } catch (er) { return 0; } },
+      get lastHeart() { return want.low; },
       get playing() { try { return !!(E && E.M.on); } catch (er) { return false; } },
       get mode() { return want.mode; }
     },
@@ -1646,7 +1789,7 @@
     _names: NAMES.slice(),
     get _voices() { try { return E ? load(E, E.ac.currentTime) : 0; } catch (er) { return 0; } },
     // Render offline: cfg {dur, sr, music: bool, mode, biome, intensity, noFade, events: [[t, kind, a, b]]}
-    // kinds: 'sfx' name opts | 'mode' m | 'intensity' v | 'biome' i | 'slowmo' on | 'stop' | 'start'.
+    // kinds: 'sfx' name opts | 'mode' m | 'intensity' v | 'biome' i | 'slowmo' on | 'lastHeart' on | 'drive' n | 'stop' | 'start'.
     // Resolves to the rendered AudioBuffer.
     _offline: function (cfg) {
       try {
@@ -1672,6 +1815,8 @@
           else if (ev[1] === 'intensity') M.I = M.tI = clamp(+ev[2], 0, 1);
           else if (ev[1] === 'biome') musicBiome(e, ev[2], t);
           else if (ev[1] === 'slowmo') applySlow(e, !!ev[2], t);
+          else if (ev[1] === 'lastHeart') applyLow(e, !!ev[2], t);
+          else if (ev[1] === 'drive') musicDrive(e, clamp(Math.round(+ev[2]), 0, DRIVE_MAX));
           else if (ev[1] === 'stop') musicStop(e, t);
           else if (ev[1] === 'start') musicStart(e, t, cfg.mode || 'battle', cfg.biome || 0, M.I);
         }

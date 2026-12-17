@@ -452,11 +452,13 @@ function drawBody(e){
   const C=CR[e.type]||CR.mite;pose(e,C);
   const x=BK*e.x+BX,y=BK*(e.y-PZ)+BY,eth=e.eth&&!e.air;let sx=PX,sy=PY;if(e.sq>0){const k=1+.2*Math.sin(e.sq*Math.PI);sx*=k;sy*=k}
   if(PA){const c=Math.cos(PA)*BK,sn=Math.sin(PA)*BK;cx.setTransform(c*sx,sn*sx,-sn*sy,c*sy,x,y)}else cx.setTransform(BK*sx,0,0,BK*sy,x,y);
-  if(eth)cx.globalAlpha=.62+.12*Math.sin(gT*12);
+  if(eth)cx.globalAlpha=.62+.12*Math.sin(gT*12);else if(e.echo)cx.globalAlpha=.55+.1*Math.sin(gT*8+e.seed);
   const s=spr(e.type,C,r,fl?0:PF,PV,fl?1:0);cx.drawImage(s.c,s.x,s.y,s.w,s.h,s.ox,s.oy,s.aw,s.ah);
   if(C.l)C.l(e,look,r,fl);
   cx.setTransform(BK,0,0,BK,x,y);cx.lineJoin='round';
   if(e.type==='bomber'&&PV===1){cx.fillStyle='rgba(255,95,60,.08)';disc(0,0,72);cx.fill();cx.strokeStyle='rgba(255,95,60,.6)';cx.lineWidth=1.8;cx.setLineDash([6,5]);cx.lineDashOffset=-gT*24;cx.stroke();cx.setLineDash([])}
+  if(e.echo){cx.globalAlpha=1;cx.strokeStyle=hexA('#8fe3ff',.75);cx.lineWidth=1.6;cx.setLineDash([3,3]);cx.lineDashOffset=-gT*14;disc(0,0,r+3.5);cx.stroke();cx.setLineDash([])}
+  if(WV&&WV.ev==='blast'&&e.type!=='bomber'&&e.type!=='golden'){cx.strokeStyle=hexA('#ffa53c',.68+.2*Math.sin(gT*6+e.x*.05));cx.lineWidth=1.9;cx.setLineDash([4,4]);cx.lineDashOffset=gT*16;disc(0,0,r+4);cx.stroke();cx.setLineDash([])}
   if(e.type==='totem'&&e.cd<TELL.totem){cx.strokeStyle=e.col;cx.lineWidth=2;disc(0,0,r*(1.2+(TELL.totem-e.cd)));cx.stroke()}
   if(e.type==='shaman'&&e.cd<TELL.heal){cx.strokeStyle=hexA(e.col,.8);cx.lineWidth=2;disc(0,0,r*1.3+(TELL.heal-e.cd)*30);cx.stroke()}
   if(e.slowT>0||e.frz>0||(stillNow&&!e.thaw)){cx.strokeStyle=e.frz>0?'#e6fbff':'rgba(160,225,255,.8)';cx.lineWidth=(e.frz>0?3:1.6)*(e.ld?.6:1);disc(0,0,r+(e.ld?1:2.5));cx.stroke()}
@@ -655,7 +657,7 @@ function drawAim(){const v=aimVec(aim);if(!v){return}
     acc+=L;if(i<pts.length-1){cx.globalAlpha=.85*(1-acc/total);cx.strokeStyle=col;cx.lineWidth=1.8;disc(bx,by,6.5);cx.stroke()}}
   cx.globalAlpha=1;
   if(lv('twin')){cx.strokeStyle='rgba(169,198,245,.35)';cx.lineWidth=1.2;const base=Math.atan2(v.dy,v.dx);for(const o of [-1,1]){cx.beginPath();cx.moveTo(hero.x,hero.y);cx.lineTo(hero.x+Math.cos(base+o*.24)*90,hero.y+Math.sin(base+o*.24)*90);cx.stroke()}}
-  cx.font='800 11px '+FT;cx.textAlign='center';cx.textBaseline='middle';stext(ok?Math.round(v.pow*100)+'%':T('NO CHARGE'),hero.x,hero.y-hero.r-26,col,1.1);
+  cx.font='800 11px '+FT;cx.textAlign='center';cx.textBaseline='middle';stext(ok?(v.pow>=1?T('MAX'):Math.round(v.pow*100)+'%'):T('NO CHARGE'),hero.x,hero.y-hero.r-26,col,1.1);
 }
 function drawDrag(){const a=aim;if(a.pad)return;const z=WIDE?1:UIZ,R0=22*z,d=Math.hypot(a.x-a.sx,a.y-a.sy);cx.save();cx.lineCap='round';
   cx.globalAlpha=.07;cx.fillStyle=PAPER;cx.beginPath();cx.arc(a.sx,a.sy,R0,0,TAU);cx.fill();
@@ -694,11 +696,27 @@ function drawBanner(){if(!banner)return;const L=banner.life||2.3,t=banner.t,a=t<
   if(banner.sub){cx.font=F2;cx.letterSpacing='.4px';gtext(banner.sub,0,37,PAPER,4,1.5)}
   if(banner.sub2){cx.font=F2;cx.letterSpacing='.4px';gtext(banner.sub2,0,60,YEL,4,1.5)}cx.restore()}
 
+/* 1.2.30 next-flick nudge: while a new player is still learning to stay fast (waves 1-2, until the fast hint is learned),
+   a comet that has sat slow for 1.2 s with no aim shows the ghost drag again, pulled back away from the closest enemy,
+   and a ring pulses on that enemy. Drawing only: no rnd(), no gameplay change. */
+let nudge=null,restAt=-1;
+function nudgeHint(){
+  nudge=null;if(!hero||aim||state!=='play'||!WV||WV.phase!=='fight'||Math.hypot(hero.vx,hero.vy)>=S.vmax*S.blazeFrac){restAt=-1;return}
+  if(restAt<0||gT<restAt)restAt=gT;const it=gT-restAt-1.2;if(it<0)return;
+  let tg=null,bd=1e9;for(const e of E){if(e.dead||e.spawnT>0||e.x<0||e.x>AW||e.y<0||e.y>AH)continue;const d=Math.hypot(e.x-hero.x,e.y-hero.y);if(d<bd){bd=d;tg=e}}
+  if(!tg||bd<1)return;const ux=(tg.x-hero.x)/bd,uy=(tg.y-hero.y)/bd;nudge={ex:tg.x,ey:tg.y,ux,uy,t:it};
+  /* the hand stays inside the arena: a drag can start anywhere, so for a comet resting on a wall the gesture moves inward */
+  const room=Math.max(0,Math.min(ux>0?(hero.x-14)/ux:ux<0?(AW-14-hero.x)/-ux:1e9,uy>0?(hero.y-14)/uy:uy<0?(AH-14-hero.y)/-uy:1e9));
+  const p=(it*.8)%1.6,f=Math.min(1,p/1.1),L=28+f*70-Math.max(0,98-room),hx=hero.x-ux*L,hy=hero.y-uy*L;nudge.hx=hx;nudge.hy=hy;
+  cx.save();cx.globalAlpha=Math.min(1,it*3)*(p<1.1?1:Math.max(0,1-(p-1.1)*3));cx.strokeStyle=PAPER;cx.lineWidth=2;cx.setLineDash([4,5]);cx.beginPath();cx.moveTo(hero.x,hero.y);cx.lineTo(hero.x+ux*Math.min(bd,Math.max(L,40)*1.6),hero.y+uy*Math.min(bd,Math.max(L,40)*1.6));cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='rgba(5,8,20,.4)';disc(hx+.6,hy+2,10);cx.fill();cx.fillStyle=PAPER;disc(hx,hy,10);cx.fill();
+  cx.globalAlpha=Math.min(1,it*3)*.85;cx.lineWidth=2.5;disc(tg.x,tg.y,tg.r+7+3*Math.sin(it*7));cx.stroke();cx.restore()}
+
 function drawHints(){
   let msg=null,sub=null;
   if(!G.hints.flick&&R.wave<=1){msg=COARSE?T('Drag back anywhere, then release'):T('Click, drag back, then release');sub=T('Hold to slow time while you aim');
     if(!aim){const p=(gT*.8)%1.6,f=Math.min(1,p/1.1);cx.save();cx.globalAlpha=p<1.1?1:Math.max(0,1-(p-1.1)*3);const hx=hero.x+30,hy=hero.y+40+f*70;cx.strokeStyle=PAPER;cx.lineWidth=2;cx.setLineDash([4,5]);cx.beginPath();cx.moveTo(hero.x,hero.y);cx.lineTo(hero.x-(hx-hero.x)*1.6,hero.y-(hy-hero.y)*1.6);cx.stroke();cx.setLineDash([]);cx.fillStyle='rgba(5,8,20,.4)';disc(hx+.6,hy+2,10);cx.fill();cx.fillStyle=PAPER;disc(hx,hy,10);cx.fill();cx.restore()}}
-  else if(!G.hints.fast&&R.wave<=2){msg=T('Fast = you smash. Slow = you get hurt.');sub=T('Flick again before you stop to keep your chain going');if(R.bestChain>=6){G.hints.fast=1;save()}}
+  else if(!G.hints.fast&&R.wave<=2){msg=T('Fast = you smash. Slow = you get hurt.');sub=T('Flick again before you stop to keep your chain going');if(R.bestChain>=6){G.hints.fast=1;save()}else nudgeHint()}
   else if(!G.hints.charge&&R.wave<=3&&hero.charges===0){msg=T('Out of charges. The yellow dots refill.');sub=null;G.hints.charge=1}
   if(!msg)return;cx.textAlign='center';cx.textBaseline='middle';const fit=(s,wt,px)=>{cx.font=wt+' '+px+'px '+FT;const w=cx.measureText(s).width;if(w>AW-16)cx.font=wt+' '+(px*(AW-16)/w).toFixed(2)+'px '+FT};/* a long translation is set a little smaller instead of leaving the arena */
   fit(msg,800,15.5);const y=AH-58;stext(msg,AW/2,y,'#fff',1.5);if(sub){fit(sub,700,12.5);stext(sub,AW/2,y+22,'#bfe9e4',1.3)}
@@ -726,4 +744,4 @@ function renderHome(){
 /* ---------- test hooks ---------- */
 if(TEST){window.__fs={get G(){return G},get R(){return R},get S(){return S},get E(){return E},get WV(){return WV},get hero(){return hero},get state(){return state},newRun,flick,startWave,addCard,computeStats,gainXp,hurt,
   setSpeed:v=>{TSPD=v},HURTLOG,activateStorm,get OBS(){return OBS},get HAZ(){return HAZ},get LAS(){return LAS},get BUL(){return BUL},get MRK(){return MRK},mkCrawler,mkEnemy,addAffix,aimPath,killAll:()=>{for(const e of E)if(!e.dead)dmgEnemy(e,1e9,false,null,'test')},save,CARDS,EN,
-  get view(){return{OX,OY,SC,W,H,WIDE}}}}
+  get view(){return{OX,OY,SC,W,H,WIDE}},get nudge(){return nudge}}}
