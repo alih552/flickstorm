@@ -76,7 +76,8 @@ addEventListener('keydown',e=>{
     const lk=k.toLowerCase();
     if(lk==='r'&&vis($('cReroll'))){$('cReroll').click();e.preventDefault();return}
     if(lk==='b'&&vis($('cBan'))){$('cBan').click();e.preventDefault();return}
-    if(lk==='s'&&vis($('cSkip'))){$('cSkip').click();e.preventDefault();return}}
+    if(lk==='s'&&vis($('cSkip'))){$('cSkip').click();e.preventDefault();return}
+    if(lk==='s'&&vis($('bgWalk'))){$('bgWalk').click();e.preventDefault();return}}
   if(k==='Enter'||k===' '){
     if(focused){if(ae.classList&&ae.classList.contains('chip')){ae.click();e.preventDefault()}return}
     if(defaultAction(k==='Enter'))e.preventDefault()}

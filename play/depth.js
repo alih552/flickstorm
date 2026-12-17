@@ -22,7 +22,7 @@ const HEAT_STEP={hp:.25,spd:.03,bud:.1,gold:.2};
 const hr=n=>!!R&&(R.heat|0)>=n;
 const heatStepTxt=()=>T('Each level also adds +{0}% enemy health (half that for bosses), +{1}% enemy speed, +{2}% enemies, +{3}% gold and +25% score.',Math.round(HEAT_STEP.hp*100),Math.round(HEAT_STEP.spd*100),Math.round(HEAT_STEP.bud*100),Math.round(HEAT_STEP.gold*100));
 /* card and door texts follow Thin Mending */
-{const pd=CARDS.patch.d,sd=DOOR_REW.spring.d;CARDS.patch.d=()=>hr(4)?T('Heal 1 heart (Thin Mending)'):pd();DOOR_REW.spring.d=()=>hr(4)?T('Heal 1 heart (Thin Mending)'):sd()}
+{const pd=CARDS.patch.d,sd=DOOR_REW.spring.d;CARDS.patch.d=()=>thinM()?T('Heal 1 heart (Thin Mending)'):pd();DOOR_REW.spring.d=()=>thinM()?T('Heal 1 heart (Thin Mending)'):sd()}
 
 /* ---------- hero mastery: a mark for winning on Heat 3, 6 and 10 with each hero ---------- */
 const MARK_LV=[3,6,10];
@@ -49,6 +49,8 @@ Object.assign(TITLES,{
   rift7: {n:'Rift Regular',how:N_('Play 7 counted Daily Rifts')},
   mis50: {n:'Taskmaster',  how:N_('Complete 50 missions')},
   bdg6:  {n:'Decorated',   how:N_('Earn 6 different badges')},
+  pr10:  {n:'Cool Head',   how:N_('Reach Pressure 10')},
+  pr15:  {n:'Stormchaser', how:N_('Reach Pressure 15')},
 });
 /* the chosen title, translated: it is shown on the title screen and in the share text */
 const titleName=()=>G.title&&TITLES[G.title]&&G.titles&&G.titles[G.title]?T(TITLES[G.title].n):'';
@@ -65,12 +67,22 @@ ACH.push(
   {id:'mis50', n:'Taskmaster',      d:'Complete 50 missions',            c:g=>(g.mdone|0)>=50,rw:{title:'mis50'}},
   {id:'bdg6',  n:'Decorated',       d:'Earn 6 different badges',         c:g=>Object.keys(g.bdg||{}).length>=6,rw:{title:'bdg6'}},
 );
+/* 1.2.12: Pressure trophies. They read the record (G.rec.pr, kept at the end of each run), so a save that already
+   climbed gets them on the next check; the top one pays a comet skin in the storm's colours */
+SKINS.supercell={n:'Supercell',col:'#7a8cff',pt:'#ffcf3f'};
+const PR_TRO=[[10,'pr10'],[15,'pr15'],[20,'pr20']],prRec=g=>(g.rec&&g.rec.pr)|0;
+ACH.push(
+  {id:'pr10',  n:'Under Pressure',  d:'Reach Pressure 10',               c:g=>prRec(g)>=10,rw:{title:'pr10'}},
+  {id:'pr15',  n:'Front Runner',    d:'Reach Pressure 15',               c:g=>prRec(g)>=15,rw:{title:'pr15'}},
+  {id:'pr20',  n:'Top of the Storm',d:'Reach Pressure 20',               c:g=>prRec(g)>=20,rw:{skin:'supercell'}},
+);
 /* trophy progress for the goal list: [now, target] */
 const ACHP={first:g=>[g.tot.ends|0,1],chain25:g=>[g.bestChain,25],boss1:g=>[g.tot.bosses|0,1],risk:g=>[g.tot.risky|0,10],fusion:g=>[g.tot.fusions|0,1],w20:g=>[g.best,20],bounce:g=>[g.tot.bounces|0,2500],chests:g=>[g.tot.chests|0,25],
   chain60:g=>[g.bestChain,60],relics:g=>[g.tot.relics|0,5],lv25:g=>[g.bestLevel|0,25],kills:g=>[g.tot.kills|0,5000],roster:g=>[Object.keys(HEROES).filter(h=>g.heroes[h]).length,Object.keys(HEROES).length],
   codex:g=>[Object.keys(EN).filter(k=>g.seen&&g.seen[k]).length,Object.keys(EN).length],rush:g=>[g.bestRush|0,4],heat3:g=>[g.heatMax,3],
   deep40:g=>g.wins?[Math.max(30,(g.rec.end|0))-30,10]:[0,1],deep50:g=>(g.rec.end|0)>=40?[(g.rec.end|0)-30,20]:[0,1],deep60:g=>(g.rec.end|0)>=50?[(g.rec.end|0)-30,30]:[0,1],
-  heat6:g=>[g.heatMax,6],heat10:g=>[Math.max(0,maxWon(g)),10],seven:g=>[Object.keys(MARK_TITLE).filter(h=>g.mk[h+'3']).length,7],rift7:g=>[(g.rift&&g.rift.n)|0,7],mis50:g=>[g.mdone|0,50],bdg6:g=>[Object.keys(g.bdg||{}).length,6]};
+  heat6:g=>[g.heatMax,6],heat10:g=>[Math.max(0,maxWon(g)),10],seven:g=>[Object.keys(MARK_TITLE).filter(h=>g.mk[h+'3']).length,7],rift7:g=>[(g.rift&&g.rift.n)|0,7],mis50:g=>[g.mdone|0,50],bdg6:g=>[Object.keys(g.bdg||{}).length,6],
+  pr10:g=>[prRec(g),10],pr15:g=>[prRec(g),15],pr20:g=>[prRec(g),20]};
 
 /* ---------- end-of-run badges: what was unusual about this run (at most three, the rarer first) ---------- */
 const BLITZ_S=14*60;
@@ -108,7 +120,7 @@ function ensureDepth(){
   for(const k of ['wb','bw','rec','mk','titles','bdg'])if(!isObj(G[k]))G[k]={};
   if(!Array.isArray(G.rh))G.rh=[];
   for(const k of ['wb','bw'])for(const h in G[k]){const a=G[k][h];if(!HEROES[h]||!Array.isArray(a)){delete G[k][h];continue}for(let i=0;i<11;i++)a[i]=Math.max(0,Math.floor(+a[i]||0));a.length=11}
-  const r=G.rec;if(!isObj(r.endBy))r.endBy={};if(!isObj(r.rush))r.rush={};if(r.fast!==undefined&&!(isObj(r.fast)&&r.fast.t>0))delete r.fast;if(typeof r.hw0!=='number')r.hw0=-1;
+  const r=G.rec;if(!isObj(r.endBy))r.endBy={};if(!isObj(r.rush))r.rush={};if(r.fast!==undefined&&!(isObj(r.fast)&&r.fast.t>0))delete r.fast;if(typeof r.hw0!=='number')r.hw0=-1;if(typeof r.pr!=='number'||!(r.pr>=0))r.pr=0;
   G.rh=G.rh.filter(x=>isObj(x)&&typeof x.k==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(x.k)).slice(-RIFT_DAYS);
   if(G.rbest!==undefined&&!(isObj(G.rbest)&&typeof G.rbest.k==='string'))delete G.rbest;
   if(typeof G.dtry!=='string')G.dtry='';
@@ -167,6 +179,8 @@ function depthRunEnd(){ensureDepth();const rows=[],h=R.hero,normal=!R.daily&&!R.
   if(normal){const b=heatArr('bw',h);if(R.wave>b[H])b[H]=R.wave}
   if(normal&&R.wave>30){if(R.wave>(G.rec.end|0)){if((G.rec.end|0)>30)rows.push(`<div class="mdone">${ico('globe')} ${T('New record: deepest endless wave, {0}',R.wave)}</div>`);G.rec.end=R.wave}if(R.wave>(G.rec.endBy[h]|0))G.rec.endBy[h]=R.wave}
   if(R.rush){const rb=G.rec.rush[h]||(G.rec.rush[h]={b:0,t:0});rb.b=Math.max(rb.b|0,R.bosses|0)}
+  /* 1.2.7: the highest Pressure ever reached (any mode but Boss Rush, which has none); a line when an earlier record falls */
+  if(!R.rush&&(R.prMax|0)>(G.rec.pr|0)){if((G.rec.pr|0)>0)rows.push(`<div class="mdone">${ico('up')} ${T('New record: highest Pressure, {0}',R.prMax|0)}</div>`);G.rec.pr=R.prMax|0}
   const won=!!(R.won&&!R.rush),got=BADGES.filter(b=>{try{return badgeTest(b.id,won)}catch(e){return false}}).slice(0,3);
   R.badges=got.map(b=>b.id);for(const b of got)G.bdg[b.id]=(G.bdg[b.id]|0)+1;
   if(got.length){rows.push(`<div class="dbdg">${got.map(b=>`<span>${ico(b.i)} ${esc(T(b.n))}</span>`).join('')}</div>`);tel('badge',{ids:R.badges.join(','),mode:R.rush?'rush':R.daily?'daily':'normal'})}
@@ -186,13 +200,16 @@ function depthGoals(pr){ensureDepth();const hz=HEROES[G.hero]?G.hero:'nova',hn=H
   let mh=null,ml=99;for(const h of [hz].concat(Object.keys(HEROES).filter(x=>x!==hz))){if(!G.heroes[h])continue;const L=MARK_LV.find(L=>!G.mk[h+L]);if(L!=null&&L<=G.heatMax&&(h===hz||L<ml)){mh=h;ml=L;if(h===hz)break}}
   if(mh){const b=bestAt(ml,mh);pr.push({k:'mark',ic:'star',t:T('{0}: win on Heat {1} for a mark',HEROES[mh].name,ml),s:markRw(mh,ml)+' · '+T('best on Heat {0}: wave {1} / 30',ml,b),p:Math.min(.999,b/30)})}
   if((G.wins|0)>=1){const e=G.rec.end|0,TW=[40,50,60].find(x=>x>e);if(TW)pr.push({k:'deep',ic:'globe',t:T('Endless: reach wave {0}',TW),s:T('Deepest: wave {0} · pick Keep going after a win',Math.max(e,30)),p:Math.min(.999,Math.max(0,e-30)/(TW-30))})}
+  /* 1.2.7: a Pressure goal once a run has reached any Pressure: 10, then 15, then 20 (the top) */
+  /* 1.2.12: each step is a trophy, so the goal names its reward (and the nearest-trophy row below skips them) */
+  {const p=G.rec.pr|0,TP=[10,15,20].find(x=>x>p);if(p>0&&TP){const a=ACH.find(x=>x.id==='pr'+TP);pr.push({k:'pres',ic:'up',t:T('Reach Pressure {0}',TP),s:T('Highest: {0} · clear waves without losing a heart to climb',p)+(a&&!G.ach[a.id]?' · '+achRw(a):''),p:Math.min(.999,p/TP)})}}
   if((G.tot.bosses|0)>=1){const rb=G.rec.rush[hz]||{};if(!(rb.t>0))pr.push({k:'rush',ic:'skull',t:T('Boss Rush with {0}: beat all 4 bosses',hn),s:T('Best with {0}: {1} / 4',hn,rb.b|0),p:Math.min(.999,(rb.b|0)/4)})}
-  let bt=null;for(const a of ACH){if(G.ach[a.id]||!ACHP[a.id])continue;let v;try{v=ACHP[a.id](G)}catch(e){continue}const p=v[1]?Math.min(.999,Math.max(0,v[0])/v[1]):0;if(p<=0)continue;if(!bt||p>bt.p)bt={k:'tro',ic:'trophy',t:T('Trophy: {0}',T(a.n)),s:T(a.d)+' · '+fmt(Math.min(Math.max(0,v[0]),v[1]))+' / '+fmt(v[1]),p}}
+  let bt=null;for(const a of ACH){if(G.ach[a.id]||!ACHP[a.id]||PR_TRO.some(x=>x[1]===a.id))continue;let v;try{v=ACHP[a.id](G)}catch(e){continue}const p=v[1]?Math.min(.999,Math.max(0,v[0])/v[1]):0;if(p<=0)continue;if(!bt||p>bt.p)bt={k:'tro',ic:'trophy',t:T('Trophy: {0}',T(a.n)),s:T(a.d)+' · '+fmt(Math.min(Math.max(0,v[0]),v[1]))+' / '+fmt(v[1]),p}}
   if(bt)pr.push(bt)}
 /* once the Workshop is full, play goals come before gold rows */
 function depthOrder(out,pr){pr.sort((a,b)=>b.p-a.p);if(!wsFull())return out.concat(pr);const gold=x=>x.k==='mis'||x.k==='cache'||x.k==='forge'||x.k==='ws';
   /* play goals in a fixed order: the next Heat, the next mark, endless depth, Boss Rush, the nearest trophy */
-  const PRI={win:0,heat:1,mark:2,deep:3,rush:4,tro:5},play=pr.filter(x=>!gold(x)).sort((a,b)=>(PRI[a.k]==null?9:PRI[a.k])-(PRI[b.k]==null?9:PRI[b.k])||b.p-a.p);
+  const PRI={win:0,heat:1,mark:2,deep:3,pres:3.5,rush:4,tro:5},play=pr.filter(x=>!gold(x)).sort((a,b)=>(PRI[a.k]==null?9:PRI[a.k])-(PRI[b.k]==null?9:PRI[b.k])||b.p-a.p);
   return out.filter(x=>!gold(x)).concat(play,out.filter(gold),pr.filter(gold))}
 
 /* ---------- screens ---------- */
@@ -214,7 +231,7 @@ function openRecords(){ensureDepth();const hs=Object.keys(HEROES),rec=G.rec;
   const ht=`<div class="rtab"><div class="rh">${T('Hero')}</div><div class="rh">${T('Best wave')}</div><div class="rh">${T('Deepest')}</div><div class="rh">Boss Rush</div>${hs.map(h=>{const rb=rec.rush[h];return`<div class="rn${G.heroes[h]?'':' off'}">${esc(HEROES[h].name)}</div><div>${(G.bestBy||{})[h]||'-'}</div><div>${rec.endBy[h]||'-'}</div><div>${rb&&(rb.b||rb.t)?(rb.t?mmss(rb.t):rb.b+'/4'):'-'}</div>`}).join('')}</div>`;
   /* records */
   const kv=(k,v)=>`<div class="rrow"><span>${k}</span><b>${v}</b></div>`,fs=rec.fast;
-  const rr=kv(T('Best wave'),G.best||'-')+kv(T('Best score'),G.bestScore?fmt(G.bestScore):'-')+kv(T('Wins'),G.wins|0)+kv(T('Fastest win'),fs?`${mmss(fs.t)} · ${esc((HEROES[fs.h]||HEROES.nova).name)} · Heat ${fs.heat}`:'-')+kv(T('Deepest endless wave'),rec.end||'-')+kv(T('Longest chain'),G.bestChain|0)+kv(T('Best level in a run'),G.bestLevel|0)
+  const rr=kv(T('Best wave'),G.best||'-')+kv(T('Best score'),G.bestScore?fmt(G.bestScore):'-')+kv(T('Wins'),G.wins|0)+kv(T('Fastest win'),fs?`${mmss(fs.t)} · ${esc((HEROES[fs.h]||HEROES.nova).name)} · Heat ${fs.heat}`:'-')+kv(T('Deepest endless wave'),rec.end||'-')+kv(T('Highest Pressure'),rec.pr||'-')+kv(T('Longest chain'),G.bestChain|0)+kv(T('Best level in a run'),G.bestLevel|0)
     +kv('Boss Rush',G.rushWins?TN('{n} clear|{n} clears',G.rushWins)+' · '+T('best {0}',mmss(G.rushTime)):G.bestRush?T('best {0}/4',G.bestRush):'-')+kv(T('Best Daily Cache streak'),(G.daily&&G.daily.best)|0)+kv(T('Time played (real time, since this update)'),T('{0} min',Math.round((G.tot.rt||0)/60)));
   /* daily rift */
   const today=dayKey(),days=[];for(let i=RIFT_DAYS-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(dayKey(d))}

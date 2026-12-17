@@ -11,13 +11,13 @@ function updHUD(force){
   const hk=R.hp+'/'+S.maxHp+'/'+(R.aegis?1:0);
   if(force||hk!==hudKey){hudKey=hk;let h='';const hn=S.maxHp+(R.aegis?1:0),he=$('hearts');/* one row always: smaller hearts from 7, a counter from 9 */if(hn>8)h=`<span class="ht${R.hp>0?'':' e'}">${ico('heart')}</span><span class="hn">${R.hp}<i>/${S.maxHp}</i></span>`;else for(let i=0;i<S.maxHp;i++)h+=`<span class="ht${i<R.hp?'':' e'}">${ico('heart')}</span>`;if(R.aegis)h+='<span class="ht sh">'+ico('shield')+'</span>';he.classList.toggle('h7',hn>6&&hn<=8);he.innerHTML=h}
   const wt=$('waveT');const boss=WV&&WV.boss;const ev=WV&&WV.phase==='fight'?(WV.sp?SURP[WV.sp]:WV.ev?EVT[WV.ev]:null):null;const rwI=WV&&WV.phase==='fight'?[WV.rew,WV.rew2].filter(Boolean).map(id=>ico(DOOR_REW[id].i)).join(''):'';
-  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):'',rwS=!boss&&rwI?' · '+rwI:'',htS=!boss&&R.heat?' · '+ico('heat')+R.heat:'',label=pre+base+evS+rwS+htS;
+  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):'',rwS=!boss&&rwI?' · '+rwI:'',htS=(!boss&&R.heat?' · '+ico('heat')+R.heat:'')+(!R.rush&&R.pr?' · <span class="prc">'+ico('up')+(R.pr|0)+(R.pr>=PR_THIN&&PR_ON&&!hr(4)?'<span class="prth">'+ico('heart')+'½</span>':'')+'</span>':''),label=pre+base+evS+rwS+htS;
   if(wt.dataset.l!==label){wt.dataset.l=label;wt.innerHTML=label;let fs=WIDE?19:14;const mn=WIDE?13:11.5;wt.style.fontSize='';while(wt.scrollWidth>wt.clientWidth&&fs>mn){fs-=.5;wt.style.fontSize=fs+'px'}if(wt.scrollWidth>wt.clientWidth&&evS)wt.innerHTML=pre+base+rwS+htS;if(wt.scrollWidth>wt.clientWidth&&rwS)wt.innerHTML=pre+base+htS}wt.className=boss?'boss':'';
   let f=0;if(WV){if(WV.boss){const b=WV.boss0;f=b?1-clamp(b.hp/b.maxHp,0,1):1}else{let alive=0;for(const e of E)if(!e.dead&&EN[e.type])alive+=e.bc!=null?e.bc:EN[e.type].cost;f=WV.budget?clamp((WV.spent-alive)/WV.budget,0,1):1}if(WV.phase!=='fight')f=1}
   $('waveBar').firstChild.style.width=(f*100).toFixed(1)+'%';
   const gs=fmt(R.gold),gt=$('goldT');if(gt.dataset.v!==gs){gt.dataset.v=gs;gt.innerHTML=ico('gold')+' '+gs}
   $('xpbar').firstChild.style.width=(clamp(R.xp/R.xpNext,0,1)*100).toFixed(1)+'%';
-  const ls=T('LV {0}',R.level);if($('lvT').textContent!==ls)$('lvT').textContent=ls;
+  const held=R.pendLv>0&&tempoHold(),ls=T('LV {0}',R.level)+(held?' +'+R.pendLv:'');if($('lvT').textContent!==ls){$('lvT').textContent=ls;$('lvT').classList.toggle('held',held)}
   updSide();
 }
 
@@ -74,6 +74,7 @@ function cardHtml(o,i){const c=CARDS[o.id];return`<button class="card ${cardCls(
 let curOffer=null;
 function openPending(){
   if(R.pendRelic){R.pendRelic=Math.max(0,(R.pendRelic|0)-1);showRelics();return}
+  if(R.pendBarg){R.pendBarg=0;showBargain();return}
   if(R.pendBoon){const b=R.pendBoon;R.pendBoon=0;showCards(b);return}
   if(R.pendMys>0){R.pendMys--;state='cards';revealMystery(R.wave<=1&&R.hero==='jinx'&&R.kills===0);return}
   if(R.pendLv>0){showCards();return}
@@ -131,6 +132,15 @@ function pickDoor(d,n){
   openOv(`<div class="ovT ${d.rew2?'gold':''}">${d.rew2?T('DOUBLE REWARD!'):T('THE DOOR OPENS')}</div><div class="ovS">${T('Wave {0}',n)}</div><div class="cards"><button class="card my door" data-i="0"><div class="ic" style="color:${ev?ev.col:'#bfe9e4'}">${ico(ev?EVI[d.ev]||'warn':'calm')}</div><div class="tx"><div class="ra">${T('Behind the door')}</div><div class="nm" style="color:${ev?ev.col:'#bfe9e4'}">${ev?T(ev.n):T('QUIET WAVE')}</div><div class="ds">${ev?esc(T(ev.d)):T('A normal wave')}</div>${rs.map(r=>`<div class="fh">${ico(r.i)} ${T('Reward: {0}',T(r.n))}</div>`).join('')}</div></button></div><div class="ovB"><button class="btn big" id="dGo">${T('GO')}</button></div>`);
   const go=()=>{sfx('ui');resumePlay()};on('dGo',go);const c=document.querySelector('#ovc .card');if(c)c.onclick=()=>{if(ovReady())go()};
 }
+/* Bargain (1.2.19): two relics for 1 max heart (+2 Pressure when Pressure is on), or walk away (free). The heart is gone for the rest of the run */
+function showBargain(){
+  const pool=shuffle(bargPool());if(pool.length<2||S.maxHp<4){resumePlay();return}const prC=PR_ON&&!R.rush;
+  state='cards';curOffer=pool.slice(0,2).map(id=>({id,t:3}));sfx('legend');haptic(25);
+  openOv(`<div class="ovT red">${T('BARGAIN')}</div><div class="ovS">${prC?T('A flawless wave calls a bargain. Take a relic for the rest of the run, but lose 1 max heart and the storm grows. Or walk away.'):T('A flawless wave calls a bargain. Take a relic for the rest of the run, but lose 1 max heart. Or walk away.')}${hpTag()}</div><div class="cards">${curOffer.map(cardHtml).join('')}</div><div class="ovB"><button class="btn ghost" id="bgWalk">${T('Walk away')} <kbd>S</kbd><small>${T('keep your hearts')}</small></button></div>`);
+  document.querySelectorAll('#ovc .card .tx').forEach(t=>t.insertAdjacentHTML('beforeend','<div class="fh bad">'+ico('heart')+' '+(prC?T('Costs 1 max heart · Pressure +{0}',BARG_PR):T('Costs 1 max heart'))+'</div>'));
+  document.querySelectorAll('#ovc .card').forEach(b=>b.onclick=()=>{if(!ovReady())return;const o=curOffer[+b.dataset.i];R.bargN=(R.bargN|0)+1;if(prC){R.pr=Math.min(PR_MAX,(R.pr|0)+BARG_PR);R.prMax=Math.max(R.prMax|0,R.pr)}addCard(o.id,3);computeStats();sfx('relic');sfx('shieldBreak',{vol:.5});flash('255,60,100',.3);haptic(40);if(hero)txt(hero.x,hero.y-40,T('BARGAIN STRUCK'),'#ff6b8a',17,1.4);updHUD(true);resumePlay()});
+  on('bgWalk',()=>{if(!ovReady())return;sfx('ui');resumePlay()});
+}
 function showRelics(){
   const pool=shuffle(Object.keys(CARDS).filter(id=>CARDS[id].k==='r'&&!R.cards[id]&&!(R.rush&&id==='bumpking')));if(!pool.length){resumePlay();return}
   state='cards';curOffer=pool.slice(0,3+(G.ws.relic?1:0)+(R.hero==='sage'?1:0)).map(id=>({id,t:3}));sfx('legend');
@@ -141,7 +151,7 @@ function showRelics(){
 /* ---------- Rift Merchant: spend run gold (or hearts) for power now ---------- */
 const DEALS=[
   {id:'mys',  n:'Mystery Box',   i:'mystery', d:'A face-down card, usually a strong one',                 cost:()=>Math.max(20,Math.round(R.gold*.3)),ok:()=>true,          f:()=>{R.pendMys++}},
-  {id:'heal', n:'Healing Spring',i:'mend', d:()=>hr(4)?T('Restore half your missing hearts (Thin Mending)'):T('Restore all your hearts'),cost:()=>25+R.wave*3,ok:()=>R.hp<S.maxHp,f:()=>{R.hp=hr(4)?Math.min(S.maxHp,R.hp+Math.ceil((S.maxHp-R.hp)/2)):S.maxHp;updHUD(true)}},
+  {id:'heal', n:'Healing Spring',i:'mend', d:()=>thinM()?T('Restore half your missing hearts (Thin Mending)'):T('Restore all your hearts'),cost:()=>25+R.wave*3,ok:()=>R.hp<S.maxHp,f:()=>{R.hp=thinM()?Math.min(S.maxHp,R.hp+Math.ceil((S.maxHp-R.hp)/2)):S.maxHp;updHUD(true)}},
   {id:'chest',n:'Sealed Chest',  i:'chest', d:'Spin the chest reels: 1, 3 or 5 cards',               cost:()=>Math.max(30,Math.round(R.gold*.4)),ok:()=>true,          f:()=>{R.pendChest++;R.chests++;G.tot.chests++}},
   {id:'blood',n:'Blood Altar',   i:'pact', d:'Give up 1 max heart. Gain a random powerful ability',     cost:()=>0,hp:1,ok:()=>S.maxHp>2&&epicPool().length>0,            f:()=>{R.bloodHp=(R.bloodHp||0)+1;const id=pick(epicPool());addCard(id,2);return CARDS[id].n}},
   {id:'reroll',n:'Fate Tokens',  i:'reroll', d:'+2 card rerolls',                                     cost:()=>15+R.wave*2,ok:()=>true,                                 f:()=>{R.rerolls+=2}},
@@ -256,8 +266,8 @@ addEventListener('blur',()=>{if(state==='play')openMenu();if(aim&&aim.pad)aim=nu
 /* ---------- game over / victory ---------- */
 const SRCN={hit:N_('Comet'),ghost:N_('Ghost comets'),arc:N_('Arc Coil'),fire:N_('Wildfire'),psn:N_('Venom'),shard:N_('Splinters'),moon:N_('Moons'),hole:N_('Singularity'),det:N_('Detonator'),bomb:N_('Explosions'),shock:N_('Impact Wave'),storm:N_('STORM blast'),revive:N_('Second Wind'),vent:N_('Lava vents'),pinball:N_('Pinball Wizard'),bump:N_('Bumper King')};
 /* final-blow names and tips for the six newer kinds and their attacks */
-const KNAME={stomp:N_('a Lander impact'),shell:N_('a Mortar shell')};
-const KTIP={stomp:N_('Tip: a Lander marks the ring where it will land. Leave the ring, or be fast when it comes down.'),
+const KNAME={front:N_('a Storm Front stone'),eye:N_('a Storm Eye orb'),sweep:N_('a Storm Sweep beam'),stomp:N_('a Lander impact'),shell:N_('a Mortar shell')};
+const KTIP={sweep:N_('Tip: at Pressure 20, a Seer\'s beam stays lit and turns after you. Keep flying ahead of it instead of doubling back.'),eye:N_('Tip: from Pressure 18, dark orbs bend toward you for a moment after they are fired. Turn hard across their path to slip them.'),front:N_('Tip: from Pressure 15, a Storm Front drops a marked stone where you are every few seconds. Keep moving, or be fast when it lands.'),stomp:N_('Tip: a Lander marks the ring where it will land. Leave the ring, or be fast when it comes down.'),
   shell:N_('Tip: a Mortar shell bursts on its marked circle after a second. Leave the circle, or be fast when it lands.'),
   'touch:crawler':N_('Tip: every Convoy segment can be smashed. Flick along the line while you are fast.'),
   'touch:lurker':N_('Tip: a Sentry only moves while you are slow or aiming. Smash it while you are fast and it stands still.'),
@@ -268,7 +278,7 @@ const KTIP={stomp:N_('Tip: a Lander marks the ring where it will land. Leave the
 const enPic=k=>{const u=typeof enIcon==='function'?enIcon(k,36):'';return u?'<img class="eni" src="'+u+'" alt="" width="36" height="36" style="display:block;width:36px;height:36px">':'<span class="orb" style="color:'+EN[k].col+';width:22px;height:22px"></span>'};
 function killTip(s){if(!s)return'';if(KTIP[s])return T(KTIP[s]);if(s==='touch:boss')return T('Tip: bosses hit for 2 hearts. Keep flicking so you are never slow next to one.');if(s==='touch:bomber')return T('Tip: a Bomber blast only hurts while you are slow. Keep moving after you pop one.');if(s.startsWith('touch:'))return T('Tip: enemies only hurt you while you are slow. Flick again before you stop.');const k={spiked:N_('Tip: a Spiked elite hurts you if your hit does not kill it. Hit harder, or let abilities finish it.'),thorn:N_('Tip: a Thorn hurts you if your hit does not kill it. Hit it at full power, or let abilities finish it.'),dark:N_('Tip: purple dark orbs hurt even at full speed. Steer around them.'),bullet:N_('Tip: a fast comet smashes enemy orbs. Flick through them instead of waiting.'),laser:N_('Tip: a beam shows a thin warning line first. Flick out of that line.'),bomb:N_('Tip: blasts only hurt while you are slow. Keep moving near Bombers.'),vent:N_('Tip: lava vents glow before they erupt. Never stop on a glowing vent.')}[s];return k?T(k):''}
 function killerName(s){if(!s)return'';if(KNAME[s])return T(KNAME[s]);if(s.startsWith('touch:')){const t=s.slice(6);return t==='boss'?(WV&&WV.boss0&&WV.boss0.name?T(WV.boss0.name):T('the boss')):(EN[t]?T(EN[t].name):t)}const k={spiked:N_('a Spiked elite'),dark:N_('a dark orb'),bullet:N_('an enemy orb'),laser:N_('a laser beam'),thorn:N_('Thorn spikes'),bomb:N_('an explosion'),vent:N_('a lava vent')}[s];return k?T(k):''}
-function runScore(){return Math.round((R.wave*1000+R.kills*6+R.bestChain*25+R.level*60+R.bosses*1500)*(1+.25*(R.heat||0))*(1+omenSc()))}
+function runScore(){return Math.round((R.wave*1000+R.kills*6+R.bestChain*25+R.level*60+R.bosses*1500+(R.prSum|0)*150)*(1+.25*(R.heat||0))*(1+omenSc()))}
 function dmgReport(){const db=R.dmgBy||{};const rows=Object.keys(db).filter(k=>SRCN[k]&&db[k]>0).sort((a,b)=>db[b]-db[a]).slice(0,5);if(rows.length<2)return'';const mx=db[rows[0]],tot=rows.reduce((t,k)=>t+db[k],0)||1;
   return`<div class="dmgr"><div class="sect" style="margin:6px 0 4px">${T('Damage by source')}</div>${rows.map(k=>`<div class="dr"><span>${T(SRCN[k])}</span><i><b style="width:${(db[k]/mx*100).toFixed(1)}%"></b></i><em>${Math.round(db[k]/tot*100)}%</em></div>`).join('')}</div>`}
 function gameOver(){
@@ -288,10 +298,10 @@ function gameOver(){
   sfx('gameOver');mus('setMode','menu');
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length;
   setTimeout(()=>{
-  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff8a84">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':''}
+  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff8a84">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
   ${R.rush?"":`<div class="score">${T('SCORE')} <b>${fmt(score)}</b>${nbs?' <i>'+T('NEW HIGH SCORE')+'</i>':G.bestScore&&!R.daily?` <span>${T('best {0}',fmt(G.bestScore))}</span>`:''}</div>`}
   <div class="earn" id="earn">+0</div>
-  <div class="stats s4"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('chain')}</span></div><div class="stat"><b>${R.level}</b><span>${T('level')}</span></div><div class="stat"><b>${fmt(R.dmgDealt)}</b><span>${T('damage')}</span></div></div>
+  <div class="stats s4"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('chain')}</span></div>${R.prMax?`<div class="stat"><b>${R.prMax}</b><span>${T('peak pressure')}</span></div>`:`<div class="stat"><b>${R.level}</b><span>${T('level')}</span></div>`}<div class="stat"><b>${fmt(R.dmgDealt)}</b><span>${T('damage')}</span></div></div>
   ${DX}${achs.map(a=>`<div class="mdone tro">${ico('trophy')} ${T('Trophy: {0}',esc(T(a.n)))} · ${achRw(a)}</div>`).join('')}${nextUpHtml(3,!!R.daily)}${(()=>{const dr=dmgReport(),ch=Object.keys(R.cards).filter(id=>CARDS[id].k!=="h");return dr||ch.length?`<details class="cdx rd"${WIDE?' open':''}><summary class="sect">${T('Run details')}</summary>${dr}${ch.length?`<div class="chips">${ch.map(chipHtml).join("")}</div>`:''}</details>`:''})()}
   ${PUB&&(G.tot.ends|0)>=2?'<div class="foot" style="text-align:center;margin-top:10px">'+T('Playing in a browser? {0}: offline, no ads.',getApp('getAppO','over'))+'</div>':''}
   <div class="hbtns goB"><button class="btn big" id="goAgain">${T('PLAY AGAIN')}${R.daily?'<small>Daily Rift</small>':R.rush?'<small>Boss Rush</small>':''}</button>
@@ -339,10 +349,11 @@ function renderHome2(){
   const h=HEROES[G.hero]||HEROES.nova,run=G.run,fs=forgeStored(),mReady=(G.missions||[]).filter(m=>mProg(m)>=m.n).length;
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length,meta=(G.tot.ends|0)>0||G.best>0;
   if(telOn()&&!G.hints.stats&&!telNote){telNote=1;G.hints.stats=1;save()}
+  if(!meta&&G.hints.logv!==UPDLOG[0].v)G.hints.logv=UPDLOG[0].v;
   const ib=(id,ic,lab,dot,cls)=>'<button class="hib'+(cls?' '+cls:'')+'" id="'+id+'" aria-label="'+lab+'" title="'+lab+'">'+ico(ic)+(dot?'<span class="dot">'+dot+'</span>':'')+'</button>';
   const rush=G.tot.bosses>=1?'<button class="btn tile rush" id="bRush">'+ico('skull')+' Boss Rush<small>'+(G.rushTime?T('best time {0}',Math.floor(G.rushTime/60)+':'+String(G.rushTime%60).padStart(2,'0')):G.bestRush?T('best {0}/4',G.bestRush):T('4 bosses in a row'))+'</small></button>':'';
   const rift=!meta?'':(()=>{const d=dailySpec(),best=(G.dailyBest||{})[d.key],used=G.dtry===d.key;return'<button class="btn tile rift" id="bRift">'+ico('sun')+' Daily Rift<small>'+HEROES[d.hero].name+' · '+(used?(best?T('wave {0}',best):T('counted run: in progress')):T('counted run ready'))+'</small></button>'})();
-  $('home').innerHTML=`<div class="htop"><div class="cash">${gd(G.gold)}</div><div class="hic">${dailyReady()&&meta?ib('bDaily','gift',T('Daily Cache'),'!','gold'):''}${meta?ib('bMis','target',T('Missions'),mReady||''):''}${ib('bSet','gear',T('Settings'))}</div></div>
+  $('home').innerHTML=`<div class="htop"><div class="cash">${gd(G.gold)}</div><div class="hic">${dailyReady()&&meta?ib('bDaily','gift',T('Daily Cache'),'!','gold'):''}${meta?ib('bMis','target',T('Missions'),mReady||''):''}${ib('bNews','scroll',T('Update log'),newsUnseen()||'')}${ib('bSet','gear',T('Settings'))}</div></div>
   <div class="hL"><div class="logo">FLICK<span>ST<i></i>RM</span></div>${meta?'':`<div class="tag">${T('Fast, you are the weapon. Slow, you are the target.')}</div>`}
   <button class="heroline" id="bHeroes"><span class="orb${G.mk&&G.mk[G.hero+'10']?' crown':''}" style="color:${h.col}"></span>${h.name}${G.best?' · '+T('best wave {0}',G.best):''}</button>${depthHomeTitle()}
   ${meta?goalLine():''}
@@ -354,12 +365,12 @@ function renderHome2(){
     ${DESK?'<button class="btn ghost" id="bQuit">'+T('Quit to desktop')+'</button>':''}
   </div>
   ${(()=>{try{return !DESK&&!NAT&&/iP(hone|od|ad)/.test(navigator.userAgent)&&navigator.standalone===false&&!G.hints.a2hs?'<div class="a2hs" id="a2hs">'+T('Full screen and offline play: tap <b>Share</b>, then <b>Add to Home Screen</b>. Copy your save code first (Settings). <u>Got it</u>')+'</div>':''}catch(e){return''}})()}${telOn()&&telNote===1?'<div class="a2hs" id="telN">'+T('Flickstorm sends anonymous play statistics (such as waves reached and errors) to help improve the game. No name, no account. You can turn this off in Settings. <u>Got it</u>')+'</div>':''}
-  <div class="foot">${DESK||NAT?T('Version {0}',VERSION):PUB?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br>'+T('Version {0}',VERSION):T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br>'+T('Build {0}',BUILD)}</div></div>`;
+  <div class="foot">${DESK||NAT?'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':PUB?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br><button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br><button class="vlink" id="bVer">'+T('Build {0}',BUILD)+'</button>'}</div></div>`;
   const hb=(id,fn)=>{const el=$(id);if(el)el.onclick=()=>{unlockAudio();sfx('ui');fn()}};
   const fresh=(title,fn)=>{if(G.run)ask(title,T('Your saved run will be lost.'),T('Start'),T('Cancel'),()=>{G.run=null;fn()},true);else fn()};
   hb('bPlay',()=>fresh(T('Start a new run?'),startRun));
   hb('bCont',()=>{newRun(G.run.hero,G.run)});
-  hb('bHeroes',openHeroes);hb('hRules',openHeat);hb('bMis',openMissions);hb('bHow',openHow);hb('bDaily',openDaily);hb('bRift',startDaily);hb('bSet',openSettings);hb('bProf',openProfile);hb('bUpg',()=>meta?openUpgrades():openWorkshop());hb('bRush',()=>fresh(T('Start a Boss Rush?'),()=>newRun(G.hero,null,null,true)));hb('a2hs',()=>{G.hints.a2hs=1;save();renderHome2()});hb('telN',()=>{telNote=2;renderHome2()});wireNextUp(false);
+  hb('bHeroes',openHeroes);hb('hRules',openHeat);hb('bMis',openMissions);hb('bHow',openHow);hb('bDaily',openDaily);hb('bRift',startDaily);hb('bSet',openSettings);hb('bNews',openNews);hb('bVer',openNews);hb('bProf',openProfile);hb('bUpg',()=>meta?openUpgrades():openWorkshop());hb('bRush',()=>fresh(T('Start a Boss Rush?'),()=>newRun(G.hero,null,null,true)));hb('a2hs',()=>{G.hints.a2hs=1;save();renderHome2()});hb('telN',()=>{telNote=2;renderHome2()});wireNextUp(false);
   hb('bQuit',()=>ask(T('Quit Flickstorm?'),T('Your progress is saved.'),T('Quit'),T('Cancel'),quitGame));
   hb('hMinus',()=>{G.heat=Math.max(0,G.heat-1);save();renderHome2()});hb('hPlus',()=>{G.heat=Math.min(G.heatMax,G.heat+1);save();renderHome2()});
 }
@@ -385,7 +396,7 @@ function openUpgrades(){
 let sheetClose=null;
 /* title is the English name: it is the key for the translated heading and stays as it is for the checks and the play statistics.
    A sheet that redraws itself (after a purchase, a claim, a switch) keeps its scroll position */
-function openSheet(title,html,onClose){const keep=!$('sheet').hidden&&$('sheet').dataset.k===title?$('shB').scrollTop:0;$('sheet').hidden=false;$('sheet').dataset.k=title;$('shT').textContent=T(title);$('shB').innerHTML=html;$('shG').innerHTML=gd(G.gold);$('shG').style.visibility=/^(Settings|How to play)$/.test(title)?'hidden':'';$('shB').scrollTop=keep;sheetClose=onClose||null}
+function openSheet(title,html,onClose){const keep=!$('sheet').hidden&&$('sheet').dataset.k===title?$('shB').scrollTop:0;$('sheet').hidden=false;$('sheet').dataset.k=title;$('shT').textContent=T(title);$('shB').innerHTML=html;$('shG').innerHTML=gd(G.gold);$('shG').style.visibility=/^(Settings|How to play|Update log)$/.test(title)?'hidden':'';$('shB').scrollTop=keep;sheetClose=onClose||null}
 function closeSheet(silent){if($('sheet').hidden)return;const hbk=hubBack;hubBack=null;$('sheet').hidden=true;const f=sheetClose;sheetClose=null;if(!silent&&f)f();if(!silent&&state==='home'){if(hbk)hbk();else renderHome2()}}
 $('shX').onclick=()=>{sfx('ui');closeSheet()};
 function openWorkshop(){
@@ -468,7 +479,7 @@ function openHow(){
 function openSettings(){
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" class="${String(G.set[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
   const full=isFull(),oo=[[1,T('On')],[0,T('Off')]],lg=LANGS.includes(G.set.lang)?G.set.lang:'auto';
-  openSheet('Settings',`<button class="btn" id="sHow" style="width:100%;margin-bottom:12px">${ico('info')} ${T('How to play')}</button><div class="sect" style="margin-top:0">${ico('globe')} ${T('Language')}</div><div class="seg lgs">${[['auto',T('Auto')]].concat(LANGS.map(l=>[l,LNAME[l]])).map(([v,l])=>`<button data-lang="${v}" class="${lg===v?'on':''}">${l}</button>`).join('')}</div>
+  openSheet('Settings',`<button class="btn" id="sHow" style="width:100%;margin-bottom:12px">${ico('info')} ${T('How to play')}</button><button class="btn" id="sNews" style="width:100%;margin-bottom:12px">${ico('scroll')} ${T('Update log')}<small>${T('Version {0}',VERSION)}</small></button><div class="sect" style="margin-top:0">${ico('globe')} ${T('Language')}</div><div class="seg lgs">${[['auto',T('Auto')]].concat(LANGS.map(l=>[l,LNAME[l]])).map(([v,l])=>`<button data-lang="${v}" class="${lg===v?'on':''}">${l}</button>`).join('')}</div>
   ${DESK?`<div class="sect">${T('Display')}</div><div class="setrow">${T('Window')} <div class="seg"><button id="sFull" class="${full?'on':''}">${T('Fullscreen')}</button><button id="sWin" class="${full?'':'on'}">${T('Windowed')}</button></div></div>`:''}
   <div class="sect">${T('Sound')}</div><div class="setrow">${T('Sound effects')} ${seg('sfx',oo)}</div><div class="setrow">${T('Music')} ${seg('music',[[0,T('Off')],[.4,T('Low##music')],[.7,T('High##music')]])}</div>${IOSDEV?'<div class="ovS" style="text-align:left;margin:0 2px 10px">'+T('No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.')+'</div>':''}
   <div class="sect">${T('Play##settings')}</div><div class="setrow">${T('Aiming')} ${seg('aim',[['pull',T('Pull back')],['push',T('Push')]])}</div><div class="setrow">${T('Screen shake')} ${seg('shake',oo)}</div><div class="setrow">${T('Damage numbers')} ${seg('nums',oo)}</div><div class="setrow">${T('Screen flashes')} ${seg('flash',[[1,T('Full')],[0,T('Soft')]])}</div><div class="setrow">${T('Graphics')} ${seg('gfx',[['auto',T('Auto')],['high',T('High##graphics')],['low',T('Low##graphics')]])}</div>${COARSE?`<div class="setrow">${T('Vibration')} ${seg('haptics',oo)}</div><div class="setrow">${T('STORM button')} ${seg('storm',[['L',T('Left')],['R',T('Right')]])}</div>`:''}${NAT?`<div class="setrow">${T('Daily reminder')} <div class="seg"><button id="sRemOn" class="${G.set.remind?'on':''}">${T('On')}</button><button id="sRemOff" class="${G.set.remind?'':'on'}">${T('Off')}</button></div></div>`:''}
@@ -479,7 +490,7 @@ function openSettings(){
   /* a new language shows at once: the page text, the HUD labels and the reminders are written again; nothing else changes */
   document.querySelectorAll('#shB [data-lang]').forEach(b=>b.onclick=()=>{G.set.lang=b.dataset.lang;save();setLang();hudWide=null;layoutHud();remSync();sfx('ui');openSettings()});
   document.querySelectorAll('#shB .seg button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;if(k==='stats'&&+v===0){tel('stats_off',{});telFlush(false)}G.set[k]=isNaN(+v)?v:+v;applyVol();if(k==='gfx')applyGfx();save();sfx('ui');openSettings()});
-  hubGo('sHow',openHow,openSettings);
+  hubGo('sHow',openHow,openSettings);hubGo('sNews',openNews,openSettings);
   if(DESK){$('sFull').onclick=()=>{setFull(true);sfx('ui');setTimeout(openSettings,250)};$('sWin').onclick=()=>{setFull(false);sfx('ui');setTimeout(openSettings,250)}}
   $('sExp').onclick=()=>{save();let code='';try{const u8=new TextEncoder().encode(JSON.stringify(G));let bs='';for(let i=0;i<u8.length;i++)bs+=String.fromCharCode(u8[i]);code='FS1:'+btoa(bs)}catch(e){return}
     const fallback=()=>askText(T('Save code'),T('Copy this code and keep it somewhere safe.'),code,T('Copy'));
@@ -587,6 +598,23 @@ function remInit(){if(!NAT)return;/* reminders follow the device permission; a t
   document.addEventListener('visibilitychange',()=>{if(document.hidden)remSync()})}
 
 /* ---------- updates ---------- */
+/* ---------- update log ---------- */
+/* how many log entries are newer than the one the player last opened (a player from before the log sees the newest one) */
+function newsUnseen(){const m=(G.tot.ends|0)>0||G.best>0,s=G.hints.logv;if(!m)return 0;if(!s)return 1;const i=UPDLOG.findIndex(e=>e.v===s);return i<0?1:i}
+/* "16 hours ago", "2 days ago" in the player's language (Intl), or the plain date where Intl lacks it */
+function agoTxt(iso){const t=Date.parse(iso);if(!t)return'';const s=Math.max(0,(Date.now()-t)/1000);if(s<60)return T('just now');
+  const D=86400,u=s<3600?['minute',s/60]:s<D?['hour',s/3600]:s<14*D?['day',s/D]:s<60*D?['week',s/(7*D)]:s<365*D?['month',s/(30*D)]:['year',s/(365*D)];
+  try{return new Intl.RelativeTimeFormat(LTAG[LANG]||'en',{numeric:'always'}).format(-Math.floor(u[1]),u[0])}catch(e){return dayTxt(iso)}}
+function dayTxt(iso){const t=Date.parse(iso);if(!t)return'';try{return new Date(t).toLocaleDateString(LTAG[LANG]||'en',{day:'numeric',month:'short',year:'numeric'})}catch(e){return new Date(t).toISOString().slice(0,10)}}
+function openNews(){
+  const fresh=newsUnseen(),one=(e,i)=>'<div class="ule'+(i===0?' top':'')+'"><div class="ulh"><span class="ulv">'+esc(e.v)+'</span>'+(i<fresh?'<span class="ulnew">'+T('NEW##update log')+'</span>':'')+'<span class="ula" title="'+esc(dayTxt(e.at))+'">'+esc(agoTxt(e.at))+'</span></div>'
+    +'<div class="ult">'+esc(T(e.t))+'</div><ul>'+e.b.map(b=>'<li>'+esc(T(b))+'</li>').join('')+'</ul><div class="uld">'+esc(dayTxt(e.at))+'</div></div>';
+  const top=UPDLOG.slice(0,6),old=UPDLOG.slice(6);
+  openSheet('Update log','<div class="ulog"><p class="ulsub">'+T('You have version {0}. Flickstorm gets new updates often: here is what changed and when.',esc(VERSION))+'</p>'
+    +top.map(one).join('')+(old.length?'<details class="ulold"><summary>'+T('Earlier updates ({0})',old.length)+'</summary>'+old.map((e,i)=>one(e,i+6)).join('')+'</details>':'')+'</div>');
+  if(G.hints.logv!==UPDLOG[0].v){G.hints.logv=UPDLOG[0].v;save()}
+  tel('news_open',{fresh});
+}
 function checkUpdate(){if(DESK||NAT||location.protocol==='file:')return;try{fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/game\.js\?v=(\d+)/.exec(t||'');if(m&&+m[1]>BUILD){try{if(sessionStorage.fsUpd===m[1])return;sessionStorage.fsUpd=m[1]}catch(e){}if(state==='play'||state==='cards'||state==='pause'||state==='over'){updatePending=true}else{save();location.reload()}}}).catch(()=>{})}catch(e){}}
 
 /* ---------- boot ---------- */

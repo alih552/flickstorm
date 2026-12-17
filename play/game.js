@@ -10,7 +10,13 @@ const MRK=[];
    Lancer's aim line; hatch: a Nest's swell; crouch + air: a Hopper's landing mark; wake: a Lurker's shake; shell: a Mortar shell's flight.
    bombNear, thornNear: how close the comet must be (arena units) for a Bomber or a Thorn to show its nearness warning */
 const TELL={spit:.45,totem:.6,heal:.4,aim:.65,hatch:.7,crouch:.45,air:.75,wake:.3,lob:.5,shell:1.05,bombNear:90,thornNear:95};
-const hasPend=()=>R&&(R.pendLv>0||R.pendChest>0||R.pendMys>0||R.pendBoon||R.pendShop||R.pendRelic);
+const hasPend=()=>R&&(R.pendLv>0||R.pendChest>0||R.pendMys>0||R.pendBoon||R.pendShop||R.pendRelic||R.pendBarg);
+/* Bargain (1.2.19): a flawless normal wave from wave 6 may call a bargain: two relics, take one for 1 max heart and +2 Pressure
+   (BARG_PR, when Pressure is on), or walk away. At most once every 8 waves and twice a run; never on boss waves, Victory Lap, surprise waves, the Daily Rift or Boss Rush,
+   and only while you have 4+ max hearts (you keep at least 3). R.bargW = wave of the last offer, R.bargN = bargains taken */
+const BARG_W0=6,BARG_GAP=8,BARG_MAX=2,BARG_PR=2;
+const bargPool=()=>Object.keys(CARDS).filter(id=>CARDS[id].k==='r'&&!R.cards[id]&&!(R.banned&&R.banned[id]));
+const bargOk=v=>!!(R&&v&&!R.hitWave&&!v.boss&&!v.lap&&!v.sp&&!R.rush&&!R.daily&&v.w>=BARG_W0&&(!R.bargW||v.w>=R.bargW+BARG_GAP)&&(R.bargN|0)<BARG_MAX&&S.maxHp>=4&&R.hp>0&&bargPool().length>=2);
 const CALL={10:[N_('NICE!'),'#7ff6ff'],20:[N_('RAMPAGE!'),'#ffd25a'],35:[N_('UNSTOPPABLE!'),'#ff8a3c'],50:[N_('GODLIKE!'),'#ff5d8f'],75:[N_('SAVAGE!'),'#c58bff'],100:[N_('STORMBORN!'),'#ffffff'],150:[N_('BEYOND!'),'#9dff7a']};
 let callout=null;
 /* chain milestones: 5 (no words, just the hit) and every callout count; the hit grows with each step: a short hit-stop (35-85 ms),
@@ -51,7 +57,7 @@ function computeStats(){
   for(const id in R.cards){const c=CARDS[id];if(c&&c.f)c.f(s,R.cards[id])}
   if(WV&&WV.ev==='lucky'&&WV.phase==='fight')s.luck+=40;
   if(R.rush){s.maxHp+=3;if(WV)s.enemyHp*=WV.w>=40?.1:WV.w>=30?.2:WV.w>=20?.3:.65}
-  s.maxHp-=R.bloodHp||0;
+  s.maxHp-=(R.bloodHp||0)+(R.bargN|0);
   s.enemyHp*=1+HEAT_STEP.hp*R.heat;s.enemySpd*=1+HEAT_STEP.spd*R.heat;s.gold*=1+HEAT_STEP.gold*R.heat;
   if(dm('glass'))s.power*=1.8;if(dm('speed')){s.enemySpd*=1.25;s.gold*=1.5}if(dm('luck')){s.luck+=50;s.enemyHp*=1.4}if(dm('pinball'))s.bankMul*=1.4;if(dm('lava'))s.gold*=1.3;
   s.crit+=s.luck*.002;
@@ -68,7 +74,7 @@ function addCard(id,tier){
   R.order.push(id);
   computeStats();
   if(id==='hull')R.hp=Math.min(S.maxHp,R.hp+1);
-  if(id==='patch')R.hp=Math.min(S.maxHp,R.hp+(hr(4)?1:2));
+  if(id==='patch')R.hp=Math.min(S.maxHp,R.hp+(thinM()?1:2));
   if(id==='cap'||id==='pact')hero&&(hero.charges=Math.min(S.charges,hero.charges+(id==='pact'?2:1)));
   if(id==='aegis'&&cur.n===1)R.aegis=true;
   if(id==='titanh')R.hp=S.maxHp;
@@ -96,6 +102,7 @@ function newRun(heroId,snap,daily,rush,opt){
     for(let i=0;i<(G.ws.start||0);i++){const o=rollCard(15,true);addCard(o.id,o.t)}
     if(daily)daily.cards.forEach(id=>addCard(id,1));
     computeStats();R.hp=S.maxHp;
+    R.pr=rush||!PR_ON?0:Math.min(5,Math.floor((G.best|0)/6));R.prMax=R.pr;
     if(G.tot.runs>1&&!daily)R.pendBoon=1;
     /* the run's opening (waves 1-10) and, until the player has met one, the wave of the first surprise */
     if(!daily&&!rush){ensureSurp();R.ov=(G.tot.ends|0)>0||G.best>0?ri(0,OPENS.length-1):0;if(!G.sx.n)R.spG=ri(6,9)}
@@ -119,14 +126,40 @@ function newRun(heroId,snap,daily,rush,opt){
 function resetArena(){
   for(const a of [COM,E,BUL,LAS,PK,PT,TX,FIRE,SHD,RING,BOLT,HOLE,OBS,HAZ,MRK])a.length=0;
   hero=mkComet(AW/2,AH*.72,false);hero.charges=S.charges;hero.chargeT=0;hero.focus=S.focus;hero.inv=0;hero.emptyT=0;
-  FUSEFX.length=0;aim=null;ts=1;hitstop=0;killcam=0;shakeA=0;flashA=0;banner=null;chainPop=null;callout=null;lastChain=0;msFlashT=-9;kcZ=null;stillNow=false;
+  FUSEFX.length=0;ocCell=null;lsCell=null;lsOpen=null;splCell=null;aim=null;ts=1;hitstop=0;killcam=0;shakeA=0;flashA=0;banner=null;chainPop=null;callout=null;lastChain=0;msFlashT=-9;kcZ=null;stillNow=false;
 }
 function mkComet(x,y,ghost){const c={id:++cid,x,y,vx:0,vy:0,r:ghost?S.r*.75:S.r,ghost,blaze:false,bounces:0,trail:[],life:3,dist:0,lastFire:0,face:-Math.PI/2,dmgMul:1,dead:false};COM.push(c);return c}
 
+/* Pressure (1.2.6): every wave cleared without losing a heart raises it by 1 (up to 20); each heart lost lowers it by 2,
+   so every player settles near their own edge (hit on about one wave in three).
+   Each level: 8% more enemies packed into a slightly shorter wave, 3% faster, attacking 6% more often, the tougher kinds
+   and elites 5% sturdier (the small crowd kinds still pop in one hit), one extra elite (no chest) per 4 levels from
+   wave 3, and more score. Veterans start a little up (1 per 6 waves of their best, at most 5). Never in Boss Rush. XP per enemy is
+   divided by the crowd growth, so a bigger crowd does not level the run faster; gold grows 3% per level. */
+/* the test tools' single-feature checks see no Pressure: ?test pages unless the address also has &pr (the balance bot, prchk), and any page with &nopr */
+const PR_MAX=20,PR_ON=!/[?&]nopr\b/.test(location.search)&&(!TEST||/[?&]pr\b/.test(location.search));let prA=1;
+const prLv=()=>R&&!R.rush&&PR_ON?Math.min(PR_MAX,R.pr|0):0;
+function prSet(){prA=1+.06*prLv()}
+/* 1.2.7: from Pressure 12, Heat 4's Thin Mending is in force (healing halved), so a maxed build that heals faster than it is hit
+   still meets its edge. It lifts again when Pressure falls below 12. Card, door and merchant texts follow it.
+   Heart drops per kill are divided by the Pressure crowd growth (as XP is), so a bigger crowd does not drop more hearts */
+const PR_THIN=12,thinM=()=>hr(4)||prLv()>=PR_THIN;
+const PR_FRONT=15;
+/* 1.2.11 Storm Eye: from Pressure 18 (never on boss waves, never in Boss Rush) dark orbs bend toward the hero for their first
+   1.4 s, turning at most 1.2 rad/s, so a hero who turns hard across their path still slips them. Flying fast was a safe
+   autopilot at the top of Pressure; this reaches a fast hero (dark orbs hurt at any speed). b.sk = steering time left */
+const PR_EYE=18,EYE_T=1.4,EYE_TURN=1.2,eyeOn=()=>prLv()>=PR_EYE&&!!WV&&!WV.boss;
+/* 1.2.13 Storm Sweep: at Pressure 20 (never on boss waves, never in Boss Rush) a Seer's beam, once it fires, stays lit
+   SWEEP_ACT s and turns toward the hero at most SWEEP_TURN rad/s from where it was aimed. A hero who keeps flying ahead of it
+   outruns it; one who rests or doubles back into it is caught. l.sw marks a sweeping beam */
+const PR_SWEEP=20,SWEEP_ACT=.9,SWEEP_TURN=.8,sweepOn=()=>prLv()>=PR_SWEEP&&!!WV&&!WV.boss;
+/* 1.2.9 Storm Tempo: from Pressure 8 the fight is not broken up. Level-up, chest and mystery picks wait until the wave is cleared
+   (the LV label counts the held level-ups), and the pause after a clear and before the first group of the next wave are shorter */
+const PR_TEMPO=8,tempo=()=>prLv()>=PR_TEMPO,tempoHold=()=>tempo()&&!!WV&&WV.phase==='fight';
 function startWave(w){
-  R.wave=w;R.hitWave=false;const door=R.door;R.door=null;spkCd=1.5;
+  R.wave=w;R.hitWave=false;R.hitN=0;prSet();const door=R.door;R.door=null;spkCd=1.5;ocCell=null;lsCell=null;lsOpen=null;splCell=null;
   const boss=w%10===0,hk=1+HEAT_STEP.bud*R.heat;R.pw=0;
-  WV={w,boss,t:0,next:.7,spent:0,budget:boss?0:Math.round((12+w*5+w*w*.15)*hk*(w>=10?1.1:1)),dur:12+Math.min(w,26)*.5,eliteAt:[],eliteDone:[],golden:false,goldenAt:.5,goldenDone:false,phase:'fight',clearT:0,interT:0,bossDead:false,boss0:null};
+  WV={w,boss,t:0,next:tempo()?.35:.7,spent:0,budget:boss?0:Math.round((12+w*5+w*w*.15)*hk*(w>=10?1.1:1)),dur:12+Math.min(w,26)*.5,eliteAt:[],eliteDone:[],golden:false,goldenAt:.5,goldenDone:false,phase:'fight',clearT:0,interT:0,bossDead:false,boss0:null};
   /* waves 1-5 are the warm-up: the first group comes at once and the crowd is a little bigger (the spawner sends it in fewer, fuller groups) */
   if(w<=5){WV.next=.35;WV.budget=Math.round(WV.budget*1.15)}
   if(!boss){
@@ -149,6 +182,7 @@ function startWave(w){
   /* Victory Lap: the wave after a boss is a big crowd (about 150-190) of one-hit small kinds, no elites and no event (never in the Daily Rift, Boss Rush or a Quick Start's first wave) */
   const lap=!boss&&!sp&&R.lapW===w;if(R.lapW===w)R.lapW=0;
   if(lap){WV.lap=1;WV.ev=null;WV.eliteAt=[];WV.eliteDone=[];WV.guard=WV.guard2=-1;WV.budget=Math.round(Math.min(WV.budget*1.3,130));WV.next=.4}
+  {const P=prLv();WV.pr=P;if(P&&!boss&&!lap&&!sp){WV.budget=Math.round(WV.budget*(1+.08*P));WV.dur*=Math.max(.6,1-.025*P);if(w>=3)for(let i=0;i<Math.floor(P/4);i++){WV.eliteAt.push(rr(.2,.8));WV.eliteDone.push(false);(WV.prE||(WV.prE=[])).push(WV.eliteAt.length-1)}}}
   computeStats();buildObs(w,boss);buildHaz(w,boss);if(sp)surpArena(sp,w);
   const b=Math.floor((w-1)/10)%4,newRegion=b!==R.biome&&R.biome>=0&&!boss;if(b!==R.biome){R.biome=b;bgDirty=true;mus('setBiome',b)}
   if(boss){const bb=BOSSES[(w/10-1)%BOSSES.length];if(!(G.seen||{})['boss_'+bb.id])setTimeout(()=>toast(ico('skull')+' <b>'+esc(T(bb.name))+'</b>: '+esc(T(bb.d)),4200),1600);spawnBoss(w)}
@@ -161,10 +195,19 @@ function startWave(w){
   if(lap){const RH={ice:T('ice fields let you glide'),vent:T('lava vents erupt on anything slow'),portal:T('portals teleport your comet')},hz=HAZ[0]&&HAZ[0].k;
     banner={t:0,life:3.4,tag:(newRegion?T(BIOMES[b].name).toUpperCase()+' · ':'')+T('WAVE {0}',w),txt:T('VICTORY LAP'),sub:T('A crowd of weak enemies. Mow them down!'),sub2:newRegion&&hz?RH[hz]:'',col:'#9dff7a'};
     flash('157,255,122',.14);shake(4);haptic(40);RING.push({x:AW/2,y:AH*.36,r0:20,r1:AW*.62,t:0,life:.6,col:'#9dff7a',w:8})}
+  recWave(w);
   mus('setMode',boss?'boss':'battle');sfx(boss?'bossIntro':sp?'sp_'+sp:'waveStart');
   if(lv('stormc')&&R.storm<50&&R.stormT<=0)R.storm=50;
   updHUD(true);stormUI();
 }
+/* record chase (1.2.4): the wave that ties your best wave says so in its banner; starting the next one is a NEW RECORD moment
+   with a STORM top-up, once per run. Never in Boss Rush, and only once a best of wave 5 exists. Draws no rnd(), so waves and the
+   Daily Rift play out the same */
+function recWave(w){const b=G.best|0;if(!R||R.rush||b<5||!banner)return;
+  if(w===b){banner.rec=T('YOUR BEST: WAVE {0}',b);return}
+  if(w!==b+1||R.recD)return;R.recD=1;banner.rec=T('NEW RECORD');banner.recHot=1;banner.life=Math.max(banner.life||2.3,3);
+  flash('255,210,90',.16);shake(4);haptic(50);RING.push({x:AW/2,y:AH*.36,r0:24,r1:AW*.62,t:0,life:.6,col:'#ffd25a',w:8});RING.push({x:AW/2,y:AH*.36,r0:10,r1:AW*.42,t:0,life:.45,col:'#fff3c4',w:4});
+  sfx('legend',{vol:.8});gainStorm(30)}
 function buildObs(w,boss){
   OBS.length=0;let L=null;
   if(boss){const k=Math.floor(w/10-1)%BOSSES.length;L=k===0?LAYOUTS[6]:k===2?[[86,210,15],[314,210,15],[86,520,15],[314,520,15]]:k===3?LAYOUTS[7]:om('pinball')?LAYOUTS[1]:null}
@@ -238,6 +281,7 @@ function mkEnemy(t,x,y,el,delay){
   const e={type:t,x,y,vx:0,vy:0,kx:0,ky:0,r:d.r*(el?1.35:1),hp:d.hp*hm,maxHp:d.hp*hm,spd:d.spd*(.84+Math.min(w,40)*.012)*S.enemySpd*(el?.85:1),mass:d.mass*(el?2.2:1),ai:d.ai,col:d.col,dmg:d.dmg,xp:d.xp*(el?7:1),gold:d.gold*(el?10:1),elite:!!el,boss:false,
     t:0,cd:rr(.8,2.4),flash:0,spawnT:.75+(delay||0),stun:0,slowT:0,frz:0,burn:0,burnDps:0,burnTick:0,psn:0,psnS:0,psnTick:0,seed:rnd()*99,face:0,dir:rnd()<.5?-1:1,st:0,stT:0,da:0,lh:{},moonCD:0,dead:false,life:0};
   e.face=Math.atan2((hero?hero.y:AH/2)-y,(hero?hero.x:AW/2)-x);
+  {const P=WV&&WV.pr||0;if(P&&!WV.boss){e.spd*=1+.03*P;e.xp/=1+.08*P;e.gold*=(1+.03*P)/(1+.08*P);if(el||!FOD[t]){e.hp*=1+.05*P;e.maxHp*=1+.05*P}}}
   if(WV&&WV.lap&&FOD[t]&&!el){e.hp*=.5;e.maxHp*=.5;e.xp*=.6;e.gold*=.6}/* Victory Lap: one-hit crowds */
   const ev=WV&&WV.ev;if(ev==='swarm'){e.hp*=.6;e.maxHp*=.6;e.xp*=.8}else if(ev==='frenzy'){e.spd*=1.35;e.xp*=1.6;e.gold*=1.6}else if(ev==='giant'&&t!=='golden'){e.r*=1.35;e.hp*=2.2;e.maxHp*=2.2;e.mass*=1.6;e.xp*=2;e.gold*=2}else if(ev==='gold')e.gold*=2;
   if(G.seen&&!G.seen[t]){G.seen[t]=1;if(d.intro)toast('<b style="color:'+d.col+'">'+esc(T(d.name))+'</b>: '+esc(T(d.d)),4200)}
@@ -292,7 +336,7 @@ function updSpawner(dt){
     }
     for(let i=0;i<v.eliteAt.length;i++)if(!v.eliteDone[i]&&v.spent>=v.budget*v.eliteAt[i]){v.eliteDone[i]=true;
       const pool=spawnPool(v.w).filter(x=>x.id!=='mite'&&x.id!=='runner'&&x.id!=='totem'&&x.id!=='leech'&&x.id!=='crawler'&&x.id!=='nest');const t=wpick(pool.length?pool:spawnPool(v.w),x=>x.wt);
-      const p=edgePoint(200);const e=mkEnemy(t.id,p.x,p.y,true,.3);if(v.guard===i)e.guard=1;if(v.guard2===i){e.guard=1;e.xp=0;e.gold=0}/* the Royal Court omen's extra elite drops nothing */addAffix(e,v.w);txt(clamp(p.x,60,AW-60),clamp(p.y,40,AH-40),'ELITE','#ffd25a',16,1.2)}
+      const p=edgePoint(200);const e=mkEnemy(t.id,p.x,p.y,true,.3);if(v.guard===i||v.prE&&v.prE.includes(i))e.guard=1;if(v.guard2===i){e.guard=1;e.xp=0;e.gold=0}/* the Royal Court omen's extra elite drops nothing */addAffix(e,v.w);txt(clamp(p.x,60,AW-60),clamp(p.y,40,AH-40),'ELITE','#ffd25a',16,1.2)}
     if(v.golden&&!v.goldenDone&&v.spent>=v.budget*v.goldenAt){v.goldenDone=true;const p=edgePoint(220);const g=mkEnemy('golden',p.x,p.y,false,0);g.spawnT=.4;sfx('golden');toast(ico('gold')+' '+T('A <b>Bounty</b> appeared. Catch it!'),1800,true)}
   }
   /* a fusion that has waited a whole wave for an elite drops its core by itself */
@@ -307,13 +351,22 @@ function waveCleared(){
   for(const p of PK)p.pull=true;for(const b of BUL)sparks(b.x,b.y,b.dark?'#c58bff':'#ffb3c0',3,120);BUL.length=0;LAS.length=0;MRK.length=0;
   for(const e of E)if(e.type==='golden'&&!e.dead)escapeE(e);
   const bonus=Math.round((4+v.w*1.5)*S.gold);R.gold+=bonus;G.tot.gold+=bonus;
+  let prS='';if(!R.rush&&PR_ON){const p0=R.pr|0;R.pr=!R.hitWave?Math.min(PR_MAX,p0+1):Math.max(0,p0-2*(R.hitN|0));R.prMax=Math.max(R.prMax|0,R.pr);R.prSum=(R.prSum|0)+p0;
+    if(R.pr>p0)prS=' · '+(R.pr>=PR_MAX?T('PRESSURE MAX'):T('PRESSURE {0}',R.pr));else if(R.pr<p0)prS=' · '+T('PRESSURE EASED TO {0}',R.pr);
+    if(!hr(4)&&R.pr>=PR_THIN&&p0<PR_THIN){prS+=' · '+T('Thin Mending').toLocaleUpperCase();if(!G.hints.prthin){G.hints.prthin=1;setTimeout(()=>toast(ico('heart')+' '+T('<b>Pressure {0}</b>: Thin Mending. Healing is halved while your Pressure stays at {0} or more.',PR_THIN),5200),1400)}}
+    if(R.pr>=PR_TEMPO&&p0<PR_TEMPO){prS+=' · '+T('Storm Tempo').toLocaleUpperCase();if(!G.hints.prtempo){G.hints.prtempo=1;setTimeout(()=>toast(ico('up')+' '+T('<b>Pressure {0}</b>: Storm Tempo. Level-up picks wait until the wave is clear, and the next wave comes sooner.',PR_TEMPO),5200),1400)}}
+    if(R.pr>=PR_FRONT&&p0<PR_FRONT){prS+=' · '+T('Storm Front').toLocaleUpperCase();if(!G.hints.prfront){G.hints.prfront=1;setTimeout(()=>toast(ico('warn')+' '+T('<b>Pressure {0}</b>: Storm Front. Every few seconds a marked stone falls where you are. Keep moving: it smashes enemies too.',PR_FRONT),5600),1400)}}
+    if(R.pr>=PR_EYE&&p0<PR_EYE){prS+=' · '+T('Storm Eye').toLocaleUpperCase();if(!G.hints.preye){G.hints.preye=1;setTimeout(()=>toast(ico('darkorb')+' '+T('<b>Pressure {0}</b>: Storm Eye. Dark orbs bend toward you for a moment after they are fired. Turn hard across their path to slip them.',PR_EYE),5600),1400)}}
+    if(R.pr>=PR_SWEEP&&p0<PR_SWEEP){prS+=' · '+T('Storm Sweep').toLocaleUpperCase();if(!G.hints.prsweep){G.hints.prsweep=1;setTimeout(()=>toast(ico('warn')+' '+T('<b>Pressure {0}</b>: Storm Sweep. A Seer\'s beam stays lit for a moment and turns after you. Keep flying ahead of it.',PR_SWEEP),5600),1400)}}
+    if(R.pr>p0&&!G.hints.press){G.hints.press=1;setTimeout(()=>toast(ico('up')+' '+T('<b>Pressure</b> rises after every wave you clear without losing a heart: more enemies, faster, more score. Losing hearts eases it.'),5200),1400)}}
+  if(bargOk(v)){R.bargW=v.w;R.pendBarg=1}
   if(!R.hitWave){R.nohit++;mbest('nohit',R.nohit);if(R.nohit>(R.nohitB|0))R.nohitB=R.nohit;if(v.boss)R.bossClean=(R.bossClean|0)+1}else R.nohit=0;
   if(R.contract&&R.contract.w===v.w){const k=R.contract;R.contract=null;if(!R.hitWave){const g=k.bet*3;R.gold+=g;G.tot.gold+=g;txt(hero.x,hero.y-40,T('CONTRACT PAID +{0}',fmt(g)),'#ffd25a',18,1.6);sfx('jackpot')}}
   if(v.dk==='risk'||v.dk==='myst'){G.tot.risky=(G.tot.risky||0)+1;R.riskT=(R.riskT|0)+1}
-  const ml=lv('mend');if(ml){R.mendK=(R.mendK||0)+1;if(R.mendK>=[0,4,3,2][ml]*(hr(4)?2:1)){R.mendK=0;if(R.hp<S.maxHp){R.hp++;txt(hero.x,hero.y-30,'REJUVENATE +1 HP','#ff7aa0',15,1);sfx('heal');updHUD(true)}}}
+  const ml=lv('mend');if(ml){R.mendK=(R.mendK||0)+1;if(R.mendK>=[0,4,3,2][ml]*(thinM()?2:1)){R.mendK=0;if(R.hp<S.maxHp){R.hp++;txt(hero.x,hero.y-30,'REJUVENATE +1 HP','#ff7aa0',15,1);sfx('heal');updHUD(true)}}}
   const rw=[v.rew,v.rew2].filter(Boolean).map(id=>grantRew(id,v.w)).filter(Boolean);
   if(v.sp&&SURP[v.sp].rw){const g=grantRew(SURP[v.sp].rw,v.w);if(SURP[v.sp].rw==='card')R.pendBoon=3;if(g)rw.push(g)}
-  banner={t:0,txt:v.boss?T('BOSS DOWN'):T('WAVE CLEAR'),sub:T('+{0} GOLD',bonus)+(rw.length?' · '+rw.join(' · '):'')+(!R.hitWave?' · '+T('FLAWLESS'):''),col:v.boss?'#ffd25a':'#9dff7a'};
+  banner={t:0,txt:v.boss?T('BOSS DOWN'):T('WAVE CLEAR'),sub:T('+{0} GOLD',bonus)+(rw.length?' · '+rw.join(' · '):'')+(!R.hitWave?' · '+T('FLAWLESS'):'')+prS,col:v.boss?'#ffd25a':'#9dff7a'};
   if(!v.clrS)sfx('waveClear');mus('setMode','shop');computeStats();stormUI();
   if(!R.rush)mbest('wave',v.w);
   /* hot opening: every normal run gets a chest by wave 2, and that chest always lands at least a pair (3 cards) */
@@ -324,7 +377,7 @@ function waveCleared(){
 function grantRew(id,w){
   switch(id){
     case 'purse':case 'hoard':{const g=Math.round((id==='purse'?12+w*2.5:35+w*6)*S.gold*(1+.15*(G.ws.path||0)));R.gold+=g;G.tot.gold+=g;return T('+{0} GOLD',g)}
-    case 'spring':{const n=hr(4)?1:2;R.hp=Math.min(S.maxHp,R.hp+n);updHUD(true);return TN('+{n} HP',n)}
+    case 'spring':{const n=thinM()?1:2;R.hp=Math.min(S.maxHp,R.hp+n);updHUD(true);return TN('+{n} HP',n)}
     case 'fate':R.rerolls+=2;return T('+2 rerolls');
     case 'insight':gainXp(R.xpNext*.5);return T('+XP');
     case 'chest':R.pendChest++;R.chests++;G.tot.chests++;return T('+chest');
@@ -336,14 +389,14 @@ function grantRew(id,w){
 const needDoor=n=>!(R&&R.rush)&&n>=((G.tot.ends|0)>0||G.best>0?2:3)&&n%5!==0;
 function waveFlow(rdt){
   const v=WV;
-  if(v.phase==='clear'){v.clearT+=rdt;if(v.clrS&&(killcam<=0||v.clearT>KCAM)){v.clrS=0;sfx('waveClear')}if(v.clearT>(v.w<=5?1:1.35)&&!PK.some(p=>p.t==='chest')){v.phase='inter';v.interT=0;
+  if(v.phase==='clear'){v.clearT+=rdt;if(v.clrS&&(killcam<=0||v.clearT>KCAM)){v.clrS=0;sfx('waveClear')}if(v.clearT>(tempo()?.85:v.w<=5?1:1.35)&&!PK.some(p=>p.t==='chest')){v.phase='inter';v.interT=0;
     if(v.w%5===0)R.pendShop=1;
     if(R.rushDone&&!R.wonShown){R.wonShown=true;showRushWin();return}
     if(R.won&&!R.endless&&!R.wonShown){R.wonShown=true;showVictory();return}}}
   else if(v.phase==='inter'){
     if(hasPend())return;
     v.interT+=rdt;
-    if(v.interT>.5){
+    if(v.interT>(tempo()?.25:.5)){
       if(!R.door&&needDoor(R.wave+1)&&R.spW!==R.wave+1&&R.lapW!==R.wave+1){showPaths();return}
       G.run=snapshot();save();
       if(updatePending){location.reload();return}
@@ -360,6 +413,17 @@ function waveFlow(rdt){
    G.sx: {dry, n: surprises met, k: {id: times met}, last: id} */
 const SP_IDS=Object.keys(SURP),SP_DRY=14;
 let stillNow=false;
+/* Still Wave: once every enemy of the wave is out, the last one left thaws and moves even while you are fast, so a lone
+   Warden frozen in a corner with its shield toward you can never stall the wave (1.2.10) */
+function stillThaw(){let last=null,n=0;for(const e of E)if(!e.dead&&EN[e.type]){if(++n>1)return;last=e}
+  if(!last||last.thaw)return;last.thaw=1;RING.push({x:last.x,y:last.y,r0:last.r,r1:last.r*2.6,t:0,life:.35,col:'#9fd8ff',w:4});sparks(last.x,last.y,'#e6fbff',8,200);txt(last.x,last.y-last.r-10,'THAWED','#9fd8ff',13,.8);sfx('fade',{vol:.5})}
+/* Last Warden wavers (1.2.20): once a normal wave is fully out (budget spent, every elite in), a shielded Warden left as the wave's
+   only enemy is worn out: its shield turns at LW_TURN of its speed (e.lone; it stays so for the rest of the wave), and a regenerating elite stops healing. The end of a
+   wave can no longer become a long circling standoff; a quick flank lands the back hit. Never on boss waves. */
+const LW_TURN=.4;
+function loneWarden(){const v=WV;if(v.boss||v.spent<v.budget||(v.eliteDone&&v.eliteDone.some(d=>!d)))return;let last=null,n=0;for(const e of E)if(!e.dead&&EN[e.type]){if(++n>1)return;last=e}
+  if(!last||last.lone||last.type!=='warden'||last.boss)return;last.lone=1;RING.push({x:last.x,y:last.y,r0:last.r,r1:last.r*2.4,t:0,life:.35,col:'#ffc46b',w:4});sparks(last.x+Math.cos(last.face)*last.r*1.2,last.y+Math.sin(last.face)*last.r*1.2,'#ffd9a0',8,200);txt(last.x,last.y-last.r-10,'WAVERING','#ffc46b',13,.8);sfx('shield',{vol:.4,pitch:.7});
+  if(!G.hints.lw){G.hints.lw=1;toast(ico('shield')+' '+T('The last <b>Warden</b> of a wave is worn out: its shield turns slowly. Fly around it and hit it from behind.'),4200);save()}}
 function ensureSurp(){if(!G.sx||typeof G.sx!=='object'||Array.isArray(G.sx))G.sx={};const x=G.sx;x.dry=Math.max(0,Math.floor(+x.dry||0));x.n=Math.max(0,Math.floor(+x.n||0));if(!x.k||typeof x.k!=='object'||Array.isArray(x.k))x.k={};if(typeof x.last!=='string')x.last=''}
 const spOk=w=>!!R&&!R.daily&&!R.rush&&w>=6&&w%5!==0;
 const surpChance=dry=>dry>=SP_DRY?1:.03+.012*dry;
@@ -392,10 +456,16 @@ function updSurp(dt){const v=WV;if(v.phase!=='fight')return;
     for(let i=0;i<n;i++){const live=E.filter(e=>!e.dead&&e.spawnT<=0&&!e.boss),tg=live.length&&rnd()<.55?pick(live):null;
       const x=clamp(tg?tg.x+rr(-26,26):rr(50,AW-50),40,AW-40),y=clamp(tg?tg.y+rr(-26,26):rr(90,AH-90),50,AH-50);
       MRK.push({k:2,x,y,r:48,t:-i*.25,life:1.2,sx:x+rr(-90,90),sy:-50})}}}}
+/* Storm Front: from Pressure 15 (never on boss waves, never in Boss Rush) a marked stone falls where you are every few seconds.
+   Be gone or be fast when it lands; it smashes enemies too. Faster as Pressure climbs (4.6 s at 15, 2.6 s at 20). */
+function updFront(dt){const v=WV;if(v.frT==null)v.frT=2.5;v.frT-=dt;if(v.frT>0)return;
+  v.frT=Math.max(2.6,4.6-.4*(prLv()-PR_FRONT))*rr(.9,1.1);
+  const x=clamp(hero.x+rr(-16,16),40,AW-40),y=clamp(hero.y+rr(-16,16),50,AH-50);
+  MRK.push({k:2,x,y,r:44,t:0,life:1.3,sx:x+rr(-90,90),sy:-50,fr:1});R.frN=(R.frN|0)+1;sfx('ventWarn',{vol:.45})}
 function stoneBurst(m){
   RING.push({x:m.x,y:m.y,r0:6,r1:m.r*1.15,t:0,life:.32,col:'#ffcf3f',w:7});burst(m.x,m.y,'#ffe7a8',14,320);shatter(m.x,m.y,'#c9b48c',6,260);
   for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.spawnT>0)continue;const q=Math.hypot(e.x-m.x,e.y-m.y);if(q<m.r+e.r*.5){dmgEnemy(e,e.boss?S.power*1.5:S.power*2.2+e.maxHp*.35,false,null,'stone');if(!e.boss&&!e.dead){const k=220/e.mass;e.kx+=(e.x-m.x)/(q||1)*k;e.ky+=(e.y-m.y)/(q||1)*k}}}
-  if(WV&&WV.phase==='fight'&&!hero.blaze&&Math.hypot(hero.x-m.x,hero.y-m.y)<m.r*.85+hero.r*.3)hurt(1,m.x,m.y,'stone');
+  if(WV&&WV.phase==='fight'&&!hero.blaze&&Math.hypot(hero.x-m.x,hero.y-m.y)<m.r*.85+hero.r*.3)hurt(1,m.x,m.y,m.fr?'front':'stone');
   sfx('explode',{size:.7,vol:.6});shake(3.5)}
 /* The Current: trains of small kinds come out of one side and drift across; whatever reaches the far side is gone */
 function spawnFlow(v){const n=ri(4,7),t=v.w>=5&&rnd()<.2?'bomber':rnd()<.35?'runner':'mite',cost=enCost(t,v.w),m=Math.max(1,Math.min(n,Math.ceil((v.budget-v.spent)/cost)));
@@ -426,6 +496,9 @@ function flick(dx,dy,pow){
     const base=Math.atan2(dy,dx);
     const live=COM.filter(c=>c.ghost&&!c.dead).length;
     for(const o of offs.slice(0,Math.max(0,6-live))){const a=base+o*.24;const g=mkComet(hero.x,hero.y,true);g.vx=Math.cos(a)*sp;g.vy=Math.sin(a)*sp;g.blaze=true;g.dmgMul=[0,.6,.8,1][tl]}}
+  if(hero.splN>0){hero.splN--;const base=Math.atan2(dy,dx),live=COM.filter(c=>c.ghost&&!c.dead).length;
+    for(const o of [-1,1].slice(0,Math.max(0,6-live))){const a=base+o*SPL_A;const g=mkComet(hero.x,hero.y,true);g.vx=Math.cos(a)*sp;g.vy=Math.sin(a)*sp;g.blaze=true;g.dmgMul=SPL_DMG;g.spl=1}
+    RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:hero.r+28,t:0,life:.2,col:SPL_COL,w:3});if(!hero.splN)txt(hero.x,hero.y-30,'SPLIT OVER','#d6fff8',11,.7)}
   if(lv('echo')&&COM.filter(c=>c.ghost&&!c.dead).length<6){const g=mkComet(hero.x,hero.y,true);g.vx=-dx*sp;g.vy=-dy*sp;g.blaze=true;g.dmgMul=.7}
   sfx('flick',{size:pow});haptic(pow>.6?24:12);
   burst(hero.x,hero.y,heroCol(),8,160);
@@ -447,6 +520,9 @@ function updComet(c,dt){
     if(HAZ.length)portals(c);
     collide(c);
     if(R.core&&!c.ghost)coreHit(c);
+    if(ocCell&&!c.ghost)ocTouch(c);
+    if(lsCell&&!c.ghost)lsTouch(c);
+    if(splCell&&!c.ghost)splTouch(c);
   }
   const f=Math.exp(-S.drag*dt*(HAZ.length&&inIce(c)?.3:1));c.vx*=f;c.vy*=f;
   let sp=Math.hypot(c.vx,c.vy);
@@ -505,7 +581,8 @@ function collideCrys(c,e){
 function cometHit(c,e,nx,ny){
   const sp=Math.hypot(c.vx,c.vy);
   if(e.type==='warden'){const ia=Math.atan2(c.y-e.y,c.x-e.x);
-    if(Math.abs(angDiff(ia,e.face))<1.05){bounceOff(c,e.x,e.y,nx,ny,e.r,.85);sfx('shield',{vol:.6});sparks(e.x+Math.cos(e.face)*e.r,e.y+Math.sin(e.face)*e.r,'#cfe0ff',8,260);txt(e.x,e.y-e.r-6,'BLOCK','#cfe0ff',11,.5);e.kx-=nx*120/e.mass;e.ky-=ny*120/e.mass;return}}
+    if(Math.abs(angDiff(ia,e.face))<1.05){bounceOff(c,e.x,e.y,nx,ny,e.r,.85);sfx('shield',{vol:.6});sparks(e.x+Math.cos(e.face)*e.r,e.y+Math.sin(e.face)*e.r,'#cfe0ff',8,260);txt(e.x,e.y-e.r-6,'BLOCK','#cfe0ff',11,.5);e.kx-=nx*120/e.mass;e.ky-=ny*120/e.mass;return}
+    if((e.stun>0||e.frz>0||(stillNow&&!e.thaw))&&Math.abs(angDiff(ia,e.face))>1.9)txt(e.x,e.y-e.r-6,'OPEN!','#9fd8ff',12,.55)}
   let d=S.power*(.55+.45*Math.min(1,sp/S.vmax));
   if(R.stormT>0)d*=1.5;if(e.boss){gainStorm(.5);if(c.bounces>0){d*=1+.2*Math.min(c.bounces,5);if(c.bounces>=2&&!c.ghost)txt(e.x,e.y-e.r-18,'BANK SHOT!','#ffd25a',14,.7)}}
   d*=1+Math.min(c.bounces,8)*S.ricochet;if(c.bounces>0)d*=S.bankMul;
@@ -574,6 +651,67 @@ function updTally(rdt){const c=chainPop;if(!c)return;c.t+=rdt;const i=Math.min(c
    with a fast comet and the whole flight is sparked: that hit is a sure crit, +STORM, and the Flight Tally doubles, kills made
    before the hit included (Peglin's crit peg). One Spark per flight. It moves to another enemy after each use, when its carrier
    dies, or after 12 s. Never on a boss. Picked without rnd(), so the wave and the Daily Rift play out the same */
+/* Overclock Cell (1.2.14): once per wave from wave 4 (never boss waves, Victory Lap, surprise waves, the Daily Rift or Boss Rush), when
+   about a third of the wave is out, a cell drops at the spot farthest from the comet. A fast comet that flies through it refills every
+   charge and recharges 3x faster for OC_T s. It fades after OC_LIFE s or when the wave clears. Kept outside R (not saved); dropping it draws no
+   rnd(), so waves play out the same */
+const OC_W=4,OC_T=6,OC_LIFE=9,OC_R=15,OC_COL='#c8ff3c';let ocCell=null;
+const ocOk=()=>!!R&&!!WV&&!R.daily&&!R.rush&&!WV.boss&&!WV.lap&&!WV.sp&&WV.w>=OC_W;
+function updOc(dt){if(hero.ocT>0){hero.ocT-=dt;if(hero.ocT<=0){hero.ocT=0;sfx('focusOut',{vol:.3});txt(hero.x,hero.y-28,'OVERCLOCK OVER','#e8ffc0',11,.7)}}
+  const v=WV;if(ocCell){ocCell.t+=dt;if(ocCell.t>OC_LIFE||v.phase!=='fight'){ocCell=null}return}
+  if(v.ocDone||v.phase!=='fight'||!ocOk()||v.spent<v.budget*.3)return;
+  v.ocDone=1;const P=[[.22,.26],[.78,.26],[.5,.4],[.22,.56],[.78,.56]];let bx=AW/2,by=AH*.4,bd=-1;
+  for(const q of P){const x=clamp(q[0]*AW,50,AW-50),y=clamp(q[1]*AH,80,AH-120),d=(x-hero.x)**2+(y-hero.y)**2;if(d>bd){bd=d;bx=x;by=y}}
+  ocCell={x:bx,y:by,t:0,dn:-9};RING.push({x:bx,y:by,r0:6,r1:50,t:0,life:.4,col:OC_COL,w:4});RING.push({x:bx,y:by,r0:40,r1:8,t:-.1,life:.3,col:'#ffffff',w:2});sfx('tick',{vol:.45,pitch:1.3});
+  if(!G.hints.oc){G.hints.oc=1;toast(ico('bolt')+' '+T('Fly through the <b>Overclock Cell</b> at speed: every charge refills and recharges 3x faster for {0} s.',OC_T),4200);save()}}
+function ocTouch(c){const k=ocCell;if(k.t<.3)return;const dx=c.x-k.x,dy=c.y-k.y,rs=c.r+OC_R;if(dx*dx+dy*dy>=rs*rs)return;
+  if(!c.blaze){if(gT-k.dn>.8){k.dn=gT;txt(k.x,k.y-28,'TOO SLOW','#cfe0ff',13,.8)}return}
+  ocCell=null;hero.ocT=OC_T;hero.charges=S.charges;hero.chargeT=0;R.ocN=(R.ocN|0)+1;
+  hitstop=Math.max(hitstop,.07);shake(6);haptic(40);sfx('charge',{vol:.8});sfx('spark',{vol:.6});gainStorm(3);
+  RING.push({x:k.x,y:k.y,r0:OC_R,r1:OC_R+60,t:0,life:.4,col:OC_COL,w:5});RING.push({x:k.x,y:k.y,r0:OC_R*.5,r1:OC_R+30,t:-.08,life:.35,col:'#ffffff',w:3});
+  sparks(k.x,k.y,OC_COL,18,360);burst(k.x,k.y,OC_COL,12,260);txt(k.x,k.y-OC_R-30,'OVERCLOCK!',OC_COL,17,.9);updHUD(true)}
+/* Lodestone (1.2.16): once per wave from wave 6, in the same waves as the Overclock Cell (never boss waves, Victory Lap, surprise waves,
+   the Daily Rift or Boss Rush), when about 60% of the wave is out, a lodestone drops at the spot farthest from the comet (never on an
+   untaken Overclock Cell). Since 1.2.18 only in even waves: odd waves from 7 drop a Splitter instead. A fast comet that flies through it opens it for LS_T s: every enemy within LS_RAD except bosses is dragged
+   toward it (heavy ones less), so the wave piles up for one flick through the pile. It fades after LS_LIFE s or at the clear. Kept
+   outside R (not saved); dropping it draws no rnd(), so waves play out the same */
+const LS_W=6,LS_T=3.5,LS_LIFE=9,LS_R=15,LS_RAD=210,LS_PULL=1500,LS_COL='#c9a7ff';let lsCell=null,lsOpen=null;
+const lsOk=()=>ocOk()&&WV.w>=LS_W&&WV.w%2===0;
+function updLs(dt){const v=WV;
+  if(lsOpen){const o=lsOpen;o.t+=dt;if(o.t>=LS_T||!v||v.phase!=='fight')lsOpen=null;
+    else for(const e of E){if(e.dead||e.spawnT>0||e.boss)continue;const dx=o.x-e.x,dy=o.y-e.y,q=Math.hypot(dx,dy);if(q<LS_RAD&&q>16){const f=LS_PULL*dt*(.45+.55*(1-q/LS_RAD))/e.mass;e.kx+=dx/q*f;e.ky+=dy/q*f}}}
+  if(lsCell){lsCell.t+=dt;if(lsCell.t>LS_LIFE||v.phase!=='fight')lsCell=null;return}
+  if(v.lsDone||v.phase!=='fight'||!lsOk()||v.spent<v.budget*.6)return;
+  v.lsDone=1;const P=[[.22,.26],[.78,.26],[.5,.4],[.22,.56],[.78,.56]];let bx=AW/2,by=AH*.4,bd=-1;
+  for(const q of P){const x=clamp(q[0]*AW,50,AW-50),y=clamp(q[1]*AH,80,AH-120);if(ocCell&&Math.hypot(x-ocCell.x,y-ocCell.y)<60)continue;const d=(x-hero.x)**2+(y-hero.y)**2;if(d>bd){bd=d;bx=x;by=y}}
+  lsCell={x:bx,y:by,t:0,dn:-9};RING.push({x:bx,y:by,r0:6,r1:50,t:0,life:.4,col:LS_COL,w:4});RING.push({x:bx,y:by,r0:40,r1:8,t:-.1,life:.3,col:'#ffffff',w:2});sfx('tick',{vol:.45,pitch:.8});
+  if(!G.hints.ls){G.hints.ls=1;toast(ico('magnet')+' '+T('Fly through the <b>Lodestone</b> at speed: for {0} s it drags nearby enemies into a pile. Then flick through the pile.',LS_T),4200);save()}}
+function lsTouch(c){const k=lsCell;if(k.t<.3)return;const dx=c.x-k.x,dy=c.y-k.y,rs=c.r+LS_R;if(dx*dx+dy*dy>=rs*rs)return;
+  if(!c.blaze){if(gT-k.dn>.8){k.dn=gT;txt(k.x,k.y-28,'TOO SLOW','#cfe0ff',13,.8)}return}
+  lsCell=null;lsOpen={x:k.x,y:k.y,t:0};R.lsN=(R.lsN|0)+1;
+  hitstop=Math.max(hitstop,.06);shake(5);haptic(35);sfx('inhale',{vol:.7});sfx('spark',{vol:.5});gainStorm(2);
+  RING.push({x:k.x,y:k.y,r0:LS_RAD,r1:LS_R,t:0,life:.45,col:LS_COL,w:4});RING.push({x:k.x,y:k.y,r0:LS_R*.5,r1:LS_R+40,t:-.05,life:.3,col:'#ffffff',w:3});
+  sparks(k.x,k.y,LS_COL,16,320);txt(k.x,k.y-LS_R-30,'LODESTONE!',LS_COL,17,.9)}
+/* Splitter (1.2.18): in the waves that skip the Lodestone (odd waves from 7, same rules as the Overclock Cell: never boss waves, Victory
+   Lap, surprise waves, the Daily Rift or Boss Rush), when about 45% of the wave is out a Splitter prism drops at the spot farthest from
+   the comet (never on a waiting Overclock Cell). A fast comet that flies through it splits its next SPL_N flicks: each also fires two
+   ghost comets fanned out at SPL_A rad (SPL_DMG damage, the usual cap of 6 ghosts). It fades after SPL_LIFE s or at the clear. Kept
+   outside R (hero.splN lives on the comet, not saved); dropping it draws no rnd(), so waves play out the same */
+const SPL_W=7,SPL_N=3,SPL_A=.26,SPL_DMG=.6,SPL_LIFE=9,SPL_R=15,SPL_COL='#5fe3d0';let splCell=null;
+const splOk=()=>ocOk()&&WV.w>=SPL_W&&WV.w%2===1;
+function updSpl(dt){const v=WV;
+  if(splCell){splCell.t+=dt;if(splCell.t>SPL_LIFE||v.phase!=='fight')splCell=null;return}
+  if(v.splDone||v.phase!=='fight'||!splOk()||v.spent<v.budget*.45)return;
+  v.splDone=1;const P=[[.22,.26],[.78,.26],[.5,.4],[.22,.56],[.78,.56]];let bx=AW/2,by=AH*.4,bd=-1;
+  for(const q of P){const x=clamp(q[0]*AW,50,AW-50),y=clamp(q[1]*AH,80,AH-120);if(ocCell&&Math.hypot(x-ocCell.x,y-ocCell.y)<60)continue;const d=(x-hero.x)**2+(y-hero.y)**2;if(d>bd){bd=d;bx=x;by=y}}
+  splCell={x:bx,y:by,t:0,dn:-9};RING.push({x:bx,y:by,r0:6,r1:50,t:0,life:.4,col:SPL_COL,w:4});RING.push({x:bx,y:by,r0:40,r1:8,t:-.1,life:.3,col:'#ffffff',w:2});sfx('tick',{vol:.45,pitch:1.2});
+  if(!G.hints.spl){G.hints.spl=1;toast(ico('twin')+' '+T('Fly through the <b>Splitter</b> at speed: your next {0} flicks each fire two extra comets.',SPL_N),4200);save()}}
+function splTouch(c){const k=splCell;if(k.t<.3)return;const dx=c.x-k.x,dy=c.y-k.y,rs=c.r+SPL_R;if(dx*dx+dy*dy>=rs*rs)return;
+  if(!c.blaze){if(gT-k.dn>.8){k.dn=gT;txt(k.x,k.y-28,'TOO SLOW','#cfe0ff',13,.8)}return}
+  splCell=null;hero.splN=SPL_N;R.splN=(R.splN|0)+1;
+  hitstop=Math.max(hitstop,.06);shake(5);haptic(35);sfx('spark',{vol:.7,pitch:1.3});sfx('charge',{vol:.5,pitch:1.4});gainStorm(2);
+  RING.push({x:k.x,y:k.y,r0:SPL_R,r1:SPL_R+60,t:0,life:.4,col:SPL_COL,w:5});RING.push({x:k.x,y:k.y,r0:SPL_R*.5,r1:SPL_R+30,t:-.08,life:.35,col:'#ffffff',w:3});
+  sparks(k.x,k.y,SPL_COL,16,340);burst(k.x,k.y,SPL_COL,10,240);txt(k.x,k.y-SPL_R-30,'SPLITTER!',SPL_COL,17,.9);updHUD(true)}
 let spkCd=1.5;
 function updSpark(dt){
   if(!WV||WV.phase!=='fight'||R.wave<3)return;
@@ -631,11 +769,11 @@ function killEnemy(e,c,src){
     dropXp(e.x,e.y,e.xp*S.xp*(1+Math.min(R.chain,60)*.015));
     let g=e.gold*S.gold*(1+Math.min(R.chain,100)*.02)*.5;
     if(g>=1){const n=Math.min(8,Math.ceil(g/3));for(let i=0;i<n;i++)drop('gold',e.x,e.y,g/n)}else if(rnd()<g)drop('gold',e.x,e.y,1);
-    if(R.hp<S.maxHp&&rnd()<(.006+S.luck*.0003)*(hr(4)?.5:1))drop('heart',e.x,e.y,1);
+    if(R.hp<S.maxHp&&rnd()<(.006+S.luck*.0003)*(thinM()?.5:1)/(1+.08*prLv()))drop('heart',e.x,e.y,1);
     const sl=lv('star');if(sl&&rnd()<.01*sl*(1+Math.min(S.luck,60)*.008))drop('star',e.x,e.y,1);
     if(e.elite&&!e.guard){drop('chest',e.x,e.y,1);sfx('chest')}
     if(e.elite&&!(WV&&WV.guard2>=0&&e.guard&&!e.xp))coreDrop(e.x,e.y);
-    const si=lv('siphon');if(si){R.siphonK++;if(R.siphonK>=[0,45,35,25][si]*(hr(4)?2:1)){R.siphonK=0;if(R.hp<S.maxHp){R.hp++;sfx('heal');txt(hero.x,hero.y-26,'+1 HP','#ff7aa0',14,.8);updHUD(true)}}}
+    const si=lv('siphon');if(si){R.siphonK++;if(R.siphonK>=[0,45,35,25][si]*(thinM()?2:1)){R.siphonK=0;if(R.hp<S.maxHp){R.hp++;sfx('heal');txt(hero.x,hero.y-26,'+1 HP','#ff7aa0',14,.8);updHUD(true)}}}
     if(c){const n=lv('shards');if(n&&(!c.ghost||lv('constel')))spawnShards(e.x,e.y,c.ghost?2:n+1)}
     if(e.type==='golden'){txt(e.x,e.y-16,'CAUGHT!','#ffd25a',18,1.1);sfx('jackpot',{vol:.7});burst(e.x,e.y,'#ffd700',30,380)}
   }
@@ -691,7 +829,7 @@ function hurt(n,x,y,src){
   if(state!=='play'||hero.inv>0||R.stormT>0)return;
   if(R.aegis){R.aegis=false;R.aegisT=0;hero.inv=.7;sfx('shield');RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:70,t:0,life:.4,col:'#7ff6ff',w:5});txt(hero.x,hero.y-28,'BLOCKED','#7ff6ff',14,.8);updHUD(true);return}
   if(hr(8)&&WV&&WV.w>=21&&!hero.blaze&&n<2)n=2;/* Heat 8 Hard Hits: hits while slow cost 2 hearts from wave 21 */
-  R.hp-=n;R.hitWave=true;if(R.contract&&R.contract.w===R.wave){R.contract=null;if(G.run)G.run.contract=null;txt(hero.x,hero.y-46,'CONTRACT LOST','#ff6b8a',14,1.2)}hero.inv=S.inv;HURTLOG[src||'?']=(HURTLOG[src||'?']||0)+n;R.lastHit=src||'?';
+  R.hp-=n;R.hitWave=true;R.hitN=(R.hitN|0)+n;if(R.contract&&R.contract.w===R.wave){R.contract=null;if(G.run)G.run.contract=null;txt(hero.x,hero.y-46,'CONTRACT LOST','#ff6b8a',14,1.2)}hero.inv=S.inv;HURTLOG[src||'?']=(HURTLOG[src||'?']||0)+n;R.lastHit=src||'?';
   const a=Math.atan2(hero.y-y,hero.x-x);hero.vx+=Math.cos(a)*230;hero.vy+=Math.sin(a)*230;
   flash('255,50,90',.42);shake(12);hitstop=.09;sfx('hurt');haptic(40);for(const e of E){if(e.dead||e.boss)continue;const q=Math.hypot(e.x-hero.x,e.y-hero.y);if(q<110){const b=Math.atan2(e.y-hero.y,e.x-hero.x);e.kx+=Math.cos(b)*380/e.mass;e.ky+=Math.sin(b)*380/e.mass;e.stun=Math.max(e.stun,.35)}}burst(hero.x,hero.y,'#ff4d6d',16,260);
   if(R.hp<=0&&(G.tot.ends|0)===0&&R.wave<=2&&!R.daily&&!R.rush&&!R.saved1){R.saved1=1;R.hp=1;hero.inv=2.5;txt(hero.x,hero.y-34,'CLOSE CALL','#ffffff',18,1.4);RING.push({x:hero.x,y:hero.y,r0:10,r1:140,t:0,life:.5,col:'#ffffff',w:6});toast(T('You are only hurt while <b>slow</b>. Flick again before you stop.'),3600,true)}
@@ -717,12 +855,12 @@ function updEnemy(e,dt){
   if(e.psn>0){e.psn-=dt;e.psnTick-=dt;if(e.psnTick<=0){e.psnTick=.33;dmgEnemy(e,e.psnS*S.power*.2*Math.max(1,lv('venom'))*.33,false,null,'psn')}}else e.psnS=0;
   if(e.dead)return;
   if(e.afx){
-    if(hasA(e,'regen')&&gT-(e.lht||0)>1.5&&e.hp<e.maxHp){e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.06*dt);if(rnd()<dt*4)PT.push({x:e.x+rr(-e.r,e.r),y:e.y,vx:0,vy:-40,life:.4,max:.4,col:'#7dff8a',sz:2.5,k:1,drag:1})}
+    if(hasA(e,'regen')&&!e.lone&&gT-(e.lht||0)>1.5&&e.hp<e.maxHp){e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.06*dt);if(rnd()<dt*4)PT.push({x:e.x+rr(-e.r,e.r),y:e.y,vx:0,vy:-40,life:.4,max:.4,col:'#7dff8a',sz:2.5,k:1,drag:1})}
     if(e.bkT!=null&&e.stun<=0&&e.frz<=0){if(e.bkW>0){e.bkW-=dt;if(e.bkW<=0){burst(e.x,e.y,'#c58bff',12,220);e.x=e.bx;e.y=e.by;e.vx=e.vy=0;RING.push({x:e.x,y:e.y,r0:4,r1:e.r*2.4,t:0,life:.3,col:'#c58bff',w:4});sfx('blink',{vol:.6})}}
       else{e.bkT-=dt;if(e.bkT<=0){e.bkT=rr(3.5,5);const a2=rnd()*TAU,q=rr(110,170);e.bx=clamp(hero.x+Math.cos(a2)*q,30,AW-30);e.by=clamp(hero.y+Math.sin(a2)*q,30,AH-30);e.bkW=.75}}}
   }
   if(e.type==='phantom'){e.pt=(e.pt==null?rr(.5,2):e.pt)-dt;if(e.pt<=0){e.eth=!e.eth;e.pt=e.eth?1.3:2.3;sfx('fade',{vol:.4});if(!e.eth)sparks(e.x,e.y,'#cfe0ff',6,160)}}
-  const frozen=e.stun>0||e.frz>0||stillNow,sm=(e.slowT>0?.6:1)*(frozen?0:1);
+  const sN=stillNow&&!e.thaw,frozen=e.stun>0||e.frz>0||sN,sm=(e.slowT>0?.6:1)*(frozen?0:1);
   if(e.flow){const k=Math.min(1,dt*5);if(!frozen){const sp=e.spd*.75+50;e.vx+=(e.flow*sp-e.vx)*k;e.vy+=(Math.sin(e.t*2+e.seed)*30-e.vy)*k}else{e.vx*=1-k;e.vy*=1-k}
     e.face=Math.atan2(e.vy,e.vx);e.x+=(e.vx+e.kx)*dt;e.y+=(e.vy+e.ky)*dt;const kd=Math.exp(-6*dt);e.kx*=kd;e.ky*=kd;if(OBS.length)obsPush(e);
     if(e.t>1&&(e.flow>0?e.x>AW-e.r-2:e.x<e.r+2)){e.dead=true;sparks(e.x,e.y,e.col,6,160);WV.esc=(WV.esc|0)+1;return}
@@ -733,21 +871,21 @@ function updEnemy(e,dt){
     case 'chase':tx=ux;ty=uy;break;
     case 'zig':{const s=Math.sin(e.t*7+e.seed)*.9;tx=ux-uy*s;ty=uy+ux*s;break}
     case 'kite':{const want=e.type==='shaman'?230:200,k=dd>want+25?1:dd<want-25?-1:0;tx=ux*k-uy*.55*e.dir;ty=uy*k+ux*.55*e.dir;if(rnd()<dt*.3)e.dir*=-1;if(e.chg>0){e.chg-=dt;spd=0}
-      e.cd-=dt*sm;
+      e.cd-=dt*sm*prA;
       if(e.type==='spitter'&&e.cd<=0&&dd<430){e.cd=rr(2.3,3.1);const lead=.25;shoot(e.x,e.y,Math.atan2(hero.y+hero.vy*lead*.2-e.y,hero.x+hero.vx*lead*.2-e.x),150,6);e.lsT=e.t;sfx('shot',{vol:.35})}
       if(e.type==='shaman'&&e.cd<=0){e.cd=rr(3,4);healPulse(e)}
-      if(e.type==='seer'&&e.cd<=0&&dd<520){e.cd=rr(4,5.2);LAS.push({x:e.x,y:e.y,a:Math.atan2(dy,dx),len:900,warn:1.1,act:.28,t:0,w:10,fired:false,src:e});e.chg=1.45;sfx('laserCharge',{vol:.45})}
+      if(e.type==='seer'&&e.cd<=0&&dd<520){e.cd=rr(4,5.2);const sw=sweepOn();LAS.push({x:e.x,y:e.y,a:Math.atan2(dy,dx),len:900,warn:1.1,act:sw?SWEEP_ACT:.28,t:0,w:10,fired:false,src:e,sw});e.chg=1.45;sfx('laserCharge',{vol:.45})}
       break}
     case 'dash':{
-      if(e.st===0){tx=ux;ty=uy;e.cd-=dt*sm;if(e.cd<=0&&dd<340){e.st=1;e.stT=TELL.aim;e.da=Math.atan2(dy,dx)}}
+      if(e.st===0){tx=ux;ty=uy;e.cd-=dt*sm*prA;if(e.cd<=0&&dd<340){e.st=1;e.stT=TELL.aim;e.da=Math.atan2(dy,dx)}}
       else if(e.st===1){spd=0;e.stT-=dt*sm;if(e.stT<=0){e.st=2;e.stT=.42;sfx('shot',{pitch:.6,vol:.4})}}
       else{spd=560*sm;tx=Math.cos(e.da);ty=Math.sin(e.da);e.stT-=dt;if(e.stT<=0){e.st=0;e.cd=rr(2,3)}}
       break}
     case 'orbit':{e.oa=(e.oa==null?Math.atan2(e.y-hero.y,e.x-hero.x):e.oa)+dt*1.05*e.dir*sm;const ox=hero.x+Math.cos(e.oa)*155-e.x,oy=hero.y+Math.sin(e.oa)*155-e.y,ol=Math.hypot(ox,oy)||1;tx=ox/ol;ty=oy/ol;spd=e.spd*sm*Math.min(1.6,.5+ol/90);
-      e.cd-=dt*sm;if(e.cd<=0&&dd<420){e.cd=rr(3.2,4.2);e.bn=3;e.bT=.3}
+      e.cd-=dt*sm*prA;if(e.cd<=0&&dd<420){e.cd=rr(3.2,4.2);e.bn=3;e.bT=.3}
       if(e.bn>0&&sm>0){e.bT-=dt;if(e.bT<=0){e.bT=.16;e.bn--;shoot(e.x,e.y,Math.atan2(dy,dx)+rr(-.12,.12),165,6);sfx('shot',{vol:.3})}}break}
     case 'drift':tx=ux+Math.cos(e.t*.7+e.seed)*.6;ty=uy+Math.sin(e.t*.9+e.seed)*.6;break;
-    case 'still':e.cd-=dt*sm;if(e.cd<=0){e.cd=rr(3.4,4.2)*(e.vault?1.3:1);const n=(e.vault?6:8)+(WV.w>25?4:0),o=rnd()*TAU;for(let i=0;i<n;i++)shoot(e.x,e.y,o+i*TAU/n,105,6);sfx('shot',{vol:.45})}break;
+    case 'still':e.cd-=dt*sm*prA;if(e.cd<=0){e.cd=rr(3.4,4.2)*(e.vault?1.3:1);const n=(e.vault?6:8)+(WV.w>25?4:0),o=rnd()*TAU;for(let i=0;i<n;i++)shoot(e.x,e.y,o+i*TAU/n,105,6);sfx('shot',{vol:.45})}break;
     case 'flee':tx=-ux+Math.cos(e.t*2+e.seed)*.8;ty=-uy+Math.sin(e.t*2.3+e.seed)*.8;if(e.x<40||e.x>AW-40){tx+=e.x<40?1:-1}if(e.y<40||e.y>AH-40){ty+=e.y<40?1:-1}if(e.life>9){escapeE(e);return}break;
     case 'boss':updBoss(e,dt,sm);return;
     /* Crawler: the head steers at the comet with a limited turn; every other segment is pulled along behind the one ahead */
@@ -759,14 +897,14 @@ function updEnemy(e,dt){
         e.vx=e.vy=0;e.x+=e.kx*dt;e.y+=e.ky*dt;const kd=Math.exp(-6*dt);e.kx*=kd;e.ky*=kd;if(OBS.length)obsPush(e);e.x=clamp(e.x,e.r,AW-e.r);e.y=clamp(e.y,e.r,AH-e.r);return}
       const want=Math.atan2(dy,dx)+Math.sin(e.t*2.6+e.seed)*.55;e.ha=(e.ha==null?want:e.ha)+clamp(angDiff(want,e.ha),-2.4*dt,2.4*dt)*(frozen?0:1);tx=Math.cos(e.ha);ty=Math.sin(e.ha);break}
     /* Nest: swells for TELL.hatch (.7 s), then releases a mite; at most 3 of its mites alive, and a limited supply (eggs) */
-    case 'nest':{if(e.eggs==null){e.eggs=7+Math.floor(WV.w/10);e.cd=rr(2,2.8)}e.cd-=dt*sm;
+    case 'nest':{if(e.eggs==null){e.eggs=7+Math.floor(WV.w/10);e.cd=rr(2,2.8)}e.cd-=dt*sm*prA;
       if(!e.go&&e.cd<TELL.hatch){let n=0;for(const o of E)if(o.nest===e&&!o.dead)n++;if(n<3&&e.eggs>0&&E.length<70+WV.w)e.go=1;else e.cd=1.4}
       if(e.go&&e.cd<=0){e.go=0;e.cd=rr(3.2,3.8);e.eggs--;e.lsT=e.t;const a=rnd()*TAU,m=mkEnemy('mite',e.x+Math.cos(a)*e.r*.7,e.y+Math.sin(a)*e.r*.7,false,0);m.spawnT=0;m.kx=Math.cos(a)*210;m.ky=Math.sin(a)*210;m.xp=.5;m.gold=.08;m.hp=m.maxHp=m.maxHp*.7;m.nest=e;m.bc=0;sparks(e.x,e.y-e.r*.5,'#fff3dc',5,150);sfx('spawn',{vol:.3,pitch:1.5})}
       break}
     /* Hopper: sits (can be hit), crouches TELL.crouch (.45 s) while its landing ring shows, then is in the air for TELL.air (.75 s; cannot be hit, cannot hurt).
        The ring is 38 wide for a normal hopper, wider for an elite or a giant, never more than 58 */
     case 'hop':{const q=spd/60;spd=0;
-      if(e.st===0){e.cd-=dt*q;if(e.cd<=0&&q>0){const a=Math.atan2(dy,dx)+rr(-.22,.22),L=Math.min(dd+rr(-8,22),175);e.lx=clamp(e.x+Math.cos(a)*L,24,AW-24);e.ly=clamp(e.y+Math.sin(a)*L,24,AH-24);e.st=1;e.stT=TELL.crouch;MRK.push({k:0,x:e.lx,y:e.ly,r:Math.min(58,38*e.r/EN.hopper.r),t:0,life:TELL.crouch+TELL.air,src:e})}}
+      if(e.st===0){e.cd-=dt*q*prA;if(e.cd<=0&&q>0){const a=Math.atan2(dy,dx)+rr(-.22,.22),L=Math.min(dd+rr(-8,22),175);e.lx=clamp(e.x+Math.cos(a)*L,24,AW-24);e.ly=clamp(e.y+Math.sin(a)*L,24,AH-24);e.st=1;e.stT=TELL.crouch;MRK.push({k:0,x:e.lx,y:e.ly,r:Math.min(58,38*e.r/EN.hopper.r),t:0,life:TELL.crouch+TELL.air,src:e})}}
       else if(e.st===1){e.stT-=dt*sm;if(e.stT<=0){e.st=2;e.stT=TELL.air;e.sx=e.x;e.sy=e.y;e.eth=e.air=true;sfx('shot',{pitch:.5,vol:.3})}}
       else{e.stT-=dt;const p=clamp(1-e.stT/TELL.air,0,1);e.x=lerp(e.sx,e.lx,p);e.y=lerp(e.sy,e.ly,p);e.vx=e.vy=e.kx=e.ky=0;
         if(e.stT<=0){e.st=0;e.eth=e.air=false;e.cd=rr(1.1,1.7);e.lsT=e.t;const mr=Math.min(58,38*e.r/EN.hopper.r);RING.push({x:e.x,y:e.y,r0:e.r,r1:mr,t:0,life:.28,col:e.col,w:5});sparks(e.x,e.y+e.r*.6,'#d9fff8',6,200);sfx('bounce',{pitch:.55,vol:.6});shake(2.5);
@@ -785,13 +923,14 @@ function updEnemy(e,dt){
     /* Mortar: keeps its distance; winds up for TELL.lob (.5 s), then a shell flies TELL.shell (1.05 s) to a marked circle. From wave 26 a second
        shell follows, aimed where a moving comet is heading */
     case 'mortar':{const want=250,k=dd>want+30?1:dd<want-30?-1:0;tx=ux*k-uy*.4*e.dir;ty=uy*k+ux*.4*e.dir;if(rnd()<dt*.25)e.dir*=-1;
-      e.cd-=dt*sm;if(e.cd<=0&&dd<540){e.cd=rr(3.6,4.4);e.lsT=e.t;MRK.push({k:1,x:clamp(hero.x+rr(-16,16),30,AW-30),y:clamp(hero.y+rr(-16,16),30,AH-30),r:44,t:0,life:TELL.shell,sx:e.x,sy:e.y-e.r});sfx('shot',{pitch:.45,vol:.45});
+      e.cd-=dt*sm*prA;if(e.cd<=0&&dd<540){e.cd=rr(3.6,4.4);e.lsT=e.t;MRK.push({k:1,x:clamp(hero.x+rr(-16,16),30,AW-30),y:clamp(hero.y+rr(-16,16),30,AH-30),r:44,t:0,life:TELL.shell,sx:e.x,sy:e.y-e.r});sfx('shot',{pitch:.45,vol:.45});
         if(WV.w>=26){const hs=Math.hypot(hero.vx,hero.vy),a=hs>60?Math.atan2(hero.vy,hero.vx):rnd()*TAU,L=hs>60?Math.min(150,hs*.35):rr(70,100);MRK.push({k:1,x:clamp(hero.x+Math.cos(a)*L,30,AW-30),y:clamp(hero.y+Math.sin(a)*L,30,AH-30),r:44,t:-.25,life:TELL.shell,sx:e.x,sy:e.y-e.r})}}
       break}
   }
   if(OBS.length&&spd>0)for(const b of OBS){const ox=e.x-b.x,oy=e.y-b.y,q=Math.hypot(ox,oy)||1,m=b.r+e.r+26;if(q<m){const nx=ox/q,ny=oy/q;if(tx*nx+ty*ny<0){const p=(m-q)/26,sg=(ty*nx-tx*ny)>0?1:-1;tx+=nx*p*1.2-ny*sg*p*1.4;ty+=ny*p*1.2+nx*sg*p*1.4}}}
-  if(stillNow){e.vx=e.vy=0;spd=0}
-  if(e.type==='warden'){e.face+=clamp(angDiff(Math.atan2(dy,dx),e.face),-2.2*dt,2.2*dt)}
+  if(sN){e.vx=e.vy=0;spd=0}
+  /* Frozen means frozen (1.2.15): a frozen, stunned or Still-Wave-held Warden cannot turn its shield (sm is 0); a slowed one turns at 60% */
+  if(e.type==='warden'){const tm=sm*(e.lone?LW_TURN:1);e.face+=clamp(angDiff(Math.atan2(dy,dx),e.face),-2.2*dt*tm,2.2*dt*tm);if(frozen&&!sN&&!G.hints.wfrz&&WV.phase==='fight'){G.hints.wfrz=1;toast(ico('frost')+' '+T('A frozen or stunned <b>Warden</b> cannot turn its shield. Fly around and hit it from behind.'),4200);save()}}
   else if(e.ai==='dash'&&e.st>0)e.face=e.da;
   else if(Math.abs(e.vx)+Math.abs(e.vy)>5)e.face=Math.atan2(e.vy,e.vx);
   const tl=Math.hypot(tx,ty)||1,k=Math.min(1,dt*(e.ai==='dash'&&e.st===2?20:5));
@@ -811,17 +950,32 @@ function healPulse(e){RING.push({x:e.x,y:e.y,r0:e.r,r1:150,t:0,life:.5,col:'#7cf
   for(const o of E)if(!o.dead&&o!==e&&o.spawnT<=0&&Math.hypot(o.x-e.x,o.y-e.y)<150&&o.hp<o.maxHp){o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(o.boss?.04:.25));any=true;txt(o.x,o.y-o.r-4,'+','#7cffd9',14,.5);BOLT.push({ax:e.x,ay:e.y,bx:o.x,by:o.y,t:0,life:.32,heal:1})}
   if(any)sfx('heal',{vol:.25,pitch:.8})}
 const darkP=()=>{if(!WV)return 0;if(R&&R.rush)return WV.w>=30?.2:0;const s=hr(3)?8:16;return WV.w>=s?Math.min(WV.w>30?.8:.6,.15+(WV.w-s)*.02):0};
-function shoot(x,y,a,sp,r){if(BUL.length>220)return;const dark=rnd()<darkP();BUL.push({x,y,vx:Math.cos(a)*sp*(dark?.9:1),vy:Math.sin(a)*sp*(dark?.9:1),r:r||6,life:7,dark});if(dark&&!G.hints.dark){G.hints.dark=1;toast(ico('darkorb')+' '+T('<b>Dark orbs</b> cannot be smashed and hurt you even while you are fast. Dodge them!'),3800)}}
+function shoot(x,y,a,sp,r){if(BUL.length>220)return;const dark=rnd()<darkP(),b={x,y,vx:Math.cos(a)*sp*(dark?.9:1),vy:Math.sin(a)*sp*(dark?.9:1),r:r||6,life:7,dark};if(dark&&eyeOn())b.sk=EYE_T;BUL.push(b);if(dark&&!G.hints.dark){G.hints.dark=1;toast(ico('darkorb')+' '+T('<b>Dark orbs</b> cannot be smashed and hurt you even while you are fast. Dodge them!'),3800)}}
+/* Boss Tells (1.2.17): a phase change (ENRAGED at half health, DESPERATION lower) first gets a 1 s tell: the boss stops and blinks,
+   a ring closes in on it and a deep charge sounds; then it fires. ENRAGED also releases a ring of orbs, one aimed at the comet
+   (not in Boss Rush). */
+const BT_T=1,BT_N=12;
+function bossTell(e,k){if(k==='rage')e.wuR=1;else e.wuD=1;if(e.wu>0)return;e.wu=BT_T;R.btN=(R.btN|0)+1;
+  sfx('laserCharge',{pitch:.5,vol:.9});sfx('inhale',{vol:.4,pitch:1.5});shake(3);haptic(25);
+  RING.push({x:e.x,y:e.y,r0:e.r+170,r1:e.r+6,t:0,life:BT_T,col:k==='desp'?'#ff3c3c':'#ff5d8f',w:7},{x:e.x,y:e.y,r0:e.r+110,r1:e.r+6,t:-.3,life:BT_T-.3,col:'#ffffff',w:4});
+  txt(e.x,e.y-e.r-18,'!','#ff5d8f',30,BT_T)}
+function bossBreak(e){const o=Math.atan2(hero.y-e.y,hero.x-e.x);for(let i=0;i<BT_N;i++)shoot(e.x,e.y,o+i*TAU/BT_N,130,7);
+  RING.push({x:e.x,y:e.y,r0:e.r,r1:e.r+130,t:0,life:.4,col:'#ff5d8f',w:8});burst(e.x,e.y,'#ff9ab8',18,300);hitstop=Math.max(hitstop,.06);sfx('shot')}
 function updBoss(e,dt,sm){
-  const rage=e.hp<e.maxHp*.5,dk=e.desp?1.3:1;
+  const rage=e.hp<e.maxHp*.5;
+  if(!e.desp&&!e.wuD&&e.hp<e.maxHp*(hr(9)?.5:.25))bossTell(e,'desp');
+  if(!e.rage&&!e.wuR&&rage)bossTell(e,'rage');
+  if(e.wu>0){e.wu-=dt;e.vx*=Math.exp(-8*dt);e.vy*=Math.exp(-8*dt);
+    if(e.wu>0){e.x+=(e.vx+e.kx)*dt;e.y+=(e.vy+e.ky)*dt;e.kx*=Math.exp(-6*dt);e.ky*=Math.exp(-6*dt);e.x=clamp(e.x,e.r,AW-e.r);e.y=clamp(e.y,e.r,AH-e.r);e.face+=dt*.8;return}
+    e.wu=0;if(e.wuR){e.wuR=0;e.rage=true;sfx('bossIntro',{vol:.6});flash('255,80,120',.25);shake(8);txt(e.x,e.y-e.r-14,'ENRAGED','#ff5d8f',18,1.2);if(!R.rush)bossBreak(e)}}
+  const dk=e.desp?1.3:1;
   e.cd-=dt*sm*dk;e.cd2-=dt*sm*dk;e.cd3-=dt*sm*dk;
-  if(!e.desp&&e.hp<e.maxHp*(hr(9)?.5:.25)){e.desp=true;sfx('bossIntro',{vol:.8,pitch:.8});flash('255,40,80',.35);shake(12);txt(e.x,e.y-e.r-16,'DESPERATION!','#ff3c3c',20,1.4);
+  if(e.wuD&&!e.wu){e.wuD=0;e.desp=true;sfx('bossIntro',{vol:.8,pitch:.8});flash('255,40,80',.35);shake(12);txt(e.x,e.y-e.r-16,'DESPERATION!','#ff3c3c',20,1.4);
     const th=Math.atan2(hero.y-e.y,hero.x-e.x);
     if(e.bid==='queen'){for(let i=0;i<3;i++){const p=edgePoint(150);mkEnemy('bomber',p.x,p.y,false,0)}const o=rnd()*TAU;for(let i=0;i<20;i++)shoot(e.x,e.y,o+i*TAU/20,120,7)}
     else if(e.bid==='prism'){for(let i=0;i<6;i++)LAS.push({x:e.x,y:e.y,a:th+.26+i*TAU/6,len:1100,warn:1.2,act:.45,t:0,w:14,fired:false});sfx('laserCharge')}
     else if(e.bid==='eclipse'){e.spiral=3.5}
     else{e.inh=3.5;e.cd=7}}
-  if(!e.rage&&rage){e.rage=true;sfx('bossIntro',{vol:.6});flash('255,80,120',.25);txt(e.x,e.y-e.r-14,'ENRAGED','#ff5d8f',18,1.2)}
   if(Math.hypot(e.tx-e.x,e.ty-e.y)<24||rnd()<dt*.15){e.tx=rr(70,AW-70);e.ty=rr(90,AH*.58)}
   const mx=e.tx-e.x,my=e.ty-e.y,ml=Math.hypot(mx,my)||1,spd=e.spd*(rage?1.35:1)*sm;
   e.vx+=(mx/ml*spd-e.vx)*Math.min(1,dt*2);e.vy+=(my/ml*spd-e.vy)*Math.min(1,dt*2);
@@ -865,16 +1019,17 @@ function separate(){
 
 /* ---------- projectiles, hazards, player effects ---------- */
 function updBullets(dt){
-  for(const b of BUL){if(!stillNow){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt}if(b.x<-10||b.x>AW+10||b.y<-10||b.y>AH+10)b.life=0;if(b.life<=0)continue;
+  for(const b of BUL){if(!stillNow){if(b.sk>0){b.sk-=dt;const sp=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx);let d=Math.atan2(hero.y-b.y,hero.x-b.x)-a;d-=Math.round(d/TAU)*TAU;const na=a+clamp(d,-EYE_TURN*dt,EYE_TURN*dt);b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt}if(b.x<-10||b.x>AW+10||b.y<-10||b.y>AH+10)b.life=0;if(b.life<=0)continue;
     if(OBS.length){let blk=false;for(const o of OBS)if(o.t>.3&&(b.x-o.x)**2+(b.y-o.y)**2<(o.r+b.r)**2){blk=true;break}if(blk){b.life=0;sparks(b.x,b.y,'#ffd0e0',4,140);continue}}
-    for(const c of COM){const rs=c.r+b.r;if(d2(c,b)<rs*rs){if(b.dark){if(!c.ghost&&c.blaze&&lv('voideat')){b.life=0;gainStorm(4);sparks(b.x,b.y,'#c58bff',6,180);sfx('parry',{vol:.4,pitch:.7})}else if(!c.ghost&&hero.inv<=0&&R.stormT<=0){b.life=0;hurt(hitN(),b.x,b.y,'dark')}else continue}else if(c.blaze){b.life=0;sparks(b.x,b.y,'#ffffff',6,200);sfx('parry',{vol:.4})}else if(!c.ghost){b.life=0;hurt(1,b.x,b.y,'bullet')}break}}
+    for(const c of COM){const rs=c.r+b.r;if(d2(c,b)<rs*rs){if(b.dark){if(!c.ghost&&c.blaze&&lv('voideat')){b.life=0;gainStorm(4);sparks(b.x,b.y,'#c58bff',6,180);sfx('parry',{vol:.4,pitch:.7})}else if(!c.ghost&&hero.inv<=0&&R.stormT<=0){b.life=0;hurt(hitN(),b.x,b.y,b.sk!=null?'eye':'dark')}else continue}else if(c.blaze){b.life=0;sparks(b.x,b.y,'#ffffff',6,200);sfx('parry',{vol:.4})}else if(!c.ghost){b.life=0;hurt(1,b.x,b.y,'bullet')}break}}
     if(b.life>0&&moonCount()){const n=moonCount(),rad=hero.r+26;for(let i=0;i<n;i++){const a=gT*3.4+i*TAU/n,mx=hero.x+Math.cos(a)*rad,my=hero.y+Math.sin(a)*rad;if((b.x-mx)**2+(b.y-my)**2<(b.r+6)**2){b.life=0;sparks(b.x,b.y,'#e0e6ff',4,150);break}}}}
   filterInPlace(BUL,b=>b.life>0);
 }
 function updLasers(dt){
   for(const l of LAS){if(!(stillNow&&l.t<l.warn))l.t+=dt;if(l.src&&l.src.dead&&l.t<l.warn){l.t=1e9;continue}
     if(l.t>=l.warn){if(!l.fired){l.fired=true;sfx('laser');shake(6)}
-      if(hero.inv<=0){const q=segDist(hero.x,hero.y,l.x,l.y,l.x+Math.cos(l.a)*l.len,l.y+Math.sin(l.a)*l.len);if(q<l.w/2+hero.r*.45)hurt(hitN(),l.x+Math.cos(l.a)*40,l.y+Math.sin(l.a)*40,'laser')}}}
+      if(l.sw&&!stillNow){let d=Math.atan2(hero.y-l.y,hero.x-l.x)-l.a;d-=Math.round(d/TAU)*TAU;l.a+=clamp(d,-SWEEP_TURN*dt,SWEEP_TURN*dt)}
+      if(hero.inv<=0){const q=segDist(hero.x,hero.y,l.x,l.y,l.x+Math.cos(l.a)*l.len,l.y+Math.sin(l.a)*l.len);if(q<l.w/2+hero.r*.45)hurt(hitN(),l.x+Math.cos(l.a)*40,l.y+Math.sin(l.a)*40,l.sw?'sweep':'laser')}}}
   filterInPlace(LAS,l=>l.t<l.warn+l.act);
 }
 function addFire(x,y,big){if(FIRE.length>150)FIRE.shift();const fl=Math.max(1,lv('fire')),inf=lv('inferno');FIRE.push({x,y,r:(big?32:15)*(inf?1.4:1),t:0,life:1.2+.2*fl,dps:S.power*(.35+.15*fl)*S.fireMul*(inf?2:1)})}
@@ -978,8 +1133,9 @@ function collect(p){
   }
 }
 function gainXp(v){
-  R.xp+=v;
+  R.xp+=v;const hold=R.xp>=R.xpNext&&tempoHold();
   while(R.xp>=R.xpNext){R.xp-=R.xpNext;R.level++;R.xpNext=xpFor(R.level);R.pendLv++;sfx('levelup');RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:90,t:0,life:.5,col:'#7ff6ff',w:5});txt(hero.x,hero.y-32,'LEVEL UP!','#7ff6ff',18,1);if(!R.rush){if(R.level>(G.bestLevel||0))G.bestLevel=R.level;mbest('level',R.level)}}
+  if(hold)updHUD();
 }
 
 /* ---------- fx helpers ---------- */
@@ -1006,9 +1162,9 @@ function updFx(dt){
 function update(dt,rdt){
   gT+=dt;R.time+=dt;G.tot.time+=dt;R.rp=(R.rp||0)+rdt/TSPD;G.tot.rt=(G.tot.rt||0)+rdt/TSPD;if(R.rush&&WV&&WV.phase==='fight')R.rt=(R.rt||0)+rdt/TSPD;
   if(banner){banner.t+=rdt;if(banner.t>(banner.life||2.3))banner=null}
-  stillNow=!!(WV&&WV.sp==='still'&&WV.phase==='fight'&&hero.blaze&&!aim);
-  updSpawner(dt);updObs(dt);if(HAZ.length)updHaz(dt);if(WV.sp)updSurp(dt);
-  if(hero.charges<S.charges){hero.chargeT+=dt*S.regen;if(hero.chargeT>=1){hero.chargeT=0;hero.charges++;sfx('charge',{vol:.3})}}else hero.chargeT=0;
+  stillNow=!!(WV&&WV.sp==='still'&&WV.phase==='fight'&&hero.blaze&&!aim);if(WV&&WV.sp==='still'&&WV.phase==='fight'&&WV.spent>=WV.budget)stillThaw();if(WV&&WV.phase==='fight')loneWarden();
+  updSpawner(dt);updObs(dt);if(HAZ.length)updHaz(dt);if(WV.sp)updSurp(dt);if(WV.phase==='fight'&&!WV.boss&&prLv()>=PR_FRONT)updFront(dt);
+  if(hero.charges<S.charges){hero.chargeT+=dt*S.regen*(hero.ocT>0?3:1);if(hero.chargeT>=1){hero.chargeT=0;hero.charges++;sfx('charge',{vol:.3})}}else hero.chargeT=0;
   if(hero.inv>0)hero.inv-=dt;
   if(hero.buf){if(gT>hero.buf.t)hero.buf=null;else if(hero.charges>=1&&!aim){const b=hero.buf;hero.buf=null;flick(b.dx,b.dy,b.pow)}}
   if(R.stormT>0){R.stormT-=dt;const sp=Math.hypot(hero.vx,hero.vy),mn=S.vmax*S.blazeFrac*1.35;if(sp>1&&sp<mn){hero.vx*=mn/sp;hero.vy*=mn/sp}if(rnd()<.5)burst(hero.x,hero.y,heroCol(),1,120);if(R.stormT<=0){R.stormT=0;sfx('focusOut');txt(hero.x,hero.y-30,'STORM OVER','#ffffff',13,.8);mus('setIntensity',.6)}stormUI()}
@@ -1018,7 +1174,7 @@ function update(dt,rdt){
   if(state!=='play')return;
   updMoons(dt);
   for(let i=0;i<E.length;i++){const e=E[i];if(!e.dead)updEnemy(e,dt)}
-  separate();updSpark(dt);
+  separate();updSpark(dt);updOc(dt);updLs(dt);updSpl(dt);
   updBullets(dt);updLasers(dt);if(MRK.length)updMarks(dt);updFire(dt);updShards(dt);updHoles(dt);
   if(state!=='play')return;
   if(R.core)R.core.t=(R.core.t||0)+dt;
@@ -1027,7 +1183,7 @@ function update(dt,rdt){
   updTally(rdt);
   if(R.chain!==lastChain){if(R.chain>lastChain)chainPulse=Math.max(chainPulse,1);lastChain=R.chain}
   chainPulse=Math.max(0,chainPulse-dt*6);
-  if(hasPend()&&!R.rushDone){R.pendT+=dt;if((!hero.blaze&&!(chainPop&&chainPop.t<chainPop.life-.15))||R.pendT>3){R.pendT=0;aim=null;mus('setSlowmo',false);openPending();return}}
+  if(hasPend()&&!R.rushDone&&!tempoHold()){R.pendT+=dt;if((!hero.blaze&&!(chainPop&&chainPop.t<chainPop.life-.15))||R.pendT>3){R.pendT=0;aim=null;mus('setSlowmo',false);openPending();return}}
   waveFlow(rdt);
 }
 

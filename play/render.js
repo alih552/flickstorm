@@ -71,7 +71,7 @@ function render(rdt){
   else{cx.setTransform(1,0,0,1,0,0);cx.drawImage(bgC,Math.round(ox),Math.round(oy))}
   cx.setTransform(k,0,0,k,ox,oy);
   cx.save();cx.beginPath();cx.rect(0,0,AW,AH);cx.clip();if(kz>1){cx.translate(zx,zy);cx.scale(kz,kz);cx.translate(-zx,-zy)}
-  try{if(PTMAX>=650)drawDust(state==='play'?rdt*ts:0);drawHaz();drawFire();drawHoles();drawGround();drawShadows();drawObs();drawLasers();if(WV&&WV.sp==='vault')drawVault();drawPickups();if(R.core)drawCore();drawEnemies();drawAir();drawBullets();drawShards();drawComets();drawMoons();drawRings();drawBolts();drawParticles();if(FUSEFX.length)drawFuseFx(rdt);if(stillNow){cx.fillStyle='rgba(159,216,255,.07)';cx.fillRect(0,0,AW,AH)}}
+  try{if(PTMAX>=650)drawDust(state==='play'?rdt*ts:0);drawHaz();drawFire();drawHoles();drawGround();drawShadows();drawObs();drawLasers();if(WV&&WV.sp==='vault')drawVault();drawPickups();if(R.core)drawCore();if(lsOpen)drawLsOpen();if(ocCell)drawOc();if(lsCell)drawLs();if(splCell)drawSpl();drawEnemies();drawAir();drawBullets();drawShards();drawComets();drawMoons();drawRings();drawBolts();drawParticles();if(FUSEFX.length)drawFuseFx(rdt);if(stillNow){cx.fillStyle='rgba(159,216,255,.07)';cx.fillRect(0,0,AW,AH)}}
   finally{cx.restore();cx.globalAlpha=1;cx.setLineDash([])}
   drawBorder();drawWallHits(rdt);drawTexts();
   if(aim&&state==='play')drawAim();
@@ -127,8 +127,8 @@ function drawHoles(){for(const h of HOLE){const a=Math.min(1,h.t*4,(h.life-h.t)*
   cx.fillStyle='rgba(120,80,200,.16)';disc(h.x,h.y,h.r);cx.fill();cx.fillStyle=INK;disc(h.x,h.y,16);cx.fill();
   cx.strokeStyle='#b388ff';cx.lineWidth=2.5;cx.lineCap='round';for(let i=0;i<3;i++){cx.beginPath();cx.arc(h.x,h.y,20+i*10,h.t*6+i,h.t*6+i+2);cx.stroke()}cx.lineCap='butt';cx.globalAlpha=1}}
 function drawLasers(){for(const l of LAS){const ex=l.x+Math.cos(l.a)*l.len,ey=l.y+Math.sin(l.a)*l.len;
-  if(l.t<l.warn){const p=l.t/l.warn;cx.strokeStyle=`rgba(240,82,75,${.35+.5*p})`;cx.lineWidth=1.5+p*2;cx.setLineDash([10,8]);cx.lineDashOffset=-gT*60;cx.beginPath();cx.moveTo(l.x,l.y);cx.lineTo(ex,ey);cx.stroke();cx.setLineDash([])}
-  else{const a=1-(l.t-l.warn)/l.act;cx.globalAlpha=a;cx.lineCap='round';cx.beginPath();cx.moveTo(l.x,l.y);cx.lineTo(ex,ey);cx.strokeStyle='rgba(240,82,75,.28)';cx.lineWidth=l.w*1.5+6;cx.stroke();cx.strokeStyle=REDC;cx.lineWidth=l.w*1.5;cx.stroke();cx.strokeStyle='#fff3ee';cx.lineWidth=l.w*.45;cx.stroke();cx.lineCap='butt';cx.globalAlpha=1}}}
+  if(l.t<l.warn){const p=l.t/l.warn;cx.strokeStyle=l.sw?`rgba(224,82,240,${.35+.5*p})`:`rgba(240,82,75,${.35+.5*p})`;cx.lineWidth=1.5+p*2;cx.setLineDash([10,8]);cx.lineDashOffset=-gT*60;cx.beginPath();cx.moveTo(l.x,l.y);cx.lineTo(ex,ey);cx.stroke();cx.setLineDash([])}
+  else{const a=l.sw?Math.min(1,(l.warn+l.act-l.t)/.25):1-(l.t-l.warn)/l.act;cx.globalAlpha=a;cx.lineCap='round';cx.beginPath();cx.moveTo(l.x,l.y);cx.lineTo(ex,ey);cx.strokeStyle=l.sw?'rgba(224,82,240,.45)':'rgba(240,82,75,.28)';cx.lineWidth=l.w*1.5+6;cx.stroke();cx.strokeStyle=REDC;cx.lineWidth=l.w*1.5;cx.stroke();cx.strokeStyle='#fff3ee';cx.lineWidth=l.w*.45;cx.stroke();cx.lineCap='butt';cx.globalAlpha=1}}}
 
 function drawPickups(){if(!PK.length)return;
   /* XP gems and coins: one path per colour for all of them (the smallest gems are too small to show a facet) */
@@ -278,10 +278,14 @@ function drawSplitter(r,f,v,c){const d=[.02,.05,.08,.1,.08,.05][f]*r,R=1.42*r;
         const P=[ox,oy,ox+Math.cos(e)*h,oy+Math.sin(e)*h,ox+Math.cos(a)*R*.92,oy+Math.sin(a)*R*.92,ox+Math.cos(b)*h,oy+Math.sin(b)*h];pQ(P,.12*r);fL(i?c:enShade(c,.06),ox,oy,.9*r)}}
 
 /* Warden (warden): blocks every hit from the front (1.05 rad each side of its facing). The cream band covers exactly that arc */
-function poseWarden(e,look){PA=e.face}
+function poseWarden(e,look){PA=e.face;PV=e.stun>0||e.frz>0||(stillNow&&!e.thaw)?1:e.lone?2:0}
 function drawWarden(r,f,v,c){pN(0,0,r,5,0,.22*r);fL(c,0,0,r);
-      g.beginPath();g.arc(0,0,1.38*r,-1.05,1.05);g.arc(0,0,1.06*r,1.05,-1.05,true);g.closePath();ff(PAPER);
-      g.beginPath();g.arc(0,0,1.38*r,-1.05,-.1);g.arc(0,0,1.27*r,-.1,-1.05,true);g.closePath();ff('#ffffff')}
+      g.beginPath();g.arc(0,0,1.38*r,-1.05,1.05);g.arc(0,0,1.06*r,1.05,-1.05,true);g.closePath();ff(v===1?'#bfeaff':v===2?'#ffd9a0':PAPER);
+      g.beginPath();g.arc(0,0,1.38*r,-1.05,-.1);g.arc(0,0,1.27*r,-.1,-1.05,true);g.closePath();ff('#ffffff');
+      /* v 1: held (frozen, stunned or in a Still Wave): the band frosts over and two cracks show it is stuck */
+      if(v){g.beginPath();for(const a of [-.45,.5]){g.moveTo(Math.cos(a)*1.08*r,Math.sin(a)*1.08*r);g.lineTo(Math.cos(a+.12)*1.24*r,Math.sin(a+.12)*1.24*r);g.lineTo(Math.cos(a-.05)*1.37*r,Math.sin(a-.05)*1.37*r)}g.lineWidth=.13*r;g.strokeStyle=K('#5f9fd0');g.stroke()}
+      /* v 2: the last Warden of a wave (1.2.20): the band wears amber and one long crack, its shield turns slowly */
+      if(v===2){g.beginPath();g.moveTo(Math.cos(.15)*1.08*r,Math.sin(.15)*1.08*r);g.lineTo(Math.cos(.32)*1.2*r,Math.sin(.32)*1.2*r);g.lineTo(Math.cos(.2)*1.28*r,Math.sin(.2)*1.28*r);g.lineTo(Math.cos(.42)*1.37*r,Math.sin(.42)*1.37*r);g.lineWidth=.13*r;g.strokeStyle=K('#c27a2c');g.stroke()}}
 
 /* Thorn (thorn): hitting it hurts the comet unless the hit kills. A sharp star; v 1 while the comet is within TELL.thornNear:
    longer spikes and a hotter colour. 6 frames (it turns) */
@@ -444,7 +448,7 @@ function eyes(e,r,look){const a=look,ex=Math.cos(a)*r*.22,ey=Math.sin(a)*r*.22,p
 function shine(r){cx.fillStyle='rgba(255,255,255,.3)';cx.beginPath();cx.ellipse(-r*.36,-r*.42,r*.3,r*.16,-.7,0,TAU);cx.fill()}
 function drawBody(e){
   const r=e.r,fl=e.flash>0,look=Math.atan2(hero.y-e.y,hero.x-e.x);
-  if(e.boss){cx.save();cx.translate(e.x,e.y);if(e.sq>0){const k=1+.05*Math.sin(e.sq*Math.PI);cx.scale(k,k)}cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle=INK;cx.fillStyle=fl?'#ffffff':e.col;drawBoss(e,look);cx.restore();return}
+  if(e.boss){cx.save();cx.translate(e.x,e.y);if(e.sq>0){const k=1+.05*Math.sin(e.sq*Math.PI);cx.scale(k,k)}cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle=INK;cx.fillStyle=fl?'#ffffff':e.col;drawBoss(e,look);if(e.wu>0){const p=1-e.wu/BT_T;cx.strokeStyle=hexA(e.wuD&&!e.wuR?'#ff3c3c':'#ff5d8f',.55+.45*Math.sin(gT*26));cx.lineWidth=3+4*p;disc(0,0,e.r+8+5*Math.sin(gT*26));cx.stroke()}cx.restore();return}
   const C=CR[e.type]||CR.mite;pose(e,C);
   const x=BK*e.x+BX,y=BK*(e.y-PZ)+BY,eth=e.eth&&!e.air;let sx=PX,sy=PY;if(e.sq>0){const k=1+.2*Math.sin(e.sq*Math.PI);sx*=k;sy*=k}
   if(PA){const c=Math.cos(PA)*BK,sn=Math.sin(PA)*BK;cx.setTransform(c*sx,sn*sx,-sn*sy,c*sy,x,y)}else cx.setTransform(BK*sx,0,0,BK*sy,x,y);
@@ -455,7 +459,7 @@ function drawBody(e){
   if(e.type==='bomber'&&PV===1){cx.fillStyle='rgba(255,95,60,.08)';disc(0,0,72);cx.fill();cx.strokeStyle='rgba(255,95,60,.6)';cx.lineWidth=1.8;cx.setLineDash([6,5]);cx.lineDashOffset=-gT*24;cx.stroke();cx.setLineDash([])}
   if(e.type==='totem'&&e.cd<TELL.totem){cx.strokeStyle=e.col;cx.lineWidth=2;disc(0,0,r*(1.2+(TELL.totem-e.cd)));cx.stroke()}
   if(e.type==='shaman'&&e.cd<TELL.heal){cx.strokeStyle=hexA(e.col,.8);cx.lineWidth=2;disc(0,0,r*1.3+(TELL.heal-e.cd)*30);cx.stroke()}
-  if(e.slowT>0||e.frz>0){cx.strokeStyle=e.frz>0?'#e6fbff':'rgba(160,225,255,.8)';cx.lineWidth=(e.frz>0?3:1.6)*(e.ld?.6:1);disc(0,0,r+(e.ld?1:2.5));cx.stroke()}
+  if(e.slowT>0||e.frz>0||(stillNow&&!e.thaw)){cx.strokeStyle=e.frz>0?'#e6fbff':'rgba(160,225,255,.8)';cx.lineWidth=(e.frz>0?3:1.6)*(e.ld?.6:1);disc(0,0,r+(e.ld?1:2.5));cx.stroke()}
   if(e.wardT>gT){cx.strokeStyle='#cdd8ff';cx.lineWidth=2.6;cx.lineCap='round';cx.beginPath();cx.arc(0,0,r+5,-2.3,-.84);cx.stroke();cx.lineCap='butt'}
   if(e.psn>0){cx.fillStyle='#93dc4f';for(let i=0;i<e.psnS;i++){const a=e.t*3+i*2.1;disc(Math.cos(a)*(r+4),Math.sin(a)*(r+4),2.2);cx.fill()}}
   if(e.stun>0&&!e.frz){cx.fillStyle=YEL;for(let i=0;i<3;i++){const a=gT*6+i*TAU/3;star(Math.cos(a)*r*.7,-r-6+Math.sin(a)*2,4,3.2,1.3);cx.fill()}}
@@ -474,7 +478,7 @@ function drawBody(e){
    while pulling; eclipse: e.tp>0 while it teleports (fades out; the dashed ring at e.tpx,e.tpy marks where it reappears).
    Enraged (below half health, e.rage) now also shows on the body (a warmer hub, triangle or dark side). */
 const BOSSDRAW={queen:drawQueen,prism:drawPrism,maw:drawMaw,eclipse:drawEclipse};
-function drawBoss(e,look){(BOSSDRAW[e.bid]||drawEclipse)(e,look,e.r,e.flash>0)}
+function drawBoss(e,look){(BOSSDRAW[e.bid]||drawEclipse)(e,look,e.r,e.flash>0||(e.wu>0&&Math.sin(gT*26)>.35))}/* blinks white during a Boss Tell (1.2.17) */
 /* a lit disc for the bosses: the facet is the part of the disc that a slightly smaller copy, moved up and left, also covers */
 function bossDisc(x,y,R,col,lit){disc(x,y,R);cx.fillStyle=col;cx.fill();if(!lit)return;cx.save();disc(x,y,R);cx.clip();cx.fillStyle=lit;disc(x-.5*R,y-.56*R,R*.98);cx.fill();cx.restore()}
 /* Carrier (queen): launches Motes and fires rings. A disc inside a turning notched collar, around a hexagonal hub (pink when enraged) */
@@ -509,7 +513,8 @@ function drawEclipse(e,look,r,fl){const c=e.col;
 function drawBullets(){if(!BUL.length)return;
   /* enemy shots: a soft halo in their colour first (all of them), then the bodies, so a crowd of shots stays readable */
   for(const [dk,col] of [[false,'255,107,129'],[true,'224,82,240']])for(const [k,al] of [[1.65,.24]]){cx.beginPath();let n=0;for(const b of BUL)if(!!b.dark===dk){const g=b.r*k;cx.moveTo(b.x+g,b.y);cx.arc(b.x,b.y,g,0,TAU);n++}if(n){cx.fillStyle=`rgba(${col},${al})`;cx.fill()}}
-  for(const b of BUL){if(b.dark){cx.fillStyle='#1a0a24';disc(b.x,b.y,b.r*.9);cx.fill();cx.strokeStyle='#e052f0';cx.lineWidth=2.2;cx.stroke();const pr=b.r*(1.45+.25*Math.sin(gT*10+b.x));cx.strokeStyle='rgba(224,82,240,.5)';cx.lineWidth=1.4;disc(b.x,b.y,pr);cx.stroke()}
+  for(const b of BUL){if(b.dark){if(b.sk!=null){const sp=Math.hypot(b.vx,b.vy)||1,tl=b.r*3.4;cx.lineCap='round';cx.strokeStyle=b.sk>0?'rgba(224,82,240,.55)':'rgba(224,82,240,.3)';cx.lineWidth=b.r*1.2;cx.beginPath();cx.moveTo(b.x,b.y);cx.lineTo(b.x-b.vx/sp*tl,b.y-b.vy/sp*tl);cx.stroke();cx.lineCap='butt'}
+    cx.fillStyle='#1a0a24';disc(b.x,b.y,b.r*.9);cx.fill();cx.strokeStyle='#e052f0';cx.lineWidth=2.2;cx.stroke();const pr=b.r*(1.45+.25*Math.sin(gT*10+b.x));cx.strokeStyle='rgba(224,82,240,.5)';cx.lineWidth=1.4;disc(b.x,b.y,pr);cx.stroke();if(b.sk>0){cx.fillStyle='#f6c2ff';disc(b.x,b.y,b.r*.32);cx.fill()}}
     else{cx.fillStyle='#ff6b81';disc(b.x,b.y,b.r*.8);cx.fill();cx.fillStyle='#ffe3e8';disc(b.x-b.r*.2,b.y-b.r*.22,b.r*.36);cx.fill()}}
 }
 function drawShards(){if(!SHD.length)return;cx.lineCap='round';cx.beginPath();for(const s of SHD){cx.moveTo(s.x,s.y);cx.lineTo(s.x-s.vx*.025,s.y-s.vy*.025)}cx.strokeStyle='rgba(200,225,255,.3)';cx.lineWidth=4.6;cx.stroke();cx.strokeStyle='#f2f8ff';cx.lineWidth=2.2;cx.stroke();cx.lineCap='butt'}
@@ -546,7 +551,7 @@ function drawComets(){
     else litDisc(0,0,c.r,col,shade(col,.6));
     if(!c.ghost&&R)heroMark(R.hero,c.r,col);
     cx.restore();
-    if(!c.ghost&&R){const fl=fusList();if(fl.length)fuseMarks(c,fl);if(R.fS&&hero.blaze){const a=-gT*3.2,x=c.x+Math.cos(a)*(c.r+12),y=c.y+Math.sin(a)*(c.r+12);cx.fillStyle='rgba(5,8,20,.45)';star(x+.8,y+1.6,4,7,2.5);cx.fill();cx.fillStyle=YEL;star(x,y,4,7,2.5);cx.fill()}}
+    if(!c.ghost&&R){const fl=fusList();if(fl.length)fuseMarks(c,fl);if(R.fS&&hero.blaze){const a=-gT*3.2,x=c.x+Math.cos(a)*(c.r+12),y=c.y+Math.sin(a)*(c.r+12);cx.fillStyle='rgba(5,8,20,.45)';star(x+.8,y+1.6,4,7,2.5);cx.fill();cx.fillStyle=YEL;star(x,y,4,7,2.5);cx.fill()}if(hero.ocT>0){const f=hero.ocT/OC_T,rr2=c.r+7,a0=-Math.PI/2;cx.lineCap='round';cx.strokeStyle='rgba(5,8,20,.45)';cx.lineWidth=4;cx.beginPath();cx.arc(c.x+.8,c.y+1.6,rr2,a0,a0+TAU*f);cx.stroke();cx.strokeStyle=hero.ocT<1.5&&Math.sin(gT*24)<0?'#ffffff':OC_COL;cx.lineWidth=3.5;cx.beginPath();cx.arc(c.x,c.y,rr2,a0,a0+TAU*f);cx.stroke();cx.lineCap='butt'}if(hero.splN>0){const rr3=c.r+13,a1=gT*2.4;for(let i=0;i<hero.splN;i++){const a=a1+i*TAU/3,x=c.x+Math.cos(a)*rr3,y=c.y+Math.sin(a)*rr3;cx.fillStyle='rgba(5,8,20,.45)';cx.beginPath();cx.moveTo(x+.8,y-4.4);cx.lineTo(x+4.8,y+1.6);cx.lineTo(x+.8,y+5.6);cx.lineTo(x-3.2,y+1.6);cx.closePath();cx.fill();cx.fillStyle=SPL_COL;cx.beginPath();cx.moveTo(x,y-6);cx.lineTo(x+4,y);cx.lineTo(x,y+4);cx.lineTo(x-4,y);cx.closePath();cx.fill()}}}
     if(!c.ghost){
       if(R.aegis){cx.strokeStyle=`rgba(130,225,255,${.75+.25*Math.sin(gT*4)})`;cx.lineWidth=2.6;disc(c.x,c.y,c.r+7);cx.stroke()}
       // charge pips
@@ -572,6 +577,43 @@ function drawCore(){const k=R.core,col=fuseCol(k.id),t=k.t||0,q=Math.min(1,t/.35
   cx.fillStyle=INK;disc(0,0,r*.56);cx.fill();drawIco(cx,CARDS[k.id].i||k.id,0,0,r*.82,col);
   cx.restore();
   const ay=y-r-16-Math.abs(Math.sin(gT*5))*4;cx.fillStyle='rgba(5,8,20,.4)';cx.beginPath();cx.moveTo(k.x-4.5,ay-2.5);cx.lineTo(k.x+5.5,ay-2.5);cx.lineTo(k.x+.5,ay+5.5);cx.closePath();cx.fill();cx.fillStyle=col;cx.beginPath();cx.moveTo(k.x-5,ay-4);cx.lineTo(k.x+5,ay-4);cx.lineTo(k.x,ay+4);cx.closePath();cx.fill()}
+/* Overclock Cell: a lime diamond with a bolt, a pulse ring and a bobbing arrow; it blinks in its last 2 s */
+function drawOc(){const k=ocCell,t=k.t,q=Math.min(1,t/.3),r=OC_R*Math.max(.2,1+2.2*(q-1)**3+1.2*(q-1)**2),y=k.y+Math.sin(gT*3.4)*2.5,col=OC_COL;
+  if(t>OC_LIFE-2&&Math.sin(gT*22)<0)return;
+  const pr=(gT*1.8)%1;cx.strokeStyle=hexA(col,.6*(1-pr));cx.lineWidth=3;disc(k.x,y,r+6+pr*20);cx.stroke();
+  cx.fillStyle='rgba(5,8,20,.34)';cx.beginPath();cx.ellipse(k.x,k.y+r+7,r*.85,4,0,0,TAU);cx.fill();
+  cx.save();cx.translate(k.x,y);const a=Math.PI/4+Math.sin(gT*2)*.15;
+  cx.fillStyle='rgba(5,8,20,.4)';cx.save();cx.translate(1.5,2.5);poly(4,r*1.15,a);cx.fill();cx.restore();
+  poly(4,r*1.15,a);cx.fillStyle=col;cx.fill();
+  cx.beginPath();cx.moveTo(0,0);cx.lineTo(Math.cos(a+Math.PI)*r*1.15,Math.sin(a+Math.PI)*r*1.15);cx.lineTo(Math.cos(a+Math.PI*1.5)*r*1.15,Math.sin(a+Math.PI*1.5)*r*1.15);cx.closePath();cx.fillStyle=shade(col,.5);cx.fill();
+  cx.fillStyle=INK;disc(0,0,r*.58);cx.fill();drawIco(cx,'bolt',0,0,r*.85,col);
+  cx.restore();
+  const ay=y-r-18-Math.abs(Math.sin(gT*5))*4;cx.fillStyle='rgba(5,8,20,.4)';cx.beginPath();cx.moveTo(k.x-4.5,ay-2.5);cx.lineTo(k.x+5.5,ay-2.5);cx.lineTo(k.x+.5,ay+5.5);cx.closePath();cx.fill();cx.fillStyle=col;cx.beginPath();cx.moveTo(k.x-5,ay-4);cx.lineTo(k.x+5,ay-4);cx.lineTo(k.x,ay+4);cx.closePath();cx.fill()}
+/* Lodestone (1.2.16): the stone is a round lavender core with the magnet icon; once opened, three arcs spin inward, rings fall toward
+   the centre and a rim arc shows the time left */
+function drawLs(){const k=lsCell,t=k.t,q=Math.min(1,t/.3),r=LS_R*Math.max(.2,1+2.2*(q-1)**3+1.2*(q-1)**2),y=k.y+Math.sin(gT*3.1)*2.5,col=LS_COL;
+  if(t>LS_LIFE-2&&Math.sin(gT*22)<0)return;
+  const pr=(gT*1.6)%1;cx.strokeStyle=hexA(col,.6*pr);cx.lineWidth=3;disc(k.x,y,r+26-pr*20);cx.stroke();
+  cx.fillStyle='rgba(5,8,20,.34)';cx.beginPath();cx.ellipse(k.x,k.y+r+7,r*.85,4,0,0,TAU);cx.fill();
+  cx.fillStyle='rgba(5,8,20,.4)';disc(k.x+1.5,y+2.5,r*1.05);cx.fill();cx.fillStyle=col;disc(k.x,y,r*1.05);cx.fill();
+  cx.fillStyle=shade(col,.5);cx.beginPath();cx.arc(k.x,y,r*1.05,Math.PI*.25,Math.PI*1.25);cx.closePath();cx.fill();
+  cx.fillStyle=INK;disc(k.x,y,r*.62);cx.fill();drawIco(cx,'magnet',k.x,y,r*.85,col);
+  const ay=y-r-18-Math.abs(Math.sin(gT*5))*4;cx.fillStyle='rgba(5,8,20,.4)';cx.beginPath();cx.moveTo(k.x-4.5,ay-2.5);cx.lineTo(k.x+5.5,ay-2.5);cx.lineTo(k.x+.5,ay+5.5);cx.closePath();cx.fill();cx.fillStyle=col;cx.beginPath();cx.moveTo(k.x-5,ay-4);cx.lineTo(k.x+5,ay-4);cx.lineTo(k.x,ay+4);cx.closePath();cx.fill()}
+/* Splitter (1.2.18): a teal prism (a diamond split down the middle) with the twin icon; it pulses and blinks out in its last 2 s */
+function drawSpl(){const k=splCell,t=k.t,q=Math.min(1,t/.3),r=SPL_R*Math.max(.2,1+2.2*(q-1)**3+1.2*(q-1)**2),y=k.y+Math.sin(gT*3.4)*2.5,col=SPL_COL;
+  if(t>SPL_LIFE-2&&Math.sin(gT*22)<0)return;
+  const pr=(gT*1.6)%1;cx.strokeStyle=hexA(col,.6*pr);cx.lineWidth=3;disc(k.x,y,r+26-pr*20);cx.stroke();
+  cx.fillStyle='rgba(5,8,20,.34)';cx.beginPath();cx.ellipse(k.x,k.y+r+9,r*.85,4,0,0,TAU);cx.fill();
+  const R2=r*1.3,dia=(ox,oy)=>{cx.beginPath();cx.moveTo(k.x+ox,y+oy-R2);cx.lineTo(k.x+ox+R2,y+oy);cx.lineTo(k.x+ox,y+oy+R2);cx.lineTo(k.x+ox-R2,y+oy);cx.closePath()};
+  cx.fillStyle='rgba(5,8,20,.4)';dia(1.5,2.5);cx.fill();cx.fillStyle=col;dia(0,0);cx.fill();
+  cx.fillStyle=shade(col,.5);cx.beginPath();cx.moveTo(k.x,y-R2);cx.lineTo(k.x+R2,y);cx.lineTo(k.x,y+R2);cx.closePath();cx.fill();
+  cx.fillStyle=INK;disc(k.x,y,r*.6);cx.fill();drawIco(cx,'twin',k.x,y,r*.82,col);
+  const ay=y-R2-16-Math.abs(Math.sin(gT*5))*4;cx.fillStyle='rgba(5,8,20,.4)';cx.beginPath();cx.moveTo(k.x-4.5,ay-2.5);cx.lineTo(k.x+5.5,ay-2.5);cx.lineTo(k.x+.5,ay+5.5);cx.closePath();cx.fill();cx.fillStyle=col;cx.beginPath();cx.moveTo(k.x-5,ay-4);cx.lineTo(k.x+5,ay-4);cx.lineTo(k.x,ay+4);cx.closePath();cx.fill()}
+function drawLsOpen(){const o=lsOpen,f=1-o.t/LS_T,col=LS_COL,a0=-gT*4.2;
+  cx.fillStyle=hexA(col,.07);disc(o.x,o.y,LS_RAD);cx.fill();
+  cx.lineWidth=2;for(let i=0;i<3;i++){const p=((gT*1.4)+i/3)%1,rr2=LS_RAD*(1-p)+10;cx.strokeStyle=hexA(col,.45*p);disc(o.x,o.y,rr2);cx.stroke()}
+  cx.lineCap='round';cx.lineWidth=4;cx.strokeStyle=col;for(let i=0;i<3;i++){const a=a0+i*TAU/3;cx.beginPath();cx.arc(o.x,o.y,30,a,a+1.3);cx.stroke()}
+  cx.fillStyle='rgba(5,8,20,.45)';disc(o.x+1,o.y+2,13);cx.fill();cx.fillStyle=INK;disc(o.x,o.y,13);cx.fill();cx.strokeStyle=o.t>LS_T-1&&Math.sin(gT*24)<0?'#ffffff':col;cx.lineWidth=3.5;cx.beginPath();cx.arc(o.x,o.y,19,-Math.PI/2,-Math.PI/2+TAU*f);cx.stroke();cx.lineCap='butt'}
 /* the smash: the two ability icons slide together, then the fusion's icon pops and fades (real time, so hit-stop does not stall it) */
 function drawFuseFx(rdt){const f=FUSEFX[0];f.t+=rdt;if(f.t>1.5){FUSEFX.length=0;return}const C=CARDS[f.id],col=fuseCol(f.id),y=f.y-46;
   const chip=(ic,x,yy,sz,c2,al)=>{cx.globalAlpha=al;cx.fillStyle='rgba(5,8,20,.5)';disc(x+1,yy+2,sz*.72);cx.fill();cx.fillStyle=INK;disc(x,yy,sz*.72);cx.fill();cx.strokeStyle=c2;cx.lineWidth=2.5;cx.stroke();drawIco(cx,ic,x,yy,sz,c2);cx.globalAlpha=1};
@@ -643,9 +685,11 @@ function drawChain(){
 }
 function drawCallout(){if(!callout)return;const t=callout.t,a=t<.92?1:Math.max(0,1-(t-.92)/.16),sc=(t<.12?.6+t/.12*.6:1.2-Math.min(.2,(t-.12)*.4))*(.8+.2*a);const cy=((R&&R.chain>=3&&hero&&hero.blaze)||chainPop?AH*.29:AH*.22)+(WV&&WV.boss0&&!WV.boss0.dead?16:0);cx.save();/* never over the comet: the text fades while the comet is behind it */cx.globalAlpha=a*(hero&&Math.abs(hero.y-cy)<40&&Math.abs(hero.x-AW/2)<150?.35:1);/* below the chain counter and its gold line, so the three never overlap */cx.translate(AW/2,cy);const lz=1+.05*Math.min(Math.max((callout.lv|0)-1,0),4);cx.scale(sc*lz,sc*lz);cx.textAlign='center';cx.textBaseline='middle';cx.font='800 34px '+FT;cx.letterSpacing='.5px';const ct=String(T(callout.txt)).toUpperCase(),cw=cx.measureText(ct).width*1.2;if(cw>AW-20)cx.scale((AW-20)/cw,(AW-20)/cw);/* a long translation is scaled to fit the arena */gtext(ct,0,0,callout.col==='#ffffff'?STORMC[Math.floor(gT*10)%8]:callout.col,6,3);cx.restore()}
 function drawBanner(){if(!banner)return;const L=banner.life||2.3,t=banner.t,a=t<.25?t/.25:t>L-.5?Math.max(0,1-(t-(L-.5))/.5):1,sc=t<.25?1.4-.4*(t/.25):1;cx.save();cx.globalAlpha=a;cx.translate(AW/2,AH*.36);cx.scale(sc,sc);cx.textAlign='center';cx.textBaseline='middle';
-  const F1='800 40px '+FT,F2='700 14.5px '+FT,F3='700 12px '+FT,T1=String(banner.txt).toUpperCase();cx.font=F1;{let mw=cx.measureText(T1).width;cx.font=F2;for(const s of [banner.sub,banner.sub2])if(s)mw=Math.max(mw,cx.measureText(s).width);if(banner.tag){cx.font=F3;mw=Math.max(mw,cx.measureText(banner.tag).width*1.15)}if(mw*1.1>AW-24){const k=(AW-24)/(mw*1.1);cx.scale(k,k)}}
+  const F1='800 40px '+FT,F2='700 14.5px '+FT,F3='700 12px '+FT,T1=String(banner.txt).toUpperCase();cx.font=F1;{let mw=cx.measureText(T1).width;cx.font=F2;for(const s of [banner.sub,banner.sub2])if(s)mw=Math.max(mw,cx.measureText(s).width);if(banner.tag){cx.font=F3;mw=Math.max(mw,cx.measureText(banner.tag).width*1.15)}if(banner.rec){cx.font=F2;mw=Math.max(mw,cx.measureText(banner.rec).width*1.2)}if(mw*1.1>AW-24){const k=(AW-24)/(mw*1.1);cx.scale(k,k)}}
   /* a surprise wave: a small tag line above the name, and its reward under the rule */
   if(banner.tag){cx.font=F3;cx.letterSpacing='2px';gtext(banner.tag,0,-36,banner.col,3,1.2);cx.letterSpacing='0px'}
+  /* record chase: a gold line above the name (above the tag when there is one); a NEW RECORD pulses in */
+  if(banner.rec){const y=banner.tag?-60:-38,p=banner.recHot?1+.18*Math.max(0,1-t/.5)*Math.abs(Math.sin(t*14)):1;cx.save();cx.translate(0,y);cx.scale(p,p);cx.font=banner.recHot?'800 17px '+FT:F2;cx.letterSpacing='1.5px';gtext(banner.rec,0,0,YEL,4,1.5);cx.restore()}
   cx.font=F1;gtext(T1,0,0,banner.col,7,3);
   if(banner.sub){cx.font=F2;cx.letterSpacing='.4px';gtext(banner.sub,0,37,PAPER,4,1.5)}
   if(banner.sub2){cx.font=F2;cx.letterSpacing='.4px';gtext(banner.sub2,0,60,YEL,4,1.5)}cx.restore()}

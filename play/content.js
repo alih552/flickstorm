@@ -17,7 +17,7 @@ const EN={
   bomber:  {name:'Bomber',   r:13,hp:10, spd:56, cost:2.2, xp:2,  gold:.6, col:'#ffd23c',w0:5, wt:1.6,ai:'chase',dmg:1,mass:1.2,d:'Explodes when it dies, hurting nearby enemies, and you if you are slow.'},
   dasher:  {name:'Lancer',   r:12,hp:16, spd:46, cost:3,   xp:3,  gold:.8, col:'#5ce1ff',w0:6, wt:1.4,ai:'dash', dmg:1,mass:1.3,d:'Aims a line, then lunges along it.'},
   splitter:{name:'Splitter', r:16,hp:22, spd:48, cost:4,   xp:3,  gold:1,  col:'#e45cff',w0:7, wt:1.2,ai:'chase',dmg:1,mass:2,  d:'Splits into three Motes.'},
-  warden:  {name:'Warden',   r:15,hp:28, spd:40, cost:4,   xp:4,  gold:1.2,col:'#8fb3ff',w0:9, wt:1.1,ai:'chase',dmg:1,mass:2.5,shield:1,d:'Its shield always faces you. Bank a shot off a wall to hit it from behind.'},
+  warden:  {name:'Warden',   r:15,hp:28, spd:40, cost:4,   xp:4,  gold:1.2,col:'#8fb3ff',w0:9, wt:1.1,ai:'chase',dmg:1,mass:2.5,shield:1,d:'Its shield always faces you. Bank a shot off a wall, or freeze or stun it, to hit it from behind.'},
   thorn:   {name:'Thorn',    r:13,hp:18, spd:24, cost:3,   xp:3,  gold:1,  col:'#ff4d5e',w0:11,wt:.9, ai:'drift',dmg:1,mass:3,  thorn:1,d:'Spiky. Hitting it hurts you unless your hit kills it.'},
   shaman:  {name:'Mender',   r:12,hp:18, spd:44, cost:4,   xp:4,  gold:1.3,col:'#7cffd9',w0:12,wt:.7, ai:'kite', dmg:1,mass:1.3,heal:1,d:'Heals nearby enemies. Kill it first.'},
   totem:   {name:'Pylon',    r:16,hp:40, spd:0,  cost:5,   xp:5,  gold:1.5,col:'#c9a7ff',w0:14,wt:.6, ai:'still',dmg:1,mass:99,ring:1,d:'Fires rings of orbs.'},
