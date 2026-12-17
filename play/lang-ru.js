@@ -1306,6 +1306,11 @@ FSL.ru={
 "Bosses now warn you before they change: they stop, blink and a ring closes in for a second.":"Теперь боссы предупреждают о смене фазы: замирают, мигают, и вокруг на секунду сжимается кольцо.",
 "At half health a boss turns Enraged and fires a ring of orbs, one aimed right at you. Dodge it!":"На половине здоровья босс приходит в ярость и выпускает кольцо сфер, одна летит прямо в тебя. Уворачивайся!",
 "Its Desperation attack also waits for the warning, so you can get clear or land free hits.":"Его отчаянная атака тоже ждёт предупреждения, так что можно отлететь или нанести удары без ответа.",
+/* 1.2.21 update log */
+"A cleaner first screen on the web":"Чистый первый экран в браузере",
+"In the browser, the title screen before your first run now has one clear thing to do: play.":"В браузере до первого забега на главном экране теперь одно понятное действие: играть.",
+"The browser game now looks the same on game sites as on our own page, with its version number.":"Браузерная версия теперь выглядит на игровых сайтах так же, как на нашей странице, с номером версии.",
+"Links to the browser game now show a full preview card in chats and on social sites.":"Ссылки на браузерную игру теперь показывают полную карточку предпросмотра в чатах и соцсетях.",
 /* 1.2.20 update log */
 "The last <b>Warden</b> of a wave is worn out: its shield turns slowly. Fly around it and hit it from behind.":"Последний <b>Warden</b> волны выдохся: его щит поворачивается медленно. Облети его и ударь в спину.",
 "WAVERING":"ДРОГНУЛ",

@@ -1306,6 +1306,11 @@ FSL.es={
 "Bosses now warn you before they change: they stop, blink and a ring closes in for a second.":"Los jefes ahora avisan antes de cambiar: se detienen, parpadean y un anillo se cierra durante un segundo.",
 "At half health a boss turns Enraged and fires a ring of orbs, one aimed right at you. Dodge it!":"A media vida, el jefe se Enfurece y dispara un anillo de orbes, uno apuntado a ti. ¡Esquívalo!",
 "Its Desperation attack also waits for the warning, so you can get clear or land free hits.":"Su ataque de Desesperación también espera el aviso, así que puedes alejarte o dar golpes libres.",
+/* 1.2.21 update log */
+"A cleaner first screen on the web":"Primera pantalla más limpia en la web",
+"In the browser, the title screen before your first run now has one clear thing to do: play.":"En el navegador, la pantalla de inicio antes de tu primera partida ahora tiene una sola cosa clara que hacer: jugar.",
+"The browser game now looks the same on game sites as on our own page, with its version number.":"El juego en el navegador ahora se ve igual en sitios de juegos que en nuestra página, con su número de versión.",
+"Links to the browser game now show a full preview card in chats and on social sites.":"Los enlaces al juego en el navegador ahora muestran una tarjeta de vista previa completa en chats y redes sociales.",
 /* 1.2.20 update log */
 "The last <b>Warden</b> of a wave is worn out: its shield turns slowly. Fly around it and hit it from behind.":"El último <b>Warden</b> de una oleada está agotado: su escudo gira despacio. Vuela a su alrededor y golpéalo por detrás.",
 "WAVERING":"VACILA",

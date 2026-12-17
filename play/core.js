@@ -1,7 +1,7 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=95;
-const VERSION='1.2.20';
+const BUILD=96;
+const VERSION='1.2.21';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
 const FSD=window.fsDesktop||null;
@@ -42,6 +42,7 @@ const FSL={},N_=s=>s;
    Newest first. Every release adds one entry at the top: v = VERSION, at = when it was made (ISO with offset), t = a short
    title, b = 1-4 short bullets in player words. Titles and bullets are N_ keys: add them to the four language tables. */
 const UPDLOG=[
+{v:'1.2.21',at:'2026-12-17T08:33:14+03:00',t:N_('A cleaner first screen on the web'),b:[N_('In the browser, the title screen before your first run now has one clear thing to do: play.'),N_('The browser game now looks the same on game sites as on our own page, with its version number.'),N_('Links to the browser game now show a full preview card in chats and on social sites.')]},
 {v:'1.2.20',at:'2026-12-17T06:33:17+03:00',t:N_('Last Warden wavers'),b:[N_('When a Warden is the last enemy left in a wave, its shield wavers and turns slowly.'),N_('Its shield band turns amber and cracks. Fly around it and hit it from behind to end the wave.'),N_('A worn-out Warden also stops healing itself, so a wave never ends in a long standoff.')]},
 {v:'1.2.19',at:'2026-12-17T05:46:48+03:00',t:N_('Bargain'),b:[N_('From wave 6, a wave cleared without losing a heart can call a bargain: two relics to choose from.'),N_('Take one for the rest of the run, but it costs 1 max heart and raises your Pressure by 2. Or walk away.'),N_('It comes at most once every 8 waves and twice a run, never on boss waves or in the Daily Rift.')]},
 {v:'1.2.18',at:'2026-12-17T04:52:00+03:00',t:N_('Splitter'),b:[N_('From wave 7, a Splitter prism drops in the waves without a Lodestone. Fly through it fast to split your comet.'),N_('Your next 3 flicks each fire two extra comets in a fan. Little diamonds around your comet count the flicks left.'),N_('The Lodestone now drops every other wave, so the two take turns.')]},

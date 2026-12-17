@@ -365,7 +365,7 @@ function renderHome2(){
     ${DESK?'<button class="btn ghost" id="bQuit">'+T('Quit to desktop')+'</button>':''}
   </div>
   ${(()=>{try{return !DESK&&!NAT&&/iP(hone|od|ad)/.test(navigator.userAgent)&&navigator.standalone===false&&!G.hints.a2hs?'<div class="a2hs" id="a2hs">'+T('Full screen and offline play: tap <b>Share</b>, then <b>Add to Home Screen</b>. Copy your save code first (Settings). <u>Got it</u>')+'</div>':''}catch(e){return''}})()}${telOn()&&telNote===1?'<div class="a2hs" id="telN">'+T('Flickstorm sends anonymous play statistics (such as waves reached and errors) to help improve the game. No name, no account. You can turn this off in Settings. <u>Got it</u>')+'</div>':''}
-  <div class="foot">${DESK||NAT?'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':PUB?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br><button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br><button class="vlink" id="bVer">'+T('Build {0}',BUILD)+'</button>'}</div></div>`;
+  <div class="foot">${DESK||NAT?'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':PUB?((G.tot.runs|0)>=1?T('{0} for your phone: plays offline, no ads.',getApp('getAppH','home'))+'<br>':'')+'<button class="vlink" id="bVer">'+T('Version {0}',VERSION)+'</button>':T('Also playable: {0}','<a href="shatterfall/">Shatterfall</a>')+'<br><button class="vlink" id="bVer">'+T('Build {0}',BUILD)+'</button>'}</div></div>`;
   const hb=(id,fn)=>{const el=$(id);if(el)el.onclick=()=>{unlockAudio();sfx('ui');fn()}};
   const fresh=(title,fn)=>{if(G.run)ask(title,T('Your saved run will be lost.'),T('Start'),T('Cancel'),()=>{G.run=null;fn()},true);else fn()};
   hb('bPlay',()=>fresh(T('Start a new run?'),startRun));
@@ -535,7 +535,9 @@ function openMissions(){
 const SITE='https://alih552.github.io/flickstorm/';
 const IOSDEV=(()=>{try{return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}})();
 /* public web copy (the one on the site): it points players at the store apps. IOS_LIVE: set true once the App Store version is out. */
-const PUB=!NAT&&!DESK&&(/(^|\.)github\.io$/.test(location.hostname)||/[?&]pub=1/.test(location.search)),IOS_LIVE=true;
+/* the dev copies (the tunnel test copy, this PC, file: pages, ?dev=1) keep the old footer; every other host is the public copy, so portals that host the files show the version line, not a dead dev link */
+function devHost(h,p,q){return p==='file:'||/(^|\.)trycloudflare\.com$/.test(h)||h==='localhost'||h==='127.0.0.1'||h==='[::1]'||/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(h)||/[?&]dev=1/.test(q)}
+const PUB=!NAT&&!DESK&&(!devHost(location.hostname,location.protocol,location.search)||/[?&]pub=1/.test(location.search)),IOS_LIVE=true;
 function storeUrl(src){const ua=navigator.userAgent||'';if(/Android/i.test(ua))return'https://play.google.com/store/apps/details?id=com.flickstorm.game&referrer='+encodeURIComponent('utm_source=webgame&utm_medium='+src);if(IOS_LIVE&&/iP(hone|od|ad)/.test(ua))return'https://apps.apple.com/app/id6847053475';return SITE+'?from='+src}
 function getApp(id,src){return'<a id="'+id+'" href="'+storeUrl(src)+'" target="_blank" rel="noopener">'+T('Get the free app')+'</a>'}
 const STRK_MS={3:1.5,7:2,14:2.5,30:3,60:3,100:4};

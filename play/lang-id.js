@@ -1306,6 +1306,11 @@ FSL.id={
 "Bosses now warn you before they change: they stop, blink and a ring closes in for a second.":"Bos kini memberi peringatan sebelum berubah: berhenti, berkedip, dan sebuah cincin menyempit selama sedetik.",
 "At half health a boss turns Enraged and fires a ring of orbs, one aimed right at you. Dodge it!":"Saat nyawanya tinggal separuh, bos jadi Mengamuk dan menembakkan cincin bola, satu mengarah tepat padamu. Hindari!",
 "Its Desperation attack also waits for the warning, so you can get clear or land free hits.":"Serangan Putus Asa juga menunggu peringatan itu, jadi kamu bisa menjauh atau memukul dengan bebas.",
+/* 1.2.21 update log */
+"A cleaner first screen on the web":"Layar pertama lebih bersih di web",
+"In the browser, the title screen before your first run now has one clear thing to do: play.":"Di browser, layar judul sebelum permainan pertamamu kini hanya punya satu hal yang jelas: main.",
+"The browser game now looks the same on game sites as on our own page, with its version number.":"Game di browser kini tampil sama di situs game lain seperti di halaman kami, lengkap dengan nomor versinya.",
+"Links to the browser game now show a full preview card in chats and on social sites.":"Tautan ke game di browser kini menampilkan kartu pratinjau lengkap di obrolan dan media sosial.",
 /* 1.2.20 update log */
 "The last <b>Warden</b> of a wave is worn out: its shield turns slowly. Fly around it and hit it from behind.":"<b>Warden</b> terakhir dalam gelombang sudah lelah: perisainya berputar pelan. Terbang mengitarinya dan hantam dari belakang.",
 "WAVERING":"GOYAH",
