@@ -212,3 +212,14 @@ figcaption{color:var(--dim);font-size:14.5px;line-height:1.35;margin-top:12px}
   .grid{grid-template-columns:repeat(3,1fr)}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* On a computer the browser game is the way in: in the hero, "Play in browser" takes a row of its own
+   and the store buttons sit under it, smaller (a phone app is a detour for someone at a desk). */
+@media (min-width:900px){
+  .hero .store.web{flex:1 1 100%;max-width:614px;min-height:74px}
+  .hero .store.web b{font-size:25px}
+}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  .hero .store.play,.hero .store.ios,.hero .store.soon{min-height:50px;padding:5px 16px 6px;box-shadow:0 3px 0 var(--ink)}
+  .hero .store.play b,.hero .store.ios b,.hero .store.soon b{font-size:16px}
+  .hero .store.play small,.hero .store.ios small,.hero .store.soon small{font-size:10.5px}
+}
