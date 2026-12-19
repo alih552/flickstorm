@@ -1,7 +1,7 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=114;
-const VERSION='1.2.39';
+const BUILD=137;
+const VERSION='2.0.0';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
 const FSD=window.fsDesktop||null;
@@ -26,8 +26,9 @@ const pc=v=>Math.round(v*100)+'%';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* gold amount with the coin icon, for HTML */
 const gd=(n,pre)=>'<span class="g">'+(pre||'')+ico('gold')+' '+(typeof n==='number'?fmt(n):n)+'</span>';
-/* canvas font stacks (the same faces the CSS loads): Rubik only; display text sets weight 800 itself */
-const FD='"Rubik",system-ui,sans-serif',FT='"Rubik",system-ui,sans-serif';
+/* canvas font stacks (the same faces the CSS loads): "Toy" = Lilita One for Latin, Rubik 800 for Cyrillic (index.html @font-face);
+   glyphs Lilita lacks (an arrow) fall through to Rubik */
+const FD='"Toy","Rubik",system-ui,sans-serif',FT='"Toy","Rubik",system-ui,sans-serif';
 
 /* ---------- languages ----------
    English is the source text: it is written in the code and doubles as the lookup key. Each lang-xx.js adds one
@@ -42,6 +43,28 @@ const FSL={},N_=s=>s;
    Newest first. Every release adds one entry at the top: v = VERSION, at = when it was made (ISO with offset), t = a short
    title, b = 1-4 short bullets in player words. Titles and bullets are N_ keys: add them to the four language tables. */
 const UPDLOG=[
+{v:'2.0.0',at:'2026-12-19T01:10:00+03:00',t:N_('Flickstorm 2.0: Smash'),b:[N_('Wave 1 has a fort now: smash its toy blocks, topple towers onto enemies, and break a whole fort in one flight for LEVELED!'),N_('Every hero has a Super: STARFALL, METEOR DROP, MIRROR MAZE and more. Time stops, the move runs, then a RELEASE blasts out.'),N_('Bosses make an entrance and go into OVERDRIVE at 15% health. Every boss kill slows time, breaks the boss apart and stamps SMASHED!'),N_('The title is a toy: flick your comet into the FLICKSTORM letters to dive into a run. One PLAY button and one mode chip hold every mode.')]},
+{v:'1.2.60',at:'2026-12-18T11:42:00+03:00',t:N_('Coin Flip: plainer result'),b:[N_('Coin Flip now says GOLD DOUBLED or THE RIFT KEEPS IT, and a lost toss shows a grey coin instead of a red cross.'),N_('Same coin and the same odds: only the words and the coin changed.')]},
+{v:'1.2.59',at:'2026-12-18T11:40:00+03:00',t:N_('Final Strike: impact frame'),b:[N_('When a Final Strike lands, the arena flashes a two-frame comic impact: white with ink rays, then ink with white rays.'),N_('With Screen flashes set to Soft you get only the rays, with no flash.')]},
+{v:'1.2.58',at:'2026-12-18T11:05:00+03:00',t:N_('New fusion: Full Blast'),b:[N_('Get Capacitor and Impact Wave to level 2 for a new fusion: Full Blast.'),N_('Flick with all your charges full and an Impact Wave goes off where you launch. Worth the wait before a big flick.')]},
+{v:'1.2.57',at:'2026-12-18T10:35:00+03:00',t:N_('Chests: cards flip in'),b:[N_('A chest now shows how many cards you get first, then your cards flip over one by one.'),N_('The Daily Cache works the same way: its size first, then the gold flips in. Same rewards as before.')]},
+{v:'1.2.56',at:'2026-12-18T09:55:00+03:00',t:N_('Boss best bar'),b:[N_('When a boss arrives, a small gold bar under its name shows how much of it you took on your best try.'),N_('Notches on the bar mark where the boss changes phase, so you can see what you are up against.')]},
+{v:'1.2.55',at:'2026-12-18T09:30:00+03:00',t:N_('Final Strike: near misses'),b:[N_('Miss a Final Strike and time eases back instead of snapping, with a soft two-note sigh.'),N_('When the strike can no longer land, it lets go at once, so a miss never holds you up.')]},
+{v:'1.2.54',at:'2026-12-18T08:55:00+03:00',t:N_('Boss record bar'),b:[N_('Fall to a boss and the run-over screen draws its health bar: how much you took, with a gold mark at your best.'),N_('Notches show where the boss turned ENRAGED and DESPERATION, so you can see which phase beat you.')]},
+{v:'1.2.53',at:'2026-12-18T08:30:00+03:00',t:N_('Final Strike'),b:[N_('When your comet is about to land the last hit of a wave, time slows just before it lands.'),N_('The slow motion after a clear is shorter, so waves end just as fast as before.')]},
+{v:'1.2.52',at:'2026-12-18T08:00:00+03:00',t:N_('Your run, wave by wave'),b:[N_('The run-over screen shows your run as a strip: green for a clean wave, amber or red for hearts lost, gold for a boss.'),N_('Share a run and the strip goes with it, so your friends can see where it went wrong.')]},
+{v:'1.2.51',at:'2026-12-18T07:30:00+03:00',t:N_('New fusion: Shooting Star'),b:[N_('Get Lucky Star and Splinters to level 2 for a new fusion: Shooting Star.'),N_('Lucky Star bursts come twice as often, and every star you pick up fires a ring of splinters around you.')]},
+{v:'1.2.50',at:'2026-12-18T07:00:00+03:00',t:N_('Near misses you can hear'),b:[N_('A GRAZE now comes with a quick whoosh on the side the orb flew past, higher for faster orbs.')]},
+{v:'1.2.49',at:'2026-12-18T06:30:00+03:00',t:N_('Calm first waves'),b:[N_('In your very first run, level-up cards wait until the wave is clear, so the first waves are all about flicking.')]},
+{v:'1.2.48',at:'2026-12-18T06:00:00+03:00',t:N_('New fusion: Piercer'),b:[N_('Get Phase Core and Ricochet to level 2 for a new fusion: Piercer.'),N_('Your comet slips through enemies more often, and every enemy it passes through powers up Ricochet like a wall bounce.')]},
+{v:'1.2.47',at:'2026-12-18T05:30:00+03:00',t:N_('Skip that waits'),b:[N_('Skip on the level-up screen wakes up after a moment, so a stray tap mid-flick no longer throws away your card.')]},
+{v:'1.2.46',at:'2026-12-18T04:50:00+03:00',t:N_('Near misses'),b:[N_('When an orb that could hurt you only just misses, GRAZE flashes over your comet with a light tick, so a close dodge feels like a win.')]},
+{v:'1.2.45',at:'2026-12-18T04:30:00+03:00',t:N_('Clearer Fusion Cores'),b:[N_('The Inferno core now shows a solid flame and the Plague Reaper core a solid spiked ball, so you can tell them apart at a glance.')]},
+{v:'1.2.44',at:'2026-12-18T04:05:00+03:00',t:N_('Music that builds with Pressure'),b:[N_('At higher Pressure the battle music gets fuller too: the bass and lead come in sooner, the hi-hats double up and the melody gets brighter.'),N_('From Pressure 16 a drum fill rolls in every few bars. Below Pressure 5 the music is the same as before.')]},
+{v:'1.2.43',at:'2026-12-18T03:35:00+03:00',t:N_('Flash Fuel card'),b:[N_('New card, Flash Fuel: +2 flick charges for 4 waves, but your charges refill 30% slower while you hold it.'),N_('Like Afterburner, it turns up more often in the waves just before a boss.')]},
+{v:'1.2.42',at:'2026-12-18T02:20:00+03:00',t:N_('Last heart: a fading trail'),b:[N_('At your last heart, your trail loses its colour. Heal up and the colour comes back.')]},
+{v:'1.2.41',at:'2026-12-18T01:26:00+03:00',t:N_('A whole new look'),b:[N_('Every enemy, boss, hero and arena now has a glossy toy look, with bold outlines and bright colours.'),N_('The menus, cards and screens got the same new style.'),N_('Nothing about gameplay changed: the same waves, cards and records.')]},
+{v:'1.2.40',at:'2026-12-18T00:55:00+03:00',t:N_('Last Light card'),b:[N_('New card, Last Light: every kill fills STORM faster until the next boss falls, but that boss has 25% more health.'),N_('Take it early in a stretch of ten waves to get the most from it. It is never offered during a boss fight.')]},
 {v:'1.2.39',at:'2026-12-17T23:50:00+03:00',t:N_('Music that follows Pressure'),b:[N_('The battle music now speeds up a gear with every point of Pressure: the hotter your run, the faster it plays.'),N_('Lose a heart and the music drops a gear at once. Clear a wave clean and it shifts back up.')]},
 {v:'1.2.38',at:'2026-12-17T23:20:00+03:00',t:N_('Afterburner card'),b:[N_('New card, Afterburner: +60% damage for 1 max heart. The damage fades by 10 each wave you clear, then it burns out.'),N_('It turns up more often in the waves just before a boss: take it to crush the boss, or pick something that lasts.')]},
 {v:'1.2.37',at:'2026-12-17T22:45:00+03:00',t:N_('Race your best run'),b:[N_('From wave 5, every wave clear shows how far ahead of or behind your best run you are at that wave.'),N_('Close to your best wave, the clear counts the waves left to reach it.'),N_('The wave where your last run ended says so, and clearing it stamps AVENGED.')]},
@@ -98,7 +121,7 @@ const Tq=s=>LT&&LT[s]!==undefined?LT[s]:s;
 function setLang(){let l=langWant();if(l!=='en'&&!FSL[l])l='en';LANG=l;LT=l==='en'?null:FSL[l];
   try{document.documentElement.lang=LTAG[l]}catch(e){}
   /* Russian: the Cyrillic Rubik files load only when Cyrillic text is drawn, and canvas text does not wait for them, so fetch them now and redraw */
-  if(l==='ru')try{for(const f of ['800 20px Rubik','700 14px Rubik','500 14px Rubik','400 14px Rubik'])document.fonts.load(f,'Жя').then(()=>{bgDirty=true})}catch(e){}
+  if(l==='ru')try{for(const f of ['800 20px Rubik','700 14px Rubik','500 14px Rubik','400 14px Rubik','400 14px Toy'])document.fonts.load(f,'Жя').then(()=>{bgDirty=true})}catch(e){}
   /* elite affix names are drawn straight from AFX by the enemy drawing code, so their n reads through T */
   if(typeof AFX!=='undefined')for(const k in AFX){const o=AFX[k],d=Object.getOwnPropertyDescriptor(o,'n');if(d&&!d.get){const en=d.value;Object.defineProperty(o,'n',{get:()=>T(en),enumerable:true,configurable:true})}}
   /* text that sits in index.html (the Records title buttons use data-t for their id, so the sheet is left alone) */
@@ -107,7 +130,7 @@ function setLang(){let l=langWant();if(l!=='en'&&!FSL[l])l='en';LANG=l;LT=l==='e
 /* ---------- save ---------- */
 const SKEY='flickstorm-v1';
 function defG(){return{v:1,gold:0,best:0,runs:0,wins:0,bestChain:0,bestLevel:0,hero:'nova',heroes:{nova:1},ws:{},forge:{lvl:0,t:Date.now()},heat:0,heatMax:0,missions:[],mdone:0,
-  set:{sfx:1,music:.7,aim:'pull',shake:1,nums:1,haptics:1,storm:'R',gfx:'auto',flash:1,stats:1,remind:0,lang:'auto'},run:null,hints:{},tot:{kills:0,bounces:0,crits:0,gold:0,chests:0,bosses:0,time:0,runs:0,fusions:0,relics:0,risky:0,perfects:0,rt:0},ach:{},skins:{hero:1},skin:'hero',seen:{},
+  set:{sfx:1,music:.7,aim:'pull',shake:1,nums:1,haptics:1,storm:'R',gfx:'auto',flash:1,stats:1,remind:0,lang:'auto',supI:'auto',mode:'normal'},run:null,hints:{},tot:{kills:0,bounces:0,crits:0,gold:0,chests:0,bosses:0,time:0,runs:0,fusions:0,relics:0,risky:0,perfects:0,rt:0,blk:0,lvl:0},ach:{},skins:{hero:1},skin:'hero',seen:{},
   /* depth update: save schema 2 (records per hero and Heat, marks, titles, badges, Daily Rift history) */
   sv:2,wb:{},bw:{},rec:{},mk:{},titles:{},title:'',bdg:{},rh:[],dtry:''}}
 let G=defG(),LOADED=false;
@@ -165,7 +188,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('dragstart',e=>e.preventDefault());
-try{document.fonts.load('800 20px Rubik').then(()=>{bgDirty=true});document.fonts.load('700 14px Rubik');document.fonts.load('500 14px Rubik')}catch(e){}
+try{document.fonts.load('800 20px Rubik').then(()=>{bgDirty=true});document.fonts.load('700 14px Rubik');document.fonts.load('500 14px Rubik');document.fonts.load('400 20px Toy','AaЖя').then(()=>{bgDirty=true})}catch(e){}
 
 function hexA(col,a){const n=parseInt(col.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 /* mix a #rrggbb colour toward white (t>0) or black (t<0) */
@@ -216,3 +239,43 @@ function telInit(){if(!telAvail())return;try{const s=JSON.parse(localStorage.get
   (function fr(){TEL.fc++;requestAnimationFrame(fr)})();setInterval(()=>telFlush(false),20000);setTimeout(()=>telFlush(false),2500);setTimeout(()=>telFlush(false),9000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){tel('app_hide',{dur:Math.round((Date.now()-TEL.t0)/1000)});telFlush(true)}else{TEL.t0=Date.now();tel('app_show',{});setTimeout(()=>telFlush(false),1500)}});
   addEventListener('pagehide',()=>telFlush(true))}
+
+/* ---------- Flickstorm 2.0 foundation (PLAN-2.0 9.1 F1; contract: flickstorm-growth/big/FOUNDATION-A.md) ----------
+   Feature flags, exactly the Pressure way (PR_ON): a feature is on when its V2 entry is 1, it is not switched off by
+   v2off=<list>|all (honoured only on file: pages and on ?test pages of a dev host, so a player cannot switch 2.0 off), and a
+   ?test page of a dev host asks for it with &v2 or the feature's own flag (&wreck, &super, ...); without a flag it sees 1.2.60.
+   Dev host = file:, localhost/127.0.0.1/[::1], a LAN address or a trycloudflare tunnel (ui.js devHost without ?dev=1). On the
+   public web and in the apps ?test does not switch 2.0 off. */
+/* 2.0a integration (Ia): drop a ships wreck, super, boss and home; lands, trials and climb are drop b stubs (no-ops) */
+const V2={wreck:1,super:1,boss:1,lands:1,trials:1,climb:1,home:1};
+const V2T=TEST&&(location.protocol==='file:'||/(^|\.)trycloudflare\.com$/.test(location.hostname)||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(location.hostname));
+const V2OFF=(()=>{if(!V2T&&location.protocol!=='file:')return '';const m=location.search.match(/[?&]v2off=([a-z0-9,]*)/);return m?','+m[1]+',':''})();
+const V2URL={};
+for(const k in V2)V2URL[k]=!(V2OFF&&(V2OFF.indexOf(',all,')>=0||V2OFF.indexOf(','+k+',')>=0))&&(!V2T||new RegExp('[?&](v2|'+k+')\\b').test(location.search));
+function v2(k){return !!V2[k]&&!!V2URL[k]}
+/* the run's mode: R.mode once the Climb lands (drop b); until then derived from the 1.2.60 flags */
+function rMode(){return !R?'':R.mode||(R.daily?'daily':R.rush?'rush':'normal')}
+/* run-aware: the Daily Rift stays on 1.2.60 rules; Boss Rush keeps classic STORM (lane B checks R.rush itself for OVERDRIVE) */
+function v2r(k){if(!v2(k))return false;const m=rMode();return m!=='daily'&&!(k==='super'&&m==='rush')}
+/* the hook bus: on(name,fn) registers; emit calls every handler (no result); claim calls them in order and returns the first
+   truthy result (0 when none), so a later handler cannot undo an earlier one. Nothing else may be named FSH (v2chk). */
+const FSH={h:{},on(n,f){(this.h[n]||(this.h[n]=[])).push(f)},
+  emit(n,a,b,c,d){const l=this.h[n];if(l)for(const f of l)f(a,b,c,d)},
+  claim(n,a,b,c,d){const l=this.h[n];if(l)for(const f of l){const r=f(a,b,c,d);if(r)return r}return 0}};
+/* world time: frame() multiplies the step by timeK() (every 'timeK' handler's factor; 0 = frozen); WK slows only the world
+   (TIME FOLD): update() passes wdt=dt*WK to every world system and advances the world clock wT, which enemy timers read */
+const timeK=()=>{let k=1;const l=FSH.h.timeK;if(l)for(const f of l)k*=f();return k};
+let WK=1,wT=0;
+/* set by lane B while the Collapse runs, so the record clocks R.rt / R.rp stand still */
+let collapsing=0;
+/* a zoom request any lane can set: {x,y,z} (z > 1 zooms the arena toward x,y); the wave killcam keeps its own zoom; null = none */
+let zoomReq=null;
+/* tables the hot loops read live here, never in a lane file, so a lane file that fails to load leaves empty tables:
+   BLK blocks (lane W; cleared in resetArena), BMOVE[bid](e,dt,sm) a boss's own update (replaces the generic tells),
+   INTRO[bid] boss entrances (B, P), SUPERS[hero] (S), TRIAL[id] (T, drop b) */
+const BLK=[],BMOVE={},INTRO={},SUPERS={},TRIAL={};
+/* feature ghosts (Supers, TRIPLE COMET, Twin Flip): their own cap, apart from Splitter/split/echo's 6 */
+const FG_MAX=4;
+/* a lane's sfx (FXA.def in audio.js) and land music colour (FXA.defBiome); safe where the test recorder replaces FXA */
+function sfxDef(n,cfg,voice){try{return !!(window.FXA&&FXA.def&&FXA.def(n,cfg,voice))}catch(e){return false}}
+function musDef(i,row){try{return !!(window.FXA&&FXA.defBiome&&FXA.defBiome(i,row))}catch(e){return false}}

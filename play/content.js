@@ -10,31 +10,31 @@ const BIOMES=[
 
 /* enemy archetypes; hp is at wave 1 and scales with hpMul(wave) */
 const EN={
-  mite:    {name:'Mote',     r:9, hp:6,  spd:70, cost:1,   xp:1,  gold:.22,col:'#b48cff',w0:1, wt:6,  ai:'chase',dmg:1,mass:1,  d:'Comes in crowds. One clean hit pops it.'},
-  runner:  {name:'Dart',     r:8, hp:5,  spd:122,cost:1.2, xp:1,  gold:.25,col:'#ff6ec7',w0:3, wt:3,  ai:'zig',  dmg:1,mass:.8, d:'Fast. Zig-zags at you.'},
-  spitter: {name:'Gunner',   r:12,hp:14, spd:52, cost:3,   xp:3,  gold:.7, col:'#7dff8a',w0:2, wt:2,  ai:'kite', dmg:1,mass:1.4,d:'Keeps its distance and fires slow orbs. Smash orbs while you are fast.'},
-  brute:   {name:'Anvil',    r:22,hp:46, spd:36, cost:5,   xp:6,  gold:2,  col:'#ff8a4c',w0:4, wt:1.4,ai:'chase',dmg:1,mass:4,  d:'Heavy. You bounce off it until it breaks.'},
-  bomber:  {name:'Bomber',   r:13,hp:10, spd:56, cost:2.2, xp:2,  gold:.6, col:'#ffd23c',w0:5, wt:1.6,ai:'chase',dmg:1,mass:1.2,d:'Explodes when it dies, hurting nearby enemies, and you if you are slow.'},
-  dasher:  {name:'Lancer',   r:12,hp:16, spd:46, cost:3,   xp:3,  gold:.8, col:'#5ce1ff',w0:6, wt:1.4,ai:'dash', dmg:1,mass:1.3,d:'Aims a line, then lunges along it.'},
-  splitter:{name:'Splitter', r:16,hp:22, spd:48, cost:4,   xp:3,  gold:1,  col:'#e45cff',w0:7, wt:1.2,ai:'chase',dmg:1,mass:2,  d:'Splits into three Motes.'},
-  warden:  {name:'Warden',   r:15,hp:28, spd:40, cost:4,   xp:4,  gold:1.2,col:'#8fb3ff',w0:9, wt:1.1,ai:'chase',dmg:1,mass:2.5,shield:1,d:'Its shield always faces you. Bank a shot off a wall, or freeze or stun it, to hit it from behind.'},
-  thorn:   {name:'Thorn',    r:13,hp:18, spd:24, cost:3,   xp:3,  gold:1,  col:'#ff4d5e',w0:11,wt:.9, ai:'drift',dmg:1,mass:3,  thorn:1,d:'Spiky. Hitting it hurts you unless your hit kills it.'},
-  shaman:  {name:'Mender',   r:12,hp:18, spd:44, cost:4,   xp:4,  gold:1.3,col:'#7cffd9',w0:12,wt:.7, ai:'kite', dmg:1,mass:1.3,heal:1,d:'Heals nearby enemies. Kill it first.'},
-  totem:   {name:'Pylon',    r:16,hp:40, spd:0,  cost:5,   xp:5,  gold:1.5,col:'#c9a7ff',w0:14,wt:.6, ai:'still',dmg:1,mass:99,ring:1,d:'Fires rings of orbs.'},
-  seer:    {name:'Seer',     r:13,hp:22, spd:40, cost:4,   xp:4,  gold:1.2,col:'#ff9ee8',w0:14,wt:.8, ai:'kite', dmg:1,mass:1.4,d:'Charges a laser at you. Beams hurt even when you are fast, so dodge the line.'},
-  orbiter: {name:'Orbiter',  r:12,hp:22, spd:95, cost:4,   xp:4,  gold:1.2,col:'#c8ff3c',w0:16,wt:.8, ai:'orbit',dmg:1,mass:1.4,d:'Circles you and fires bursts inward. Cut across its orbit.'},
-  leech:   {name:'Drain',    r:9, hp:9,  spd:138,cost:2,   xp:2,  gold:.5, col:'#ff3fa4',w0:17,wt:1.1,ai:'chase',dmg:0,mass:.8, leech:1,d:'Fast. If it touches you while you are slow, it steals a flick charge.'},
-  phantom: {name:'Phantom',  r:13,hp:26, spd:62, cost:4,   xp:4,  gold:1.3,col:'#9fb8ff',w0:19,wt:.8, ai:'chase',dmg:1,mass:1.6,d:'Fades out every few seconds. While faded it cannot be hit or hurt you. Time your shot.'},
-  golden:  {name:'Bounty',   r:10,hp:22, spd:150,cost:0,   xp:8,  gold:22, col:'#ffd700',w0:2, wt:0,  ai:'flee', dmg:0,mass:1,  d:'Rare and quick. Catch it before it escapes for a pile of gold.'},
+  mite:    {name:'Mote',     r:9, hp:6,  spd:70, cost:1,   xp:1,  gold:.22,col:'#9b5cff',w0:1, wt:6,  ai:'chase',dmg:1,mass:1,  d:'Comes in crowds. One clean hit pops it.'},
+  runner:  {name:'Dart',     r:8, hp:5,  spd:122,cost:1.2, xp:1,  gold:.25,col:'#ff4aa6',w0:3, wt:3,  ai:'zig',  dmg:1,mass:.8, d:'Fast. Zig-zags at you.'},
+  spitter: {name:'Gunner',   r:12,hp:14, spd:52, cost:3,   xp:3,  gold:.7, col:'#ffc21a',w0:2, wt:2,  ai:'kite', dmg:1,mass:1.4,d:'Keeps its distance and fires slow orbs. Smash orbs while you are fast.'},
+  brute:   {name:'Anvil',    r:22,hp:46, spd:36, cost:5,   xp:6,  gold:2,  col:'#ff8a1e',w0:4, wt:1.4,ai:'chase',dmg:1,mass:4,  d:'Heavy. You bounce off it until it breaks.'},
+  bomber:  {name:'Bomber',   r:13,hp:10, spd:56, cost:2.2, xp:2,  gold:.6, col:'#ff3d4a',w0:5, wt:1.6,ai:'chase',dmg:1,mass:1.2,d:'Explodes when it dies, hurting nearby enemies, and you if you are slow.'},
+  dasher:  {name:'Lancer',   r:12,hp:16, spd:46, cost:3,   xp:3,  gold:.8, col:'#29a3ff',w0:6, wt:1.4,ai:'dash', dmg:1,mass:1.3,d:'Aims a line, then lunges along it.'},
+  splitter:{name:'Splitter', r:16,hp:22, spd:48, cost:4,   xp:3,  gold:1,  col:'#d94dff',w0:7, wt:1.2,ai:'chase',dmg:1,mass:2,  d:'Splits into three Motes.'},
+  warden:  {name:'Warden',   r:15,hp:28, spd:40, cost:4,   xp:4,  gold:1.2,col:'#4a5cff',w0:9, wt:1.1,ai:'chase',dmg:1,mass:2.5,shield:1,d:'Its shield always faces you. Bank a shot off a wall, or freeze or stun it, to hit it from behind.'},
+  thorn:   {name:'Thorn',    r:13,hp:18, spd:24, cost:3,   xp:3,  gold:1,  col:'#ff3046',w0:11,wt:.9, ai:'drift',dmg:1,mass:3,  thorn:1,d:'Spiky. Hitting it hurts you unless your hit kills it.'},
+  shaman:  {name:'Mender',   r:12,hp:18, spd:44, cost:4,   xp:4,  gold:1.3,col:'#2ee6b0',w0:12,wt:.7, ai:'kite', dmg:1,mass:1.3,heal:1,d:'Heals nearby enemies. Kill it first.'},
+  totem:   {name:'Pylon',    r:16,hp:40, spd:0,  cost:5,   xp:5,  gold:1.5,col:'#b08cff',w0:14,wt:.6, ai:'still',dmg:1,mass:99,ring:1,d:'Fires rings of orbs.'},
+  seer:    {name:'Seer',     r:13,hp:22, spd:40, cost:4,   xp:4,  gold:1.2,col:'#ff8ad8',w0:14,wt:.8, ai:'kite', dmg:1,mass:1.4,d:'Charges a laser at you. Beams hurt even when you are fast, so dodge the line.'},
+  orbiter: {name:'Orbiter',  r:12,hp:22, spd:95, cost:4,   xp:4,  gold:1.2,col:'#ff6f1a',w0:16,wt:.8, ai:'orbit',dmg:1,mass:1.4,d:'Circles you and fires bursts inward. Cut across its orbit.'},
+  leech:   {name:'Drain',    r:9, hp:9,  spd:138,cost:2,   xp:2,  gold:.5, col:'#4a5270',w0:17,wt:1.1,ai:'chase',dmg:0,mass:.8, leech:1,d:'Fast. If it touches you while you are slow, it steals a flick charge.'},
+  phantom: {name:'Phantom',  r:13,hp:26, spd:62, cost:4,   xp:4,  gold:1.3,col:'#a9b8ff',w0:19,wt:.8, ai:'chase',dmg:1,mass:1.6,d:'Fades out every few seconds. While faded it cannot be hit or hurt you. Time your shot.'},
+  golden:  {name:'Bounty',   r:10,hp:22, spd:150,cost:0,   xp:8,  gold:22, col:'#ffd030',w0:2, wt:0,  ai:'flee', dmg:0,mass:1,  d:'Rare and quick. Catch it before it escapes for a pile of gold.'},
 };
 /* six more kinds. intro: the first meeting shows the description as a toast. mx: the most that arrive in one group. A crawler's cost is for its whole chain (see crawlLen in game.js) */
 Object.assign(EN,{
-  crawler:{name:'Convoy',  r:9,intro:1, hp:7,  spd:66, cost:6.6,xp:1,  gold:.22,col:'#b3c63c',w0:8, wt:.9, ai:'snake', dmg:1,mass:1.2,mx:2,d:'A line of linked segments that follows its lead piece. Break it in the middle and the back part carries on by itself.'},
-  nest:   {name:'Foundry', r:17,intro:1,hp:34, spd:0,  cost:5.5,xp:5,  gold:1.5,col:'#e6bb92',w0:10,wt:.75,ai:'nest',  dmg:0,mass:99, mx:1,d:'Releases a Mote every few seconds until you break it. It swells before each one.'},
-  hopper: {name:'Lander',  r:13,intro:1,hp:20, spd:60, cost:3.5,xp:3,  gold:.9, col:'#17a999',w0:13,wt:.9, ai:'hop',   dmg:1,mass:1.6,mx:3,d:'Launches itself at the ring it marks on the ground. You cannot hit it in the air. Its landing hurts a slow comet inside the ring.'},
-  lurker: {name:'Sentry',  r:14,intro:1,hp:30, spd:150,cost:4,  xp:4,  gold:1.2,col:'#c3cad6',w0:15,wt:.8, ai:'lurk',  dmg:1,mass:3,  mx:3,d:'Stands still while you are fast. It rushes at you the moment you slow down or aim.'},
-  bastion:{name:'Bastion', r:14,intro:1,hp:34, spd:34, cost:5,  xp:5,  gold:1.5,col:'#bfe3ff',w0:18,wt:.7, ai:'escort',dmg:1,mass:3,  mx:1,d:'Its dome shields every other enemy inside it. Break the Bastion first.'},
-  mortar: {name:'Mortar',  r:13,intro:1,hp:20, spd:38, cost:4.5,xp:4,  gold:1.3,col:'#cf5f3c',w0:20,wt:.7, ai:'mortar',dmg:1,mass:1.8,mx:2,d:'Lobs shells at marked circles. A shell burst hurts a slow comet, and any enemy inside it.'},
+  crawler:{name:'Convoy',  r:9,intro:1, hp:7,  spd:66, cost:6.6,xp:1,  gold:.22,col:'#ffa21a',w0:8, wt:.9, ai:'snake', dmg:1,mass:1.2,mx:2,d:'A line of linked segments that follows its lead piece. Break it in the middle and the back part carries on by itself.'},
+  nest:   {name:'Foundry', r:17,intro:1,hp:34, spd:0,  cost:5.5,xp:5,  gold:1.5,col:'#d98c3f',w0:10,wt:.75,ai:'nest',  dmg:0,mass:99, mx:1,d:'Releases a Mote every few seconds until you break it. It swells before each one.'},
+  hopper: {name:'Lander',  r:13,intro:1,hp:20, spd:60, cost:3.5,xp:3,  gold:.9, col:'#17b3a0',w0:13,wt:.9, ai:'hop',   dmg:1,mass:1.6,mx:3,d:'Launches itself at the ring it marks on the ground. You cannot hit it in the air. Its landing hurts a slow comet inside the ring.'},
+  lurker: {name:'Sentry',  r:14,intro:1,hp:30, spd:150,cost:4,  xp:4,  gold:1.2,col:'#6b7388',w0:15,wt:.8, ai:'lurk',  dmg:1,mass:3,  mx:3,d:'Stands still while you are fast. It rushes at you the moment you slow down or aim.'},
+  bastion:{name:'Bastion', r:14,intro:1,hp:34, spd:34, cost:5,  xp:5,  gold:1.5,col:'#5a74b0',w0:18,wt:.7, ai:'escort',dmg:1,mass:3,  mx:1,d:'Its dome shields every other enemy inside it. Break the Bastion first.'},
+  mortar: {name:'Mortar',  r:13,intro:1,hp:20, spd:38, cost:4.5,xp:4,  gold:1.3,col:'#d2553a',w0:20,wt:.7, ai:'mortar',dmg:1,mass:1.8,mx:2,d:'Lobs shells at marked circles. A shell burst hurts a slow comet, and any enemy inside it.'},
 });
 const hpMul=w=>(1+.13*(w-1)+.0055*(w-1)*(w-1)+.00015*Math.pow(w-1,3))*(w>30?Math.pow(1.075,w-30):1);
 /* visible power (1.2.1): the small crowd kinds grow far more slowly (about x3.9 by wave 30 instead of x13), so a strong build visibly
@@ -79,6 +79,7 @@ const wsCost=(w,l)=>Math.round(w.base*Math.pow(w.gr,l));
    k: s = stat (a hidden size tier is rolled, magnitude x TM), a = ability (levels), c = curse, f = fusion, h = heal, m = mystery
    r: how often an ability is offered (1 common, 2 scarce). Players never see a rarity: no label, colour or sound ranks one card above another. */
 const TM=[1,1.6,2.4,3.6];
+const fuelW=()=>{const c=R&&R.cards&&R.cards.fuel;return c&&c.w!=null?c.w:4};
 const burnB=()=>{const c=R&&R.cards&&R.cards.burn;return c&&c.b!=null?c.b:60};
 const CARDS={
   power: {k:'s',n:'Heavy Core', d:m=>T('+{0} damage',pc(.18*m)),f:(s,c)=>{s.power*=1+.18*c.m}},
@@ -119,6 +120,8 @@ const CARDS={
   boom:     {k:'a',r:2,max:3,n:'Boomerang',  d:l=>T('Once per flick, when you slow down you snap back toward your launch point at {0}% speed',[0,60,80,100][l])},
   /* Afterburner (1.2.38): costs 1 max heart while held (it comes back, unhealed, when the card burns out); +60% damage that loses 10 points after each wave you clear and burns out at 0 (burnTick in game.js); one held at a time */
   burn:     {k:'a',r:1,max:1,n:'Afterburner',d:()=>T('+{0}% damage but 1 less max heart. 10 less damage after each wave you clear. Burns out at 0',burnB()),f:(s,c)=>{s.power*=1+(c.b==null?60:c.b)/100;s.maxHp-=1}},
+  /* Flash Fuel (1.2.43): +2 flick charges for 4 waves (fuelTick in game.js counts the clears); the price: charges refill 30% slower while held; one held at a time */
+  fuel:     {k:'a',r:1,max:1,n:'Flash Fuel',d:()=>T('+2 flick charges, but they refill 30% slower. Burns out in {0} waves',fuelW()),f:s=>{s.charges+=2;s.regen*=.7}},
   magnetar: {k:'a',r:1,max:4,n:'Magnetar',   d:l=>T('While fast, you pull nearby enemies toward you (range {0})',70+20*l)},
 
   icewalk:  {k:'a',r:1,max:2,haz:'ice', n:'Frostwalker',d:l=>T('Enemies inside ice fields take +{0}% damage and are chilled',30*l)},
@@ -126,12 +129,20 @@ const CARDS={
   warpcore: {k:'a',r:2,max:1,haz:'portal',n:'Warp Core',d:()=>T('Flying through a portal refunds a flick charge and fires 5 splinters')},
   slingshot:{k:'f',r:3,max:1,n:'Gravity Sling',req:['boom','magnetar'],d:()=>T('Boomerang snaps back at 130% speed and refunds a charge. Magnetar range doubles')},
   storm:    {k:'f',r:3,max:1,n:'Thunderstorm', req:['arc','momentum'],d:()=>T('Zaps jump 3 more times and grow stronger with your chain')},
+  /* Last Light (1.2.40): +2 STORM per kill until the next boss falls; that boss spawns with 25% more health (spawnBoss); the card goes when it falls (lightOut in game.js); one held; never offered on a boss wave or in Boss Rush */
+  light:    {k:'a',r:1,max:1,n:'Last Light',d:()=>T('+2 STORM per kill until the next boss falls. That boss has 25% more health')},
   inferno:  {k:'f',r:3,max:1,n:'Inferno',      req:['fire','detonate'],d:()=>T('Fire burns twice as hot. Wall explosions leave big fire pools')},
   constel:  {k:'f',r:3,max:1,n:'Constellation',req:['twin','shards'],d:()=>T('+1 ghost comet. Ghost kills fire splinters too')},
   horizon:  {k:'f',r:3,max:1,n:'Event Horizon',req:['moons','hole'],d:()=>T('Double moons. Moons drag in gold and XP. Black holes every 3 chain kills')},
   plague:   {k:'f',r:3,max:1,n:'Plague Reaper',req:['venom','reaper'],d:()=>T('Poisoned enemies are executed below 30% HP and spread poison when they die')},
   perpetuum:{k:'f',r:3,max:1,n:'Perpetuum',    req:['kcharge','ricochet'],d:()=>T('Each wall or bumper bounce has a 30% chance to refund a flick charge')},
   glacier:  {k:'f',r:3,max:1,n:'Glacier',      req:['frost','shock'],d:()=>T('Shockwaves freeze enemies for 2s. Frozen enemies take +50% damage from comet hits')},
+  /* Piercer (1.2.48): Phase Core + Ricochet. Phase Core pierces 20 points more often; each pierce counts as a bounce for Ricochet (pierceHit in game.js) */
+  pierce:   {k:'f',r:3,max:1,n:'Piercer',      req:['phase','ricochet'],d:()=>T('Phase Core pierces 20% more often. Each enemy you pierce counts as a bounce for Ricochet')},
+  /* Shooting Star (1.2.51): Lucky Star + Splinters. Lucky Star bursts come twice as often (STAR_X in game.js); picking up a star fires STAR_SHD splinters in a ring */
+  sstar:    {k:'f',r:3,max:1,n:'Shooting Star',req:['star','shards'],d:()=>T('Lucky Star bursts come twice as often. Picking up a star fires 8 splinters all around you')},
+  /* Full Blast (1.2.58): Capacitor + Impact Wave. A flick made with every charge full fires the Impact Wave where you launch (fullBlast in game.js); not during STORM */
+  fblast:   {k:'f',r:3,max:1,n:'Full Blast',   req:['cap','shock'],d:()=>T('A flick made with all your charges full fires an Impact Wave where you launch')},
   backlash: {k:'f',r:3,max:1,n:'Backlash',     i:'shield',req:['aegis','siphon'],d:()=>T('Every kill recharges your Aegis bubble 1s sooner. When the bubble breaks it bursts for 250% damage and stuns enemies around you')},
 
   glass:    {k:'c',max:1,n:'Glass Cannon',d:()=>T('+60% damage. Max hearts −2'),f:s=>{s.power*=1.6;s.maxHp-=2}},
@@ -250,9 +261,31 @@ Object.assign(CARDS,{
   voideat: {k:'r',max:1,n:'Void Eater',     d:()=>T('While fast, you absorb dark orbs for STORM instead of getting hurt')},
   bumpking:{k:'r',max:1,n:'Bumper King',    d:()=>T('2 extra bumpers every normal wave. Fast bumper hits explode')},
   bloodm:  {k:'r',max:1,n:'Blood Moon',     d:()=>T('Elites heal 1 heart and bosses heal 3 when they die')},
+
+  /* == 2.0 W begin == */
+  /* (W rows go here: fort cards, drop b; each row carries v2:'<feature>' so eligible() offers it only while that feature is on) */
+  /* == 2.0 W end == */
+
+  /* == 2.0 S begin == */
+  /* Super cards (lane S, PLAN-2.0 4): abilities, one level each, offered from wave 6 while Supers are on (super.js reads them) */
+  aftershock:{k:'a',r:1,max:1,v2:'super',ok:()=>R.wave>=6, n:'Aftershock',     d:()=>T('Your RELEASE leaves a ring of fire behind for 2 seconds')},
+  quickfuse: {k:'a',r:1,max:1,v2:'super',ok:()=>R.wave>=6,n:'Quick Fuse',     d:()=>T('STORM fills 15% faster. Every Super is 25% shorter')},
+  sparkcol:  {k:'a',r:1,max:1,v2:'super',ok:()=>R.wave>=6, n:'Spark Collector',d:()=>T('Every kill during a Super adds 2 sparks to your RELEASE')},
+  /* == 2.0 S end == */
+
+  /* == 2.0 P begin == */
+  /* (P rows go here: Twin Flip, drop b; each row carries v2:'<feature>' so eligible() offers it only while that feature is on) */
+  /* == 2.0 P end == */
 });
 
 ICO.burn=ICO.burn||ICO.bolt;/* Afterburner uses the bolt shape under its own icon name */
+ICO.fuel=ICO.fuel||ICO.comet;/* Flash Fuel uses the comet shape under its own icon name */
+ICO.light=ICO.light||ICO.sun;/* Last Light uses the sun shape under its own icon name */
+ICO.pierce=ICO.pierce||ICO.phase;/* Piercer uses the Phase Core shape under its own icon name */
+ICO.sstar=ICO.sstar||ICO.star;/* Shooting Star uses the Lucky Star shape under its own icon name */
+ICO.fblast=ICO.fblast||ICO.shock;/* Full Blast uses the Impact Wave shape under its own icon name */
+ICO.flameS=ICO.flameS||ICO.fire.slice(0,ICO.fire.indexOf('Z')+1);/* a solid two-tongue flame (the fire icon without its inner cut) for cell-size icons */
+ICO.plagueS=ICO.plagueS||ICO.plague.slice(0,ICO.plague.indexOf('M',1));/* the plague ball without its two round cut-outs (they read as eyes at cell size) */
 for(const k in CARDS)CARDS[k].i=CARDS[k].i||k;
 
 /* ---------- elite affixes ---------- */

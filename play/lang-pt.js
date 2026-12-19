@@ -1432,4 +1432,242 @@ FSL.pt={
 "Burns out · 6 waves":"Apaga · 6 ondas",
 "AFTERBURNER OUT":"PÓS-COMBUSTOR APAGOU",
 "AFTERBURNER +{0}%":"PÓS-COMBUSTOR +{0}%",
+/* 1.2.40 update log (Last Light card) and Last Light */
+"Last Light card":"Carta Última Luz",
+"New card, Last Light: every kill fills STORM faster until the next boss falls, but that boss has 25% more health.":"Nova carta, Última Luz: cada abate enche o STORM mais rápido até o próximo chefe cair, mas esse chefe tem 25% mais vida.",
+"Take it early in a stretch of ten waves to get the most from it. It is never offered during a boss fight.":"Pegue cedo, no começo de cada dez ondas, para tirar mais proveito. Ela nunca aparece durante a luta com um chefe.",
+"Last Light":"Última Luz",
+"+2 STORM per kill until the next boss falls. That boss has 25% more health":"+2 de STORM por abate até o próximo chefe cair. Esse chefe tem 25% mais vida",
+"Burns out · next boss":"Apaga · próximo chefe",
+"LAST LIGHT OUT":"ÚLTIMA LUZ APAGOU",
+"LAST LIGHT: BOSS +25%":"ÚLTIMA LUZ: CHEFE +25%",
+/* 1.2.41 update log (A whole new look) */
+"A whole new look":"Um visual totalmente novo",
+"Every enemy, boss, hero and arena now has a glossy toy look, with bold outlines and bright colours.":"Todos os inimigos, chefes, heróis e arenas agora têm um visual brilhante de brinquedo, com contornos fortes e cores vivas.",
+"The menus, cards and screens got the same new style.":"Os menus, as cartas e as telas ganharam o mesmo estilo novo.",
+"Nothing about gameplay changed: the same waves, cards and records.":"Nada mudou na jogabilidade: as mesmas ondas, cartas e recordes.",
+/* 1.2.42 update log (Last heart: a fading trail) */
+"Last heart: a fading trail":"Último coração: um rastro sem cor",
+"At your last heart, your trail loses its colour. Heal up and the colour comes back.":"No seu último coração, o seu rastro perde a cor. Recupere vida e a cor volta.",
+/* 1.2.54 update log (Boss record bar) */
+"DESPERATION":"DESPERAÇÃO",
+"Boss record bar":"Barra de recorde do chefe",
+"Fall to a boss and the run-over screen draws its health bar: how much you took, with a gold mark at your best.":"Caia para um chefe e a tela de fim de partida desenha a barra de vida dele: quanto você tirou, com uma marca dourada no seu recorde.",
+"Notches show where the boss turned ENRAGED and DESPERATION, so you can see which phase beat you.":"Marcas mostram onde o chefe ficou EM FÚRIA e em DESESPERO, para você ver qual fase te venceu.",
+/* 1.2.55 update log (Final Strike: near misses) */
+"Final Strike: near misses":"Golpe Final: quase lá",
+"Miss a Final Strike and time eases back instead of snapping, with a soft two-note sigh.":"Errou um Golpe Final? O tempo volta ao normal aos poucos em vez de saltar, com um suspiro suave de duas notas.",
+"When the strike can no longer land, it lets go at once, so a miss never holds you up.":"Quando o golpe não pode mais acertar, ele solta na hora, então um erro nunca te segura.",
+/* 2.0.0 drop a trophies (Ia) */
+"Wrecker":"Demolidor",
+"Get LEVELED! on 10 forts":"Consiga ARRASADO! em 10 fortes",
+"Maelstrom":"Turbilhão",
+"Set off a MAELSTROM RELEASE":"Solte uma DESCARGA TURBILHÃO",
+/* 2.0.0 update log (Flickstorm 2.0: Smash) */
+"Flickstorm 2.0: Smash":"Flickstorm 2.0: Arrebenta",
+"Wave 1 has a fort now: smash its toy blocks, topple towers onto enemies, and break a whole fort in one flight for LEVELED!":"A onda 1 agora tem um forte: quebre os blocos de brinquedo, derrube torres nos inimigos e destrua o forte inteiro num só voo: ARRASADO!",
+"Every hero has a Super: STARFALL, METEOR DROP, MIRROR MAZE and more. Time stops, the move runs, then a RELEASE blasts out.":"Cada herói tem um Super: CHUVA DE ESTRELAS, QUEDA DE METEORO e mais. O tempo para, o golpe acontece e no fim uma DESCARGA explode.",
+"Bosses make an entrance and go into OVERDRIVE at 15% health. Every boss kill slows time, breaks the boss apart and stamps SMASHED!":"Os chefes fazem uma entrada e entram em SOBRECARGA com 15% de vida. Cada chefe derrotado deixa o tempo lento e se parte: ESMAGADO!",
+"The title is a toy: flick your comet into the FLICKSTORM letters to dive into a run. One PLAY button and one mode chip hold every mode.":"O título é um brinquedo: lance o cometa nas letras de FLICKSTORM para entrar numa partida. Um botão JOGAR e um seletor com todos os modos.",
+/* 1.2.60 update log (Coin Flip: plainer result) */
+"GOLD DOUBLED +{0}":"OURO DOBRADO +{0}",
+"THE RIFT KEEPS IT":"A FENDA FICA COM ELE",
+"Coin Flip: plainer result":"Cara ou Coroa: resultado mais claro",
+"Coin Flip now says GOLD DOUBLED or THE RIFT KEEPS IT, and a lost toss shows a grey coin instead of a red cross.":"Cara ou Coroa agora diz OURO DOBRADO ou A FENDA FICA COM ELE, e quando a moeda não cai a seu favor ela fica cinza em vez de um X vermelho.",
+"Same coin and the same odds: only the words and the coin changed.":"A mesma moeda e as mesmas chances: só mudaram as palavras e a moeda.",
+/* 1.2.59 update log (Final Strike: impact frame) */
+"Final Strike: impact frame":"Golpe Final: quadro de impacto",
+"When a Final Strike lands, the arena flashes a two-frame comic impact: white with ink rays, then ink with white rays.":"Quando um Golpe Final acerta, a arena pisca um impacto de quadrinho em dois quadros: branco com raios de tinta, depois tinta com raios brancos.",
+"With Screen flashes set to Soft you get only the rays, with no flash.":"Com Clarões na tela em Suaves, você vê só os raios, sem clarão.",
+/* 1.2.58 update log (New fusion: Full Blast) */
+"Full Blast":"Rajada Plena",
+"A flick made with all your charges full fires an Impact Wave where you launch":"Um peteleco com todas as suas cargas cheias dispara uma Onda de Impacto de onde você lança",
+"FULL BLAST":"RAJADA PLENA",
+"New fusion: Full Blast":"Nova fusão: Rajada Plena",
+"Get Capacitor and Impact Wave to level 2 for a new fusion: Full Blast.":"Leve Capacitor e Onda de Impacto ao nível 2 para uma nova fusão: Rajada Plena.",
+"Flick with all your charges full and an Impact Wave goes off where you launch. Worth the wait before a big flick.":"Dê um peteleco com todas as cargas cheias e uma Onda de Impacto explode de onde você lança. Vale a espera antes de um grande peteleco.",
+/* 1.2.57 update log (Chests: cards flip in) */
+"Free cards: 1, 3 or 5. Tap to reveal sooner.":"Cartas grátis: 1, 3 ou 5. Toque para revelar antes.",
+"Free cards: 1, 3 or 5. Click to reveal sooner.":"Cartas grátis: 1, 3 ou 5. Clique para revelar antes.",
+"BIG CHEST ×3":"BAÚ GRANDE ×3",
+"BONUS CACHE":"TESOURO BÔNUS",
+"Chests: cards flip in":"Baús: as cartas viram",
+"A chest now shows how many cards you get first, then your cards flip over one by one.":"Um baú agora mostra primeiro quantas cartas você ganha, e depois suas cartas viram uma por uma.",
+"The Daily Cache works the same way: its size first, then the gold flips in. Same rewards as before.":"O Tesouro Diário funciona igual: primeiro o tamanho, depois o ouro aparece. As recompensas são as mesmas.",
+/* 1.2.56 update log (Boss best bar) */
+"Boss best bar":"Barra do seu recorde no chefe",
+"When a boss arrives, a small gold bar under its name shows how much of it you took on your best try.":"Quando um chefe chega, uma pequena barra dourada sob o nome mostra quanto dele você tirou na sua melhor tentativa.",
+"Notches on the bar mark where the boss changes phase, so you can see what you are up against.":"Marcas na barra mostram onde o chefe muda de fase, para você ver o que vem pela frente.",
+/* 1.2.53 update log (Final Strike) */
+"Final Strike":"Golpe Final",
+"When your comet is about to land the last hit of a wave, time slows just before it lands.":"Quando seu cometa está prestes a dar o último golpe de uma onda, o tempo desacelera logo antes do impacto.",
+"The slow motion after a clear is shorter, so waves end just as fast as before.":"A câmera lenta depois de limpar uma onda ficou mais curta, então as ondas terminam tão rápido quanto antes.",
+/* 1.2.52 update log (Your run, wave by wave) */
+"Your run, wave by wave":"Sua partida, onda a onda",
+"clean wave":"onda limpa",
+"one heart lost":"um coração perdido",
+"two or more hearts lost":"dois ou mais corações perdidos",
+"boss down":"chefe derrotado",
+"fell here":"caiu aqui",
+"The run-over screen shows your run as a strip: green for a clean wave, amber or red for hearts lost, gold for a boss.":"A tela de fim de partida mostra sua partida em uma faixa: verde para onda limpa, âmbar ou vermelho para corações perdidos, dourado para chefe.",
+"Share a run and the strip goes with it, so your friends can see where it went wrong.":"Compartilhe uma partida e a faixa vai junto, para seus amigos verem onde deu errado.",
+/* 1.2.51 update log (New fusion: Shooting Star) */
+"Shooting Star":"Estrela Cadente",
+"Lucky Star bursts come twice as often. Picking up a star fires 8 splinters all around you":"Os estouros da Estrela da Sorte vêm com o dobro de frequência. Pegar uma estrela dispara 8 estilhaços ao seu redor",
+"SHOOTING STAR":"ESTRELA CADENTE",
+"New fusion: Shooting Star":"Nova fusão: Estrela Cadente",
+"Get Lucky Star and Splinters to level 2 for a new fusion: Shooting Star.":"Leve Estrela da Sorte e Estilhaços ao nível 2 para uma nova fusão: Estrela Cadente.",
+"Lucky Star bursts come twice as often, and every star you pick up fires a ring of splinters around you.":"A Estrela da Sorte estoura com o dobro de frequência, e cada estrela que você pega dispara um anel de estilhaços ao seu redor.",
+/* 1.2.50 update log (Near misses you can hear) */
+"Near misses you can hear":"Quase acertos que você ouve",
+"A GRAZE now comes with a quick whoosh on the side the orb flew past, higher for faster orbs.":"DE RASPÃO agora vem com um assobio rápido do lado por onde o orbe passou, mais agudo para orbes mais rápidos.",
+/* 1.2.49 update log (Calm first waves) */
+"Calm first waves":"Primeiras ondas tranquilas",
+"In your very first run, level-up cards wait until the wave is clear, so the first waves are all about flicking.":"Na sua primeira partida, as cartas de subir de nível esperam a onda acabar, então as primeiras ondas são só lançar o cometa.",
+/* 1.2.48 update log (New fusion: Piercer) */
+"Piercer":"Perfurador",
+"Phase Core pierces 20% more often. Each enemy you pierce counts as a bounce for Ricochet":"O Núcleo de Fase atravessa 20% mais vezes. Cada inimigo atravessado conta como um quique para o Ricochete",
+"PIERCE":"PERFUROU",
+"New fusion: Piercer":"Nova fusão: Perfurador",
+"Get Phase Core and Ricochet to level 2 for a new fusion: Piercer.":"Leve Núcleo de Fase e Ricochete ao nível 2 para uma nova fusão: Perfurador.",
+"Your comet slips through enemies more often, and every enemy it passes through powers up Ricochet like a wall bounce.":"Seu cometa atravessa inimigos com mais frequência, e cada inimigo atravessado fortalece o Ricochete como um quique na parede.",
+/* 1.2.47 update log (Skip that waits) */
+"Skip that waits":"Pular que espera",
+"Skip on the level-up screen wakes up after a moment, so a stray tap mid-flick no longer throws away your card.":"O Pular da tela de nível acorda depois de um instante, então um toque sem querer no meio de um arremesso não joga fora a sua carta.",
+/* 1.2.46 update log (Near misses) */
+"Near misses":"Por um triz",
+"GRAZE":"DE RASPÃO",
+"When an orb that could hurt you only just misses, GRAZE flashes over your comet with a light tick, so a close dodge feels like a win.":"Quando um orbe que poderia ferir você passa raspando, DE RASPÃO brilha sobre o cometa com um toque leve: desviar por pouco vira vitória.",
+/* 1.2.45 update log (Clearer Fusion Cores) */
+"Clearer Fusion Cores":"Núcleos de Fusão mais claros",
+"The Inferno core now shows a solid flame and the Plague Reaper core a solid spiked ball, so you can tell them apart at a glance.":"O núcleo do Inferno agora mostra uma chama sólida e o do Ceifador da Peste uma bola de espinhos sólida, fáceis de reconhecer num relance.",
+/* 1.2.44 update log (Music that builds with Pressure) */
+"Music that builds with Pressure":"Música que cresce com a Pressão",
+"At higher Pressure the battle music gets fuller too: the bass and lead come in sooner, the hi-hats double up and the melody gets brighter.":"Com Pressão mais alta, a música da batalha também fica mais cheia: o baixo e a melodia entram mais cedo, os pratos dobram e a melodia fica mais brilhante.",
+"From Pressure 16 a drum fill rolls in every few bars. Below Pressure 5 the music is the same as before.":"A partir da Pressão 16, uma virada de bateria entra a cada poucos compassos. Abaixo da Pressão 5, a música é a mesma de antes.",
+/* 1.2.43 update log (Flash Fuel card) and Flash Fuel */
+"Flash Fuel card":"Carta Combustível Relâmpago",
+"New card, Flash Fuel: +2 flick charges for 4 waves, but your charges refill 30% slower while you hold it.":"Nova carta, Combustível Relâmpago: +2 cargas de lançamento por 4 ondas, mas as suas cargas recarregam 30% mais devagar enquanto você a tem.",
+"Like Afterburner, it turns up more often in the waves just before a boss.":"Como o Pós-combustor, ela aparece mais nas ondas logo antes de um chefe.",
+"Flash Fuel":"Combustível Relâmpago",
+"+2 flick charges, but they refill 30% slower. Burns out in {0} waves":"+2 cargas de lançamento, mas elas recarregam 30% mais devagar. Apaga em {0} ondas",
+"Burns out · 4 waves":"Apaga · 4 ondas",
+"FLASH FUEL OUT":"COMBUSTÍVEL APAGOU",
+"FLASH FUEL: LAST WAVE":"COMBUSTÍVEL: ÚLTIMA ONDA",
+"FLASH FUEL: {0} WAVES":"COMBUSTÍVEL: {0} ONDAS",
+
+/* == 2.0 F begin == */
+"Super intro":"Entrada do Super",
+"Always full":"Sempre completa",
+"Quick":"Rápida",
+/* == 2.0 F end == */
+
+/* == 2.0 W begin == */
+"DEMOLITION":"DEMOLIÇÃO",
+"WRECK":"ESTRAGO",
+"LEVELED!":"ARRASADO!",
+"TOPPLE x{0}":"TOMBO x{0}",
+"CURLING":"DESLIZE",
+"BONK":"TOC",
+"Wreckage":"Destroços",
+"Blocks broken":"Blocos quebrados",
+"Forts leveled":"Fortes arrasados",
+"<b>Forts</b> of toy blocks stand in many waves. Smash through them while you are fast: every block takes a little of your speed, so hit them hard or go around.":"<b>Fortes</b> de blocos de brinquedo aparecem em muitas ondas. Atravesse-os enquanto estiver rápido: cada bloco tira um pouco da sua velocidade, então bata forte ou dê a volta.",
+"Hit a <b>tower</b> and it falls the way you hit it, crushing what it lands on. Flying chunks <b>BONK</b> enemies. Ice blocks slide, basalt bursts into flame, crystal panes burst into shards.":"Acerte uma <b>torre</b> e ela cai para o lado do golpe, esmagando o que estiver embaixo. Pedaços voando dão <b>TOC</b> nos inimigos. Blocos de gelo deslizam, o basalto vira chamas e os painéis de cristal viram estilhaços.",
+"Blocks stop enemy orbs and lasers for a moment, but dark orbs fly straight through. Break a whole fort in one flight for <b>LEVELED!</b>: your speed comes back.":"Blocos param orbes e lasers inimigos por um momento, mas os orbes sombrios passam direto. Quebre um forte inteiro num só voo para um <b>ARRASADO!</b>: sua velocidade volta.",
+/* == 2.0 W end == */
+
+/* == 2.0 S begin == */
+"STARFALL":"CHUVA DE ESTRELAS",
+"Every bounce calls down a star.":"Cada quique chama uma estrela do céu.",
+"WILDFIRE RUN":"CORRIDA DE FOGO",
+"Write the arena in fire, then set it all off.":"Escreva a arena em fogo e depois faça tudo explodir.",
+"ARC NET":"REDE DE RAIOS",
+"Every enemy you touch joins a lightning web.":"Cada inimigo que você toca entra numa teia de raios.",
+"METEOR DROP":"QUEDA DE METEORO",
+"Slam down on a spot you choose.":"Despenque sobre o ponto que você escolher.",
+"BUMPER BOOM":"BUMPERS EM FESTA",
+"Flippers and bumpers rise from the floor.":"Flippers e bumpers sobem do chão.",
+"TIME FOLD":"DOBRA DO TEMPO",
+"The world slows down. Your hits echo when it ends.":"O mundo fica lento. Seus golpes ecoam quando acaba.",
+"MIRROR MAZE":"LABIRINTO DE ESPELHOS",
+"Three mirror comets copy every flick.":"Três cometas-espelho copiam cada lançamento.",
+"MAELSTROM":"TURBILHÃO",
+"HURRICANE":"FURACÃO",
+"TEMPEST":"TEMPESTADE",
+"GALE":"VENDAVAL",
+"SQUALL":"BORRASCA",
+"GUST":"RAJADA",
+"{0} READY":"{0} NO PONTO",
+"<b>{0} ready!</b> Tap the button":"<b>{0} no ponto!</b> Toque no botão",
+"<b>{0} ready!</b> Press Space or click the button":"<b>{0} no ponto!</b> Aperte Espaço ou clique no botão",
+"Super: {0}":"Seu Super: {0}",
+"Biggest Release":"Maior descarga",
+"RELEASE":"DESCARGA",
+"Drag to move it. Let go to slam":"Arraste para mover. Solte para despencar",
+"<b>Supers:</b> when the STORM meter is full, the button shows your hero's own Super. Tap it: time stops for a moment, then the move runs.":"<b>Supers:</b> com o medidor STORM cheio, o botão mostra o Super do seu herói. Toque nele: o tempo para por um instante e o golpe começa.",
+"Every kill during a Super adds a spark. When it ends, the sparks fly back for the <b>RELEASE</b>, a shockwave that grows with them: GUST, SQUALL, GALE, TEMPEST, HURRICANE, MAELSTROM.":"Cada abate durante um Super soma uma faísca. No fim, as faíscas voltam para a <b>DESCARGA</b>, uma onda de choque que cresce com elas: RAJADA, BORRASCA, VENDAVAL, TEMPESTADE, FURACÃO, TURBILHÃO.",
+"Every hero has a different Super. The Heroes screen tells you what each one does.":"Cada herói tem um Super diferente. A tela Heróis explica o que cada um faz.",
+"Aftershock":"Abalo Final",
+"Your RELEASE leaves a ring of fire behind for 2 seconds":"Sua DESCARGA deixa um anel de fogo por 2 segundos",
+"Quick Fuse":"Pavio Curto",
+"STORM fills 15% faster. Every Super is 25% shorter":"O STORM enche 15% mais rápido. Cada Super dura 25% menos",
+"Spark Collector":"Coletor de Faíscas",
+"Every kill during a Super adds 2 sparks to your RELEASE":"Cada abate durante um Super soma 2 faíscas à sua DESCARGA",
+/* == 2.0 S end == */
+
+/* == 2.0 B begin == */
+"WAVE {0} BOSS":"CHEFE DA ONDA {0}",
+"OVERDRIVE":"SOBRECARGA",
+"SMASHED!":"ESMAGADO!",
+"HANGAR DROP":"CHUVA DO HANGAR",
+"REFRACT":"REFRAÇÃO",
+"TOTAL":"BREU TOTAL",
+"CRUSHERS":"ESMAGADORES",
+"OPEN":"ABERTO",
+"Drops bricks on marked spots. A landing hurts a slow comet, and the brick stays where it lands.":"Joga tijolos em pontos marcados. Um tijolo que cai fere um cometa lento e fica onde caiu.",
+"Its crystals spread into a laser triangle that hurts at any speed. Three fast hits break a crystal and open that side.":"Seus cristais se abrem num triângulo de laser que fere em qualquer velocidade. Três golpes rápidos quebram um cristal e abrem aquele lado.",
+"The arena goes dark for 8 seconds, then light for 4. Your comet carries a light, and dangers always show.":"A arena fica escura por 8 segundos e depois clara por 4. Seu cometa leva uma luz, e os perigos sempre aparecem.",
+"Crushers slide in from the walls. Caught slow between one and a wall costs hearts; a fast comet smashes them.":"Esmagadores deslizam das paredes. Ser pego lento entre um deles e a parede custa corações; um cometa rápido os destrói.",
+"<b>OVERDRIVE.</b> Below 15% health, after DESPERATION, every boss changes the arena with one last rule. A warning comes first.":"<b>SOBRECARGA.</b> Abaixo de 15% de vida, depois da DESPERAÇÃO, todo chefe muda a arena com uma última regra. Um aviso vem antes.",
+"a falling brick":"um tijolo caindo",
+"a crusher":"um esmagador",
+"Tip: in OVERDRIVE The Carrier drops bricks on marked spots. Leave the mark, or be fast when the brick lands.":"Dica: na SOBRECARGA, A Nave-Mãe joga tijolos em pontos marcados. Saia da marca, ou esteja rápido quando o tijolo cair.",
+"Tip: a crusher shows a red line on its rail before it slides. Leave that lane, or smash the slab while you are fast.":"Dica: um esmagador mostra uma linha vermelha no trilho antes de deslizar. Saia dessa faixa, ou destrua o bloco enquanto estiver rápido.",
+/* == 2.0 B end == */
+
+/* == 2.0 H begin == */
+"Today":"Hoje",
+"Modes":"Modos",
+"Normal":"Padrão",
+"ready":"pronto",
+"practice":"treino",
+"Choose a mode":"Escolha um modo",
+"Runs ready: {0}":"Partidas prontas: {0}",
+"Beat a boss to unlock":"Vença um chefe para liberar",
+"Finish a run to unlock":"Termine uma partida para liberar",
+"Flick to play":"Lance para jogar",
+"Previous hero":"Herói anterior",
+"Next hero":"Próximo herói",
+/* == 2.0 H end == */
+
+/* == 2.0 P begin == */
+/* (P entries go here) */
+/* == 2.0 P end == */
+
+/* == 2.0 T begin == */
+/* (T entries go here) */
+/* == 2.0 T end == */
+
+/* == 2.0 C begin == */
+/* (C entries go here) */
+/* == 2.0 C end == */
+
+/* == 2.0 S2 begin == */
+/* (S2 entries go here) */
+/* == 2.0 S2 end == */
+
+/* == 2.0 W2 begin == */
+/* (W2 entries go here) */
+/* == 2.0 W2 end == */
 };

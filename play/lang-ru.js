@@ -43,7 +43,7 @@ FSL.ru={
 'Fast. If it touches you while you are slow, it steals a flick charge.':'Быстрый. Если коснётся тебя, пока летишь медленно, украдёт заряд броска.',
 'Phantom':'Фантом',
 'Fades out every few seconds. While faded it cannot be hit or hurt you. Time your shot.':'Каждые несколько секунд исчезает. В это время его нельзя ударить, и он не может ранить тебя. Выбирай момент для броска.',
-'Bounty':'Куш',
+'Bounty':'Беглец',
 'Rare and quick. Catch it before it escapes for a pile of gold.':'Появляется нечасто и движется быстро. Поймай его, пока не сбежал, и получишь кучу золота.',
 'Convoy':'Конвой',
 'A line of linked segments that follows its lead piece. Break it in the middle and the back part carries on by itself.':'Цепь сегментов, идущая за головным. Разбей её посередине, и задняя часть поедет дальше сама.',
@@ -231,7 +231,7 @@ FSL.ru={
 
 /* wave events: name, then what it does */
 'GOLD RUSH':'ЗОЛОТАЯ ЛИХОРАДКА',
-'double gold, and a Bounty to catch':'двойное золото и Куш, который можно поймать',
+'double gold, and a Bounty to catch':'двойное золото и Беглец, которого можно поймать',
 'SWARM':'РОЙ',
 'way more enemies, but fragile':'врагов гораздо больше, но они хрупкие',
 'FRENZY':'НЕИСТОВСТВО',
@@ -388,7 +388,7 @@ FSL.ru={
 '<b>Lava vents</b> erupt. Lure enemies in. They burn you only when you are slow':'<b>Лавовые гейзеры</b> извергаются. Заманивай в них врагов. Тебя они жгут, только когда летишь медленно',
 '<b>Portals</b>: fly into one, come out of the other':'<b>Порталы</b>: влетаешь в один, вылетаешь из другого',
 'ELITE':'ЭЛИТА',
-'A <b>Bounty</b> appeared. Catch it!':'Появился <b>Куш</b>. Лови его!',
+'A <b>Bounty</b> appeared. Catch it!':'Появился <b>Беглец</b>. Лови его!',
 'CONTRACT PAID +{0}':'КОНТРАКТ ОПЛАЧЕН +{0}',
 'REJUVENATE +1 HP':'РЕГЕНЕРАЦИЯ +1 СЕРДЦЕ',
 'BOSS DOWN':'БОСС ПОВЕРЖЕН',
@@ -733,7 +733,7 @@ FSL.ru={
 '<b>Dark orbs</b> (wave 16 on, earlier on Heat) cannot be smashed and hurt you even while you are fast. From wave 25, lasers, dark orbs and lava deal 2 hearts (3 from wave 40).':'<b>Тёмные сферы</b> (с волны 16, на Heat раньше) нельзя разбить, и они ранят даже на скорости. С волны 25 лазеры, тёмные сферы и лава отнимают 2 сердца (с волны 40 уже 3).',
 'Each region has its own hazard: <b>ice fields</b> (waves 11 to 20) let you glide, <b>lava vents</b> (21 to 30) erupt on anything slow, and <b>portals</b> (31 to 40) teleport your comet.':'В каждом регионе своя опасность: по <b>ледяным полям</b> (волны с 11 по 20) ты скользишь, <b>лавовые гейзеры</b> (с 21 по 30) бьют по всем, кто медлит, а <b>порталы</b> (с 31 по 40) переносят комету.',
 'Every boss drops a <b>relic</b> choice: a strong effect that lasts the whole run. Elites can have <b>affixes</b> like Shielded or Blinking.':'Каждый босс оставляет на выбор <b>реликвию</b>: сильный эффект на весь забег. У элитных врагов бывают <b>свойства</b>, например «Со щитом» или «Мерцающий».',
-'<b>Elites</b> drop chests: open one for 1, 3 or 5 free cards. Catch the odd <b>Bounty</b> for a pile of gold.':'С <b>элитных врагов</b> падают сундуки: открой и получи 1, 3 или 5 бесплатных карт. Поймай <b>Куш</b> (он появляется нечасто) и получишь кучу золота.',
+'<b>Elites</b> drop chests: open one for 1, 3 or 5 free cards. Catch the odd <b>Bounty</b> for a pile of gold.':'С <b>элитных врагов</b> падают сундуки: открой и получи 1, 3 или 5 бесплатных карт. Поймай <b>Беглеца</b> (он появляется нечасто) и получишь кучу золота.',
 'Gold you collect is kept when the run ends. Spend it in the <b>Workshop</b>, unlock <b>Heroes</b>, build the <b>Star Forge</b>. Beat wave 30 to unlock <b>Heat</b>: ten levels, each adds a new rule. Win on your highest Heat to open the next. Wins on Heat 3, 6 and 10 earn hero marks (see <b>Records</b>).':'Собранное золото остаётся у тебя после забега. Трать его в <b>Мастерской</b>, открывай <b>героев</b>, строй <b>Звёздную кузницу</b>. Пройди волну 30, чтобы открыть <b>Heat</b>: десять уровней, каждый добавляет новое правило. Победи на своём самом высоком Heat, чтобы открыть следующий. Победы на Heat 3, 6 и 10 дают знаки героев (см. <b>Рекорды</b>).',
 'Abilities':'Способности',
 'Shown at level 1. Picking one again levels it up.':'Показаны на уровне 1. Выберешь ту же ещё раз — её уровень вырастет.',
@@ -1432,4 +1432,242 @@ FSL.ru={
 "Burns out · 6 waves":"Гаснет · 6 волн",
 "AFTERBURNER OUT":"ФОРСАЖ ПОГАС",
 "AFTERBURNER +{0}%":"ФОРСАЖ +{0}%",
+/* 1.2.40 update log (Last Light card) and Last Light */
+"Last Light card":"Карта «Последний свет»",
+"New card, Last Light: every kill fills STORM faster until the next boss falls, but that boss has 25% more health.":"Новая карта «Последний свет»: каждое убийство быстрее заряжает STORM, пока не падёт следующий босс, но у этого босса на 25% больше здоровья.",
+"Take it early in a stretch of ten waves to get the most from it. It is never offered during a boss fight.":"Бери её в начале каждого десятка волн, чтобы выжать больше. Во время боя с боссом она не выпадает.",
+"Last Light":"Последний свет",
+"+2 STORM per kill until the next boss falls. That boss has 25% more health":"+2 STORM за убийство, пока не падёт следующий босс. У этого босса на 25% больше здоровья",
+"Burns out · next boss":"Гаснет · следующий босс",
+"LAST LIGHT OUT":"ПОСЛЕДНИЙ СВЕТ ПОГАС",
+"LAST LIGHT: BOSS +25%":"ПОСЛЕДНИЙ СВЕТ: БОСС +25%",
+/* 1.2.41 update log (A whole new look) */
+"A whole new look":"Совершенно новый вид",
+"Every enemy, boss, hero and arena now has a glossy toy look, with bold outlines and bright colours.":"Все враги, боссы, герои и арены теперь в блестящем игрушечном стиле, с чёткими контурами и яркими цветами.",
+"The menus, cards and screens got the same new style.":"Меню, карты и экраны получили тот же новый стиль.",
+"Nothing about gameplay changed: the same waves, cards and records.":"В игре ничего не изменилось: те же волны, карты и рекорды.",
+/* 1.2.42 update log (Last heart: a fading trail) */
+"Last heart: a fading trail":"Последнее сердце: блёклый след",
+"At your last heart, your trail loses its colour. Heal up and the colour comes back.":"На последнем сердце твой след теряет цвет. Вылечись, и цвет вернётся.",
+/* 1.2.54 update log (Boss record bar) */
+"DESPERATION":"ОТЧАЯНИЕ",
+"Boss record bar":"Полоса рекорда босса",
+"Fall to a boss and the run-over screen draws its health bar: how much you took, with a gold mark at your best.":"Если тебя победил босс, экран конца забега рисует его полосу здоровья: сколько ты снял, с золотой отметкой на твоём рекорде.",
+"Notches show where the boss turned ENRAGED and DESPERATION, so you can see which phase beat you.":"Засечки показывают, где босс впал В ЯРОСТЬ и в ОТЧАЯНИЕ, так что видно, какая фаза тебя победила.",
+/* 1.2.55 update log (Final Strike: near misses) */
+"Final Strike: near misses":"Решающий удар: почти",
+"Miss a Final Strike and time eases back instead of snapping, with a soft two-note sigh.":"Промахнулся решающим ударом? Время возвращается плавно, а не рывком, с тихим вздохом из двух нот.",
+"When the strike can no longer land, it lets go at once, so a miss never holds you up.":"Если удар уже не попадёт, замедление сразу снимается, так что промах тебя не задерживает.",
+/* 2.0.0 drop a trophies (Ia) */
+"Wrecker":"Сокрушитель",
+"Get LEVELED! on 10 forts":"Снеси 10 крепостей до основания",
+"Maelstrom":"Смерч",
+"Set off a MAELSTROM RELEASE":"Выпусти РАЗРЯД уровня СМЕРЧ",
+/* 2.0.0 update log (Flickstorm 2.0: Smash) */
+"Flickstorm 2.0: Smash":"Flickstorm 2.0: Разнеси",
+"Wave 1 has a fort now: smash its toy blocks, topple towers onto enemies, and break a whole fort in one flight for LEVELED!":"В 1-й волне теперь крепость: разбивай игрушечные блоки, роняй башни на врагов, снеси всю крепость за один полёт: ДО ОСНОВАНИЯ!",
+"Every hero has a Super: STARFALL, METEOR DROP, MIRROR MAZE and more. Time stops, the move runs, then a RELEASE blasts out.":"У каждого героя свой суперудар: ЗВЕЗДОПАД, ПАДЕНИЕ МЕТЕОРА и другие. Время замирает, приём срабатывает, а в конце бьёт РАЗРЯД.",
+"Bosses make an entrance and go into OVERDRIVE at 15% health. Every boss kill slows time, breaks the boss apart and stamps SMASHED!":"Боссы появляются эффектно и при 15% здоровья уходят в ФОРСАЖ. Победа над боссом замедляет время, и босс разлетается на детали: РАЗБИТ!",
+"The title is a toy: flick your comet into the FLICKSTORM letters to dive into a run. One PLAY button and one mode chip hold every mode.":"Главный экран теперь игрушка: брось комету в буквы FLICKSTORM и нырни в забег. Одна кнопка ИГРАТЬ и один выбор для всех режимов.",
+/* 1.2.60 update log (Coin Flip: plainer result) */
+"GOLD DOUBLED +{0}":"ЗОЛОТО УДВОЕНО +{0}",
+"THE RIFT KEEPS IT":"РАЗЛОМ ЗАБИРАЕТ ЕГО",
+"Coin Flip: plainer result":"Монетка: понятнее итог",
+"Coin Flip now says GOLD DOUBLED or THE RIFT KEEPS IT, and a lost toss shows a grey coin instead of a red cross.":"Монетка теперь пишет ЗОЛОТО УДВОЕНО или РАЗЛОМ ЗАБИРАЕТ ЕГО, а если монета не на твоей стороне, она становится серой вместо красного крестика.",
+"Same coin and the same odds: only the words and the coin changed.":"Та же монета и те же шансы: поменялись только слова и сама монета.",
+/* 1.2.59 update log (Final Strike: impact frame) */
+"Final Strike: impact frame":"Решающий удар: кадр удара",
+"When a Final Strike lands, the arena flashes a two-frame comic impact: white with ink rays, then ink with white rays.":"Когда Решающий удар попадает, арена вспыхивает двумя кадрами в стиле комикса: белый с чернильными лучами, затем чернильный с белыми лучами.",
+"With Screen flashes set to Soft you get only the rays, with no flash.":"Если вспышки экрана стоят на «Мягкие», остаются только лучи, без вспышки.",
+/* 1.2.58 update log (New fusion: Full Blast) */
+"Full Blast":"Полный залп",
+"A flick made with all your charges full fires an Impact Wave where you launch":"Бросок при всех полных зарядах выпускает Ударную волну с места запуска",
+"FULL BLAST":"ПОЛНЫЙ ЗАЛП",
+"New fusion: Full Blast":"Новое слияние: Полный залп",
+"Get Capacitor and Impact Wave to level 2 for a new fusion: Full Blast.":"Прокачай Конденсатор и Ударную волну до 2 уровня ради нового слияния: Полный залп.",
+"Flick with all your charges full and an Impact Wave goes off where you launch. Worth the wait before a big flick.":"Бросай, когда все заряды полны, и с места запуска грянет Ударная волна. Стоит подождать перед большим броском.",
+/* 1.2.57 update log (Chests: cards flip in) */
+"Free cards: 1, 3 or 5. Tap to reveal sooner.":"Бесплатные карты: 1, 3 или 5. Нажми, чтобы открыть быстрее.",
+"Free cards: 1, 3 or 5. Click to reveal sooner.":"Бесплатные карты: 1, 3 или 5. Кликни, чтобы открыть быстрее.",
+"BIG CHEST ×3":"БОЛЬШОЙ СУНДУК ×3",
+"BONUS CACHE":"БОНУСНЫЙ ТАЙНИК",
+"Chests: cards flip in":"Сундуки: карты переворачиваются",
+"A chest now shows how many cards you get first, then your cards flip over one by one.":"Сундук теперь сначала показывает, сколько карт ты получишь, а потом карты переворачиваются по одной.",
+"The Daily Cache works the same way: its size first, then the gold flips in. Same rewards as before.":"Ежедневный тайник работает так же: сначала его размер, потом появляется золото. Награды прежние.",
+/* 1.2.56 update log (Boss best bar) */
+"Boss best bar":"Полоска рекорда босса",
+"When a boss arrives, a small gold bar under its name shows how much of it you took on your best try.":"Когда появляется босс, под его именем маленькая золотая полоска показывает, сколько ты снял с него в лучшей попытке.",
+"Notches on the bar mark where the boss changes phase, so you can see what you are up against.":"Засечки на полоске отмечают, где босс меняет фазу, так что ты видишь, что тебя ждёт.",
+/* 1.2.53 update log (Final Strike) */
+"Final Strike":"Решающий удар",
+"When your comet is about to land the last hit of a wave, time slows just before it lands.":"Когда твоя комета вот-вот нанесёт последний удар волны, время замедляется прямо перед попаданием.",
+"The slow motion after a clear is shorter, so waves end just as fast as before.":"Замедление после зачистки волны стало короче, так что волны заканчиваются так же быстро, как раньше.",
+/* 1.2.52 update log (Your run, wave by wave) */
+"Your run, wave by wave":"Твой забег по волнам",
+"clean wave":"чистая волна",
+"one heart lost":"потеряно одно сердце",
+"two or more hearts lost":"потеряно два сердца или больше",
+"boss down":"босс повержен",
+"fell here":"здесь ты пал",
+"The run-over screen shows your run as a strip: green for a clean wave, amber or red for hearts lost, gold for a boss.":"Экран конца забега показывает забег полосой: зелёный — чистая волна, жёлтый или красный — потерянные сердца, золотой — босс.",
+"Share a run and the strip goes with it, so your friends can see where it went wrong.":"Поделись забегом, и полоса уйдёт вместе с ним: друзья увидят, где всё пошло не так.",
+/* 1.2.51 update log (New fusion: Shooting Star) */
+"Shooting Star":"Падающая звезда",
+"Lucky Star bursts come twice as often. Picking up a star fires 8 splinters all around you":"Счастливая звезда срабатывает вдвое чаще. Подобранная звезда выпускает 8 осколков во все стороны",
+"SHOOTING STAR":"ПАДАЮЩАЯ ЗВЕЗДА",
+"New fusion: Shooting Star":"Новое слияние: Падающая звезда",
+"Get Lucky Star and Splinters to level 2 for a new fusion: Shooting Star.":"Прокачай Счастливую звезду и Осколки до уровня 2, чтобы получить новое слияние: Падающая звезда.",
+"Lucky Star bursts come twice as often, and every star you pick up fires a ring of splinters around you.":"Счастливая звезда срабатывает вдвое чаще, а каждая подобранная звезда выпускает кольцо осколков вокруг тебя.",
+/* 1.2.50 update log (Near misses you can hear) */
+"Near misses you can hear":"Слышно, как пролетает мимо",
+"A GRAZE now comes with a quick whoosh on the side the orb flew past, higher for faster orbs.":"ВПРИТИРКУ теперь со свистом с той стороны, где пролетела сфера: чем быстрее сфера, тем выше звук.",
+/* 1.2.49 update log (Calm first waves) */
+"Calm first waves":"Спокойные первые волны",
+"In your very first run, level-up cards wait until the wave is clear, so the first waves are all about flicking.":"В первом забеге карты нового уровня ждут, пока волна не будет зачищена, так что первые волны — только броски.",
+/* 1.2.48 update log (New fusion: Piercer) */
+"Piercer":"Пробойник",
+"Phase Core pierces 20% more often. Each enemy you pierce counts as a bounce for Ricochet":"Фазовое ядро пробивает на 20% чаще. Каждый пробитый враг считается отскоком для Рикошета",
+"PIERCE":"НАСКВОЗЬ",
+"New fusion: Piercer":"Новое слияние: Пробойник",
+"Get Phase Core and Ricochet to level 2 for a new fusion: Piercer.":"Прокачай Фазовое ядро и Рикошет до уровня 2, чтобы получить новое слияние: Пробойник.",
+"Your comet slips through enemies more often, and every enemy it passes through powers up Ricochet like a wall bounce.":"Твоя комета чаще проходит сквозь врагов, и каждый пробитый враг усиливает Рикошет, как отскок от стены.",
+/* 1.2.47 update log (Skip that waits) */
+"Skip that waits":"Пропуск с задержкой",
+"Skip on the level-up screen wakes up after a moment, so a stray tap mid-flick no longer throws away your card.":"Кнопка «Пропустить» на экране уровня оживает через миг, так что случайное касание во время броска больше не выбросит твою карту.",
+/* 1.2.46 update log (Near misses) */
+"Near misses":"На волоске",
+"GRAZE":"ВПРИТИРКУ",
+"When an orb that could hurt you only just misses, GRAZE flashes over your comet with a light tick, so a close dodge feels like a win.":"Когда опасная сфера пролетает совсем рядом, над кометой вспыхивает ВПРИТИРКУ с лёгким щелчком: увернуться в последний миг — уже победа.",
+/* 1.2.45 update log (Clearer Fusion Cores) */
+"Clearer Fusion Cores":"Понятнее ядра слияния",
+"The Inferno core now shows a solid flame and the Plague Reaper core a solid spiked ball, so you can tell them apart at a glance.":"Ядро Инферно теперь показывает сплошное пламя, а ядро Чумного жнеца — сплошной шипастый шар: их легко узнать с первого взгляда.",
+/* 1.2.44 update log (Music that builds with Pressure) */
+"Music that builds with Pressure":"Музыка растёт вместе с Давлением",
+"At higher Pressure the battle music gets fuller too: the bass and lead come in sooner, the hi-hats double up and the melody gets brighter.":"При высоком Давлении боевая музыка становится насыщеннее: бас и мелодия вступают раньше, тарелки звучат вдвое чаще, а мелодия ярче.",
+"From Pressure 16 a drum fill rolls in every few bars. Below Pressure 5 the music is the same as before.":"С Давления 16 каждые несколько тактов звучит сбивка на ударных. Ниже Давления 5 музыка такая же, как раньше.",
+/* 1.2.43 update log (Flash Fuel card) and Flash Fuel */
+"Flash Fuel card":"Карта «Вспышка топлива»",
+"New card, Flash Fuel: +2 flick charges for 4 waves, but your charges refill 30% slower while you hold it.":"Новая карта, «Вспышка топлива»: +2 заряда броска на 4 волны, но пока она у вас, заряды восстанавливаются на 30% медленнее.",
+"Like Afterburner, it turns up more often in the waves just before a boss.":"Как и «Форсаж», она чаще выпадает в волнах прямо перед боссом.",
+"Flash Fuel":"Вспышка топлива",
+"+2 flick charges, but they refill 30% slower. Burns out in {0} waves":"+2 заряда броска, но они восстанавливаются на 30% медленнее. Сгорает через {0} волн(ы)",
+"Burns out · 4 waves":"Сгорает · 4 волны",
+"FLASH FUEL OUT":"ТОПЛИВО СГОРЕЛО",
+"FLASH FUEL: LAST WAVE":"ТОПЛИВО: ПОСЛЕДНЯЯ ВОЛНА",
+"FLASH FUEL: {0} WAVES":"ТОПЛИВО: {0} ВОЛН(Ы)",
+
+/* == 2.0 F begin == */
+"Super intro":"Вступление суперудара",
+"Always full":"Всегда полная",
+"Quick":"Быстрая",
+/* == 2.0 F end == */
+
+/* == 2.0 W begin == */
+"DEMOLITION":"СНОС",
+"WRECK":"РАЗГРОМ",
+"LEVELED!":"ДО ОСНОВАНИЯ!",
+"TOPPLE x{0}":"ОБВАЛ x{0}",
+"CURLING":"КЁРЛИНГ",
+"BONK":"БУМ",
+"Wreckage":"Обломки",
+"Blocks broken":"Разбито блоков",
+"Forts leveled":"Крепостей снесено",
+"<b>Forts</b> of toy blocks stand in many waves. Smash through them while you are fast: every block takes a little of your speed, so hit them hard or go around.":"Во многих волнах стоят <b>крепости</b> из игрушечных блоков. Пробивай их, пока летишь быстро: каждый блок отнимает немного скорости, так что бей сильно или облетай.",
+"Hit a <b>tower</b> and it falls the way you hit it, crushing what it lands on. Flying chunks <b>BONK</b> enemies. Ice blocks slide, basalt bursts into flame, crystal panes burst into shards.":"Ударь <b>башню</b>, и она упадёт в сторону удара, раздавив всё под собой. Летящие обломки делают <b>БУМ</b> по врагам. Ледяные блоки скользят, базальт вспыхивает пламенем, кристальные панели разлетаются осколками.",
+"Blocks stop enemy orbs and lasers for a moment, but dark orbs fly straight through. Break a whole fort in one flight for <b>LEVELED!</b>: your speed comes back.":"Блоки ненадолго останавливают вражеские сферы и лазеры, но тёмные сферы пролетают насквозь. Разбей всю крепость за один полёт, чтобы получить <b>ДО ОСНОВАНИЯ!</b>: скорость вернётся.",
+/* == 2.0 W end == */
+
+/* == 2.0 S begin == */
+"STARFALL":"ЗВЕЗДОПАД",
+"Every bounce calls down a star.":"Каждый отскок зовёт падающую звезду.",
+"WILDFIRE RUN":"ОГНЕННЫЙ ЗАБЕГ",
+"Write the arena in fire, then set it all off.":"Распиши арену огнём, а потом подожги всё разом.",
+"ARC NET":"СЕТЬ МОЛНИЙ",
+"Every enemy you touch joins a lightning web.":"Каждый враг, которого ты коснёшься, входит в сеть молний.",
+"METEOR DROP":"ПАДЕНИЕ МЕТЕОРА",
+"Slam down on a spot you choose.":"Обрушься на точку, которую выберешь сам.",
+"BUMPER BOOM":"БАМПЕР-БУМ",
+"Flippers and bumpers rise from the floor.":"Флипперы и бамперы поднимаются из пола.",
+"TIME FOLD":"СКЛАДКА ВРЕМЕНИ",
+"The world slows down. Your hits echo when it ends.":"Мир замедляется. В конце твои удары отзываются эхом.",
+"MIRROR MAZE":"ЛАБИРИНТ ЗЕРКАЛ",
+"Three mirror comets copy every flick.":"Три зеркальные кометы повторяют каждый бросок.",
+"MAELSTROM":"СМЕРЧ",
+"HURRICANE":"УРАГАН",
+"TEMPEST":"БУРЯ",
+"GALE":"ВИХРЬ",
+"SQUALL":"ШКВАЛ",
+"GUST":"ПОРЫВ",
+"{0} READY":"{0}: ГОТОВО",
+"<b>{0} ready!</b> Tap the button":"<b>{0}: готово!</b> Нажми кнопку",
+"<b>{0} ready!</b> Press Space or click the button":"<b>{0}: готово!</b> Нажми пробел или кликни по кнопке",
+"Super: {0}":"Суперудар: {0}",
+"Biggest Release":"Самый мощный разряд",
+"RELEASE":"РАЗРЯД",
+"Drag to move it. Let go to slam":"Тяни, чтобы сдвинуть. Отпусти, чтобы ударить",
+"<b>Supers:</b> when the STORM meter is full, the button shows your hero's own Super. Tap it: time stops for a moment, then the move runs.":"<b>Суперудары:</b> когда шкала STORM полна, на кнопке появляется суперудар твоего героя. Нажми: время на миг замрёт, и приём начнётся.",
+"Every kill during a Super adds a spark. When it ends, the sparks fly back for the <b>RELEASE</b>, a shockwave that grows with them: GUST, SQUALL, GALE, TEMPEST, HURRICANE, MAELSTROM.":"Каждый враг, сбитый во время суперудара, даёт искру. В конце искры летят обратно в <b>РАЗРЯД</b>, ударную волну, которая растёт вместе с ними: ПОРЫВ, ШКВАЛ, ВИХРЬ, БУРЯ, УРАГАН, СМЕРЧ.",
+"Every hero has a different Super. The Heroes screen tells you what each one does.":"У каждого героя свой суперудар. На экране героев сказано, что делает каждый.",
+"Aftershock":"Отголосок",
+"Your RELEASE leaves a ring of fire behind for 2 seconds":"Твой РАЗРЯД оставляет огненное кольцо на 2 секунды",
+"Quick Fuse":"Короткий фитиль",
+"STORM fills 15% faster. Every Super is 25% shorter":"STORM заполняется на 15% быстрее. Каждый суперудар на 25% короче",
+"Spark Collector":"Сборщик искр",
+"Every kill during a Super adds 2 sparks to your RELEASE":"Каждый враг, сбитый во время суперудара, даёт 2 искры к твоему РАЗРЯДУ",
+/* == 2.0 S end == */
+
+/* == 2.0 B begin == */
+"WAVE {0} BOSS":"БОСС ВОЛНЫ {0}",
+"OVERDRIVE":"ФОРСАЖ",
+"SMASHED!":"РАЗБИТ!",
+"HANGAR DROP":"ГРУЗ ИЗ АНГАРА",
+"REFRACT":"ПРЕЛОМЛЕНИЕ",
+"TOTAL":"ПОЛНАЯ ТЬМА",
+"CRUSHERS":"ДРОБИЛКИ",
+"OPEN":"ОТКРЫТО",
+"Drops bricks on marked spots. A landing hurts a slow comet, and the brick stays where it lands.":"Сбрасывает кирпичи на отмеченные места. Падение ранит медленную комету, а кирпич остаётся там, где упал.",
+"Its crystals spread into a laser triangle that hurts at any speed. Three fast hits break a crystal and open that side.":"Его кристаллы расходятся в лазерный треугольник, который ранит на любой скорости. Три быстрых удара разбивают кристалл и открывают эту сторону.",
+"The arena goes dark for 8 seconds, then light for 4. Your comet carries a light, and dangers always show.":"Арена темнеет на 8 секунд, потом светлеет на 4. Твоя комета несёт свет, а опасности видны всегда.",
+"Crushers slide in from the walls. Caught slow between one and a wall costs hearts; a fast comet smashes them.":"Дробилки выезжают из стен. Если медленную комету зажмёт между дробилкой и стеной, она теряет сердца; быстрая комета их разбивает.",
+"<b>OVERDRIVE.</b> Below 15% health, after DESPERATION, every boss changes the arena with one last rule. A warning comes first.":"<b>ФОРСАЖ.</b> Когда здоровья меньше 15%, после ОТЧАЯНИЯ каждый босс меняет арену одним последним правилом. Сначала приходит предупреждение.",
+"a falling brick":"падающий кирпич",
+"a crusher":"дробилка",
+"Tip: in OVERDRIVE The Carrier drops bricks on marked spots. Leave the mark, or be fast when the brick lands.":"Совет: в ФОРСАЖЕ Носитель сбрасывает кирпичи на отмеченные места. Уйди с отметки или будь быстрым, когда кирпич падает.",
+"Tip: a crusher shows a red line on its rail before it slides. Leave that lane, or smash the slab while you are fast.":"Совет: дробилка показывает красную линию на своём рельсе, прежде чем выехать. Уйди с этой полосы или разбей её, пока ты быстрый.",
+/* == 2.0 B end == */
+
+/* == 2.0 H begin == */
+"Today":"Сегодня",
+"Modes":"Режимы",
+"Normal":"Обычный",
+"ready":"готов",
+"practice":"тренировка",
+"Choose a mode":"Выбери режим",
+"Runs ready: {0}":"Забегов готово: {0}",
+"Beat a boss to unlock":"Победи босса, чтобы открыть",
+"Finish a run to unlock":"Заверши забег, чтобы открыть",
+"Flick to play":"Бросай, чтобы играть",
+"Previous hero":"Предыдущий герой",
+"Next hero":"Следующий герой",
+/* == 2.0 H end == */
+
+/* == 2.0 P begin == */
+/* (P entries go here) */
+/* == 2.0 P end == */
+
+/* == 2.0 T begin == */
+/* (T entries go here) */
+/* == 2.0 T end == */
+
+/* == 2.0 C begin == */
+/* (C entries go here) */
+/* == 2.0 C end == */
+
+/* == 2.0 S2 begin == */
+/* (S2 entries go here) */
+/* == 2.0 S2 end == */
+
+/* == 2.0 W2 begin == */
+/* (W2 entries go here) */
+/* == 2.0 W2 end == */
 };

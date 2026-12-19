@@ -24,7 +24,7 @@ let hudWide=null,sideKey=null,sideSKey=null;
 function layoutHud(){const w=WIDE;if(w===hudWide)return;hudWide=w;
   if(w){$('sWave').append($('wavebox'));$('sHp').append($('hearts'));$('sXp').append($('xpbar'));$('sStorm').append($('stormBar'),$('stormBtn'));$('sGold').append($('goldT'));$('sMenu').append($('menuBtn'))}
   else{$('hrow').append($('hearts'),$('wavebox'),$('goldT'),$('menuBtn'));$('hud').append($('xpbar'),$('stormBar'));document.body.insertBefore($('stormBtn'),$('home'))}
-  $('menuBtn').innerHTML=w?ico('pause')+'<small>'+T('PAUSE')+'</small><kbd>Esc</kbd>':ico('menu')+'<small>'+T('MENU')+'</small>';
+  $('menuBtn').innerHTML=w?ico('pause')+'<small>'+T('PAUSE')+'</small><kbd>Esc</kbd>':ico('menu');$('menuBtn').setAttribute('aria-label',w?T('Pause menu'):T('MENU'));
   $('stormBtn').innerHTML=ico('bolt')+'<small>STORM</small>'+(w?'<kbd>'+T('Space')+'</kbd>':'');
   $('sHelp').innerHTML=`<div>${T('Aim')}<span>${COARSE?T('drag back'):T('hold and drag back')}</span></div><div>${T('Flick')}<span>${T('release')}</span></div><div>${T('Slow time')}<span>${T('while aiming')}</span></div><div class="konly">STORM<kbd>${T('Space')}</kbd></div><div class="konly">${T('Pause')}<kbd>Esc</kbd></div>`;
   sideKey=sideSKey=null;if(typeof updHUD==='function'&&R&&S)updHUD(true)}
@@ -47,7 +47,7 @@ function defaultAction(strong){
   if(!$('sheet').hidden)return false;
   if(!$('ov').hidden){/* the start screen: the choice made last time */const pre=$('oPre')||($('oNone')&&$('oNone').dataset.pre&&$('oNone'));if(vis(pre)){pre.click();return true}
     for(const id of ['mRes','dGo','mGo','myOk','vEnd','vCash','chOk','dOk'].concat(strong?['goAgain']:[])){const b=$(id);if(vis(b)){b.click();return true}}
-    if(document.querySelector('#ovc .reels')){$('ovc').click();return true}return false}
+    if(document.querySelector('#ovc .reels,#ovc .flips')){$('ovc').click();return true}return false}
   if(state==='home'){const b=$('bCont')||$('bPlay');if(b){b.click();return true}}
   return false}
 function backAction(){
@@ -142,4 +142,7 @@ addEventListener('gamepadconnected',()=>{try{toast(ico('pad')+' '+T('Controller 
 function isFull(){try{return FSD?!!FSD.isFullscreen():!!document.fullscreenElement}catch(e){return false}}
 function setFull(on){try{if(FSD)FSD.setFullscreen(!!on);else if(on)document.documentElement.requestFullscreen();else document.exitFullscreen()}catch(e){}}
 function quitGame(){save();try{if(FSD){FSD.writeSaveSync(JSON.stringify(G));FSD.quit()}}catch(e){}}
-function steamAch(id){if(!FSD)return;try{FSD.unlockAchievement('ACH_'+String(id).toUpperCase())}catch(e){}}
+/* 2.0 (PLAN 8): only achievements that exist in Steamworks are sent; the list matches flickstorm-steam/steam/achievements.md.
+   Trophies added later (the 1.2.x Pressure/record trophies, the 2.0 ones) are sent once the owner adds them there and their id here. */
+const STEAM_ACH=new Set('first chain25 boss1 risk fusion w20 bounce chests chain60 relics lv25 kills win roster codex rush heat3'.split(' '));
+function steamAch(id){if(!FSD||!STEAM_ACH.has(String(id)))return;try{FSD.unlockAchievement('ACH_'+String(id).toUpperCase())}catch(e){}}

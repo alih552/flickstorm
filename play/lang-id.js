@@ -1432,4 +1432,242 @@ FSL.id={
 "Burns out · 6 waves":"Padam · 6 gelombang",
 "AFTERBURNER OUT":"PEMBAKAR TURBO PADAM",
 "AFTERBURNER +{0}%":"PEMBAKAR TURBO +{0}%",
+/* 1.2.40 update log (Last Light card) and Last Light */
+"Last Light card":"Kartu Cahaya Terakhir",
+"New card, Last Light: every kill fills STORM faster until the next boss falls, but that boss has 25% more health.":"Kartu baru, Cahaya Terakhir: tiap kill mengisi STORM lebih cepat hingga bos berikutnya tumbang, tapi darah bos itu 25% lebih banyak.",
+"Take it early in a stretch of ten waves to get the most from it. It is never offered during a boss fight.":"Ambil di awal tiap sepuluh gelombang agar paling untung. Kartu ini tidak pernah muncul saat melawan bos.",
+"Last Light":"Cahaya Terakhir",
+"+2 STORM per kill until the next boss falls. That boss has 25% more health":"+2 STORM per kill hingga bos berikutnya tumbang. Darah bos itu 25% lebih banyak",
+"Burns out · next boss":"Padam · bos berikutnya",
+"LAST LIGHT OUT":"CAHAYA TERAKHIR PADAM",
+"LAST LIGHT: BOSS +25%":"CAHAYA TERAKHIR: BOS +25%",
+/* 1.2.41 update log (A whole new look) */
+"A whole new look":"Tampilan yang benar-benar baru",
+"Every enemy, boss, hero and arena now has a glossy toy look, with bold outlines and bright colours.":"Semua musuh, bos, hero, dan arena kini bergaya mainan mengilap, dengan garis tepi tegas dan warna cerah.",
+"The menus, cards and screens got the same new style.":"Menu, kartu, dan layar juga memakai gaya baru yang sama.",
+"Nothing about gameplay changed: the same waves, cards and records.":"Tidak ada yang berubah pada permainannya: gelombang, kartu, dan rekor tetap sama.",
+/* 1.2.42 update log (Last heart: a fading trail) */
+"Last heart: a fading trail":"Hati terakhir: jejak yang memudar",
+"At your last heart, your trail loses its colour. Heal up and the colour comes back.":"Saat hati terakhirmu, jejakmu kehilangan warnanya. Pulihkan nyawa dan warnanya kembali.",
+/* 1.2.54 update log (Boss record bar) */
+"DESPERATION":"PUTUS ASA",
+"Boss record bar":"Bar rekor bos",
+"Fall to a boss and the run-over screen draws its health bar: how much you took, with a gold mark at your best.":"Kalah dari bos dan layar akhir run menggambar bar nyawanya: seberapa banyak yang kamu ambil, dengan tanda emas di rekormu.",
+"Notches show where the boss turned ENRAGED and DESPERATION, so you can see which phase beat you.":"Takik menunjukkan kapan bos menjadi MURKA dan PUTUS ASA, jadi kamu bisa lihat fase mana yang mengalahkanmu.",
+/* 1.2.55 update log (Final Strike: near misses) */
+"Final Strike: near misses":"Pukulan Pamungkas: nyaris",
+"Miss a Final Strike and time eases back instead of snapping, with a soft two-note sigh.":"Meleset dari Pukulan Pamungkas? Waktu kembali perlahan, bukan tiba-tiba, dengan desah lembut dua nada.",
+"When the strike can no longer land, it lets go at once, so a miss never holds you up.":"Saat pukulan tak mungkin kena lagi, ia langsung lepas, jadi meleset tak pernah menahanmu.",
+/* 2.0.0 drop a trophies (Ia) */
+"Wrecker":"Pendobrak",
+"Get LEVELED! on 10 forts":"Raih RATA TANAH! di 10 benteng",
+"Maelstrom":"Pusaran",
+"Set off a MAELSTROM RELEASE":"Picu PELEPASAN tingkat PUSARAN",
+/* 2.0.0 update log (Flickstorm 2.0: Smash) */
+"Flickstorm 2.0: Smash":"Flickstorm 2.0: Hancurkan",
+"Wave 1 has a fort now: smash its toy blocks, topple towers onto enemies, and break a whole fort in one flight for LEVELED!":"Gelombang 1 kini punya benteng: hancurkan baloknya, robohkan menara ke musuh, ratakan seluruh benteng dalam satu luncuran: RATA TANAH!",
+"Every hero has a Super: STARFALL, METEOR DROP, MIRROR MAZE and more. Time stops, the move runs, then a RELEASE blasts out.":"Tiap hero punya Jurus Super: HUJAN BINTANG, METEOR JATUH, dan lainnya. Waktu berhenti, jurusnya jalan, lalu PELEPASAN meledak.",
+"Bosses make an entrance and go into OVERDRIVE at 15% health. Every boss kill slows time, breaks the boss apart and stamps SMASHED!":"Bos masuk dengan gaya dan masuk PACU PENUH di 15% HP. Tiap bos yang kalah membuat waktu melambat, bos pecah jadi potongan: HANCUR!",
+"The title is a toy: flick your comet into the FLICKSTORM letters to dive into a run. One PLAY button and one mode chip hold every mode.":"Layar judul jadi mainan: lontarkan kometmu ke huruf FLICKSTORM untuk masuk ke run. Satu tombol MAIN dan satu pilihan mode berisi semua mode.",
+/* 1.2.60 update log (Coin Flip: plainer result) */
+"GOLD DOUBLED +{0}":"EMAS BERLIPAT +{0}",
+"THE RIFT KEEPS IT":"DIAMBIL RIFT",
+"Coin Flip: plainer result":"Lempar Koin: hasil lebih jelas",
+"Coin Flip now says GOLD DOUBLED or THE RIFT KEEPS IT, and a lost toss shows a grey coin instead of a red cross.":"Lempar Koin kini menulis EMAS BERLIPAT atau DIAMBIL RIFT, dan saat koin tidak memihakmu, koinnya jadi abu-abu, bukan silang merah.",
+"Same coin and the same odds: only the words and the coin changed.":"Koin dan peluangnya tetap sama: hanya kata-kata dan koinnya yang berubah.",
+/* 1.2.59 update log (Final Strike: impact frame) */
+"Final Strike: impact frame":"Pukulan Pamungkas: bingkai benturan",
+"When a Final Strike lands, the arena flashes a two-frame comic impact: white with ink rays, then ink with white rays.":"Saat Pukulan Pamungkas kena, arena berkedip dua bingkai ala komik: putih dengan sinar tinta, lalu tinta dengan sinar putih.",
+"With Screen flashes set to Soft you get only the rays, with no flash.":"Dengan Kilatan layar diatur ke Redup, kamu hanya melihat sinarnya, tanpa kilatan.",
+/* 1.2.58 update log (New fusion: Full Blast) */
+"Full Blast":"Ledakan Penuh",
+"A flick made with all your charges full fires an Impact Wave where you launch":"Sentilan saat semua muatanmu penuh memicu Dentuman dari titik peluncuranmu",
+"FULL BLAST":"LEDAKAN PENUH",
+"New fusion: Full Blast":"Fusi baru: Ledakan Penuh",
+"Get Capacitor and Impact Wave to level 2 for a new fusion: Full Blast.":"Naikkan Kapasitor dan Dentuman ke level 2 untuk fusi baru: Ledakan Penuh.",
+"Flick with all your charges full and an Impact Wave goes off where you launch. Worth the wait before a big flick.":"Sentil saat semua muatan penuh dan Dentuman meledak dari titik peluncuranmu. Layak ditunggu sebelum sentilan besar.",
+/* 1.2.57 update log (Chests: cards flip in) */
+"Free cards: 1, 3 or 5. Tap to reveal sooner.":"Kartu gratis: 1, 3 atau 5. Ketuk untuk membuka lebih cepat.",
+"Free cards: 1, 3 or 5. Click to reveal sooner.":"Kartu gratis: 1, 3 atau 5. Klik untuk membuka lebih cepat.",
+"BIG CHEST ×3":"PETI BESAR ×3",
+"BONUS CACHE":"HADIAH BONUS",
+"Chests: cards flip in":"Peti: kartu terbuka satu per satu",
+"A chest now shows how many cards you get first, then your cards flip over one by one.":"Peti kini menunjukkan dulu berapa kartu yang kamu dapat, lalu kartumu terbuka satu per satu.",
+"The Daily Cache works the same way: its size first, then the gold flips in. Same rewards as before.":"Hadiah Harian juga begitu: ukurannya dulu, lalu emasnya muncul. Hadiahnya tetap sama.",
+/* 1.2.56 update log (Boss best bar) */
+"Boss best bar":"Bilah rekor bos",
+"When a boss arrives, a small gold bar under its name shows how much of it you took on your best try.":"Saat bos datang, bilah emas kecil di bawah namanya menunjukkan seberapa banyak yang kamu kikis di percobaan terbaikmu.",
+"Notches on the bar mark where the boss changes phase, so you can see what you are up against.":"Tanda di bilah menunjukkan di mana bos berganti fase, jadi kamu tahu apa yang akan dihadapi.",
+/* 1.2.53 update log (Final Strike) */
+"Final Strike":"Pukulan Pamungkas",
+"When your comet is about to land the last hit of a wave, time slows just before it lands.":"Saat komet kamu hampir mendaratkan pukulan terakhir sebuah gelombang, waktu melambat tepat sebelum kena.",
+"The slow motion after a clear is shorter, so waves end just as fast as before.":"Gerak lambat setelah gelombang bersih jadi lebih singkat, jadi gelombang tetap selesai secepat sebelumnya.",
+/* 1.2.52 update log (Your run, wave by wave) */
+"Your run, wave by wave":"Run kamu, gelombang demi gelombang",
+"clean wave":"gelombang bersih",
+"one heart lost":"kehilangan satu hati",
+"two or more hearts lost":"kehilangan dua hati atau lebih",
+"boss down":"bos tumbang",
+"fell here":"tumbang di sini",
+"The run-over screen shows your run as a strip: green for a clean wave, amber or red for hearts lost, gold for a boss.":"Layar akhir run menampilkan run kamu sebagai strip: hijau untuk gelombang bersih, kuning atau merah jika hati hilang, emas untuk bos.",
+"Share a run and the strip goes with it, so your friends can see where it went wrong.":"Bagikan run dan stripnya ikut terkirim, jadi temanmu bisa lihat di mana semuanya berantakan.",
+/* 1.2.51 update log (New fusion: Shooting Star) */
+"Shooting Star":"Bintang Jatuh",
+"Lucky Star bursts come twice as often. Picking up a star fires 8 splinters all around you":"Ledakan Bintang Hoki muncul dua kali lebih sering. Mengambil bintang menembakkan 8 serpihan ke sekelilingmu",
+"SHOOTING STAR":"BINTANG JATUH",
+"New fusion: Shooting Star":"Fusi baru: Bintang Jatuh",
+"Get Lucky Star and Splinters to level 2 for a new fusion: Shooting Star.":"Naikkan Bintang Hoki dan Serpihan ke level 2 untuk fusi baru: Bintang Jatuh.",
+"Lucky Star bursts come twice as often, and every star you pick up fires a ring of splinters around you.":"Bintang Hoki meledak dua kali lebih sering, dan setiap bintang yang kamu ambil menembakkan cincin serpihan di sekelilingmu.",
+/* 1.2.50 update log (Near misses you can hear) */
+"Near misses you can hear":"Nyaris kena yang terdengar",
+"A GRAZE now comes with a quick whoosh on the side the orb flew past, higher for faster orbs.":"NYARIS kini disertai desir singkat di sisi tempat bola lewat, lebih tinggi untuk bola yang lebih cepat.",
+/* 1.2.49 update log (Calm first waves) */
+"Calm first waves":"Gelombang awal yang tenang",
+"In your very first run, level-up cards wait until the wave is clear, so the first waves are all about flicking.":"Di run pertamamu, kartu naik level menunggu sampai gelombang bersih, jadi gelombang awal cuma soal melempar komet.",
+/* 1.2.48 update log (New fusion: Piercer) */
+"Piercer":"Penembus",
+"Phase Core pierces 20% more often. Each enemy you pierce counts as a bounce for Ricochet":"Inti Fase menembus 20% lebih sering. Tiap musuh yang kamu tembus dihitung sebagai pantulan untuk Rikoset",
+"PIERCE":"TEMBUS",
+"New fusion: Piercer":"Fusi baru: Penembus",
+"Get Phase Core and Ricochet to level 2 for a new fusion: Piercer.":"Naikkan Inti Fase dan Rikoset ke level 2 untuk fusi baru: Penembus.",
+"Your comet slips through enemies more often, and every enemy it passes through powers up Ricochet like a wall bounce.":"Komet kamu lebih sering menembus musuh, dan tiap musuh yang ditembus menguatkan Rikoset seperti pantulan dinding.",
+/* 1.2.47 update log (Skip that waits) */
+"Skip that waits":"Lewati yang menunggu",
+"Skip on the level-up screen wakes up after a moment, so a stray tap mid-flick no longer throws away your card.":"Tombol Lewati di layar naik level aktif setelah sesaat, jadi ketukan tak sengaja saat melempar tidak lagi membuang kartumu.",
+/* 1.2.46 update log (Near misses) */
+"Near misses":"Nyaris kena",
+"GRAZE":"NYARIS",
+"When an orb that could hurt you only just misses, GRAZE flashes over your comet with a light tick, so a close dodge feels like a win.":"Saat bola yang bisa melukaimu lewat sangat tipis, NYARIS muncul di atas komet dengan bunyi ringan, jadi menghindar tipis terasa menang.",
+/* 1.2.45 update log (Clearer Fusion Cores) */
+"Clearer Fusion Cores":"Inti Fusi lebih jelas",
+"The Inferno core now shows a solid flame and the Plague Reaper core a solid spiked ball, so you can tell them apart at a glance.":"Inti Inferno kini menampilkan api padat dan inti Wabah Maut bola berduri padat, jadi mudah dikenali sekilas.",
+/* 1.2.44 update log (Music that builds with Pressure) */
+"Music that builds with Pressure":"Musik yang makin ramai dengan Tekanan",
+"At higher Pressure the battle music gets fuller too: the bass and lead come in sooner, the hi-hats double up and the melody gets brighter.":"Saat Tekanan lebih tinggi, musik pertarungan juga makin penuh: bass dan melodi masuk lebih cepat, hi-hat jadi dua kali lipat, dan melodinya makin cerah.",
+"From Pressure 16 a drum fill rolls in every few bars. Below Pressure 5 the music is the same as before.":"Mulai Tekanan 16, isian drum masuk setiap beberapa birama. Di bawah Tekanan 5, musiknya sama seperti sebelumnya.",
+/* 1.2.43 update log (Flash Fuel card) and Flash Fuel */
+"Flash Fuel card":"Kartu Bahan Bakar Kilat",
+"New card, Flash Fuel: +2 flick charges for 4 waves, but your charges refill 30% slower while you hold it.":"Kartu baru, Bahan Bakar Kilat: +2 muatan lontaran selama 4 gelombang, tapi muatanmu terisi 30% lebih lambat selama kamu memegangnya.",
+"Like Afterburner, it turns up more often in the waves just before a boss.":"Seperti Pembakar Turbo, kartu ini lebih sering muncul di gelombang tepat sebelum bos.",
+"Flash Fuel":"Bahan Bakar Kilat",
+"+2 flick charges, but they refill 30% slower. Burns out in {0} waves":"+2 muatan lontaran, tapi terisi 30% lebih lambat. Habis dalam {0} gelombang",
+"Burns out · 4 waves":"Habis · 4 gelombang",
+"FLASH FUEL OUT":"BAHAN BAKAR HABIS",
+"FLASH FUEL: LAST WAVE":"BAHAN BAKAR: GELOMBANG TERAKHIR",
+"FLASH FUEL: {0} WAVES":"BAHAN BAKAR: {0} GELOMBANG",
+
+/* == 2.0 F begin == */
+"Super intro":"Pembuka Super",
+"Always full":"Selalu penuh",
+"Quick":"Cepat",
+/* == 2.0 F end == */
+
+/* == 2.0 W begin == */
+"DEMOLITION":"PEMBONGKARAN",
+"WRECK":"HANCUR",
+"LEVELED!":"RATA TANAH!",
+"TOPPLE x{0}":"ROBOH x{0}",
+"CURLING":"SELUNCUR",
+"BONK":"DUK",
+"Wreckage":"Reruntuhan",
+"Blocks broken":"Balok dihancurkan",
+"Forts leveled":"Benteng diratakan",
+"<b>Forts</b> of toy blocks stand in many waves. Smash through them while you are fast: every block takes a little of your speed, so hit them hard or go around.":"<b>Benteng</b> dari balok mainan muncul di banyak gelombang. Tabrak tembus selagi kamu cepat: tiap balok mengurangi sedikit kecepatanmu, jadi hantam keras atau putari.",
+"Hit a <b>tower</b> and it falls the way you hit it, crushing what it lands on. Flying chunks <b>BONK</b> enemies. Ice blocks slide, basalt bursts into flame, crystal panes burst into shards.":"Hantam <b>menara</b> dan ia roboh searah pukulanmu, meremukkan apa pun di bawahnya. Pecahan yang terbang memberi <b>DUK</b> pada musuh. Balok es meluncur, basal menyembur jadi api, panel kristal pecah jadi serpihan.",
+"Blocks stop enemy orbs and lasers for a moment, but dark orbs fly straight through. Break a whole fort in one flight for <b>LEVELED!</b>: your speed comes back.":"Balok menahan bola dan laser musuh sebentar, tapi bola gelap menembus lurus. Hancurkan seluruh benteng dalam satu luncuran untuk <b>RATA TANAH!</b>: kecepatanmu kembali.",
+/* == 2.0 W end == */
+
+/* == 2.0 S begin == */
+"STARFALL":"HUJAN BINTANG",
+"Every bounce calls down a star.":"Tiap pantulan memanggil sebuah bintang jatuh.",
+"WILDFIRE RUN":"LARI API",
+"Write the arena in fire, then set it all off.":"Tulis arena dengan api, lalu ledakkan semuanya.",
+"ARC NET":"JARING PETIR",
+"Every enemy you touch joins a lightning web.":"Tiap musuh yang kamu sentuh masuk ke jaring petir.",
+"METEOR DROP":"METEOR JATUH",
+"Slam down on a spot you choose.":"Hantam titik yang kamu pilih.",
+"BUMPER BOOM":"PESTA BUMPER",
+"Flippers and bumpers rise from the floor.":"Flipper dan bumper muncul dari lantai.",
+"TIME FOLD":"LIPATAN WAKTU",
+"The world slows down. Your hits echo when it ends.":"Dunia melambat. Pukulanmu bergema saat selesai.",
+"MIRROR MAZE":"LABIRIN CERMIN",
+"Three mirror comets copy every flick.":"Tiga komet cermin meniru tiap lemparan.",
+"MAELSTROM":"PUSARAN",
+"HURRICANE":"TOPAN",
+"TEMPEST":"PRAHARA",
+"GALE":"ANGIN KENCANG",
+"SQUALL":"ANGIN RIBUT",
+"GUST":"EMBUSAN",
+"{0} READY":"{0} SIAP",
+"<b>{0} ready!</b> Tap the button":"<b>{0} siap!</b> Ketuk tombolnya",
+"<b>{0} ready!</b> Press Space or click the button":"<b>{0} siap!</b> Tekan Spasi atau klik tombolnya",
+"Super: {0}":"Jurus Super: {0}",
+"Biggest Release":"Pelepasan terbesar",
+"RELEASE":"PELEPASAN",
+"Drag to move it. Let go to slam":"Geser untuk memindah. Lepas untuk menghantam",
+"<b>Supers:</b> when the STORM meter is full, the button shows your hero's own Super. Tap it: time stops for a moment, then the move runs.":"<b>Jurus Super:</b> saat meteran STORM penuh, tombolnya menampilkan Super milik heromu. Ketuk: waktu berhenti sejenak, lalu jurusnya berjalan.",
+"Every kill during a Super adds a spark. When it ends, the sparks fly back for the <b>RELEASE</b>, a shockwave that grows with them: GUST, SQUALL, GALE, TEMPEST, HURRICANE, MAELSTROM.":"Tiap musuh yang hancur saat Super menambah satu percikan. Saat selesai, percikan kembali untuk <b>PELEPASAN</b>, gelombang kejut yang tumbuh bersamanya: EMBUSAN, ANGIN RIBUT, ANGIN KENCANG, PRAHARA, TOPAN, PUSARAN.",
+"Every hero has a different Super. The Heroes screen tells you what each one does.":"Tiap hero punya Super yang berbeda. Layar Hero menjelaskan fungsi masing-masing.",
+"Aftershock":"Guncangan Susulan",
+"Your RELEASE leaves a ring of fire behind for 2 seconds":"PELEPASAN-mu meninggalkan cincin api selama 2 detik",
+"Quick Fuse":"Sumbu Pendek",
+"STORM fills 15% faster. Every Super is 25% shorter":"STORM terisi 15% lebih cepat. Tiap Super 25% lebih singkat",
+"Spark Collector":"Pengumpul Percikan",
+"Every kill during a Super adds 2 sparks to your RELEASE":"Tiap musuh yang hancur saat Super menambah 2 percikan ke PELEPASAN-mu",
+/* == 2.0 S end == */
+
+/* == 2.0 B begin == */
+"WAVE {0} BOSS":"BOS GELOMBANG {0}",
+"OVERDRIVE":"PACU PENUH",
+"SMASHED!":"HANCUR!",
+"HANGAR DROP":"HUJAN HANGAR",
+"REFRACT":"PEMBIASAN",
+"TOTAL":"GELAP TOTAL",
+"CRUSHERS":"PENGHANCUR",
+"OPEN":"TERBUKA",
+"Drops bricks on marked spots. A landing hurts a slow comet, and the brick stays where it lands.":"Menjatuhkan bata ke titik yang ditandai. Bata yang mendarat melukai komet yang lambat, dan bata itu tetap di tempatnya.",
+"Its crystals spread into a laser triangle that hurts at any speed. Three fast hits break a crystal and open that side.":"Kristalnya menyebar menjadi segitiga laser yang melukai pada kecepatan apa pun. Tiga pukulan cepat memecahkan kristal dan membuka sisi itu.",
+"The arena goes dark for 8 seconds, then light for 4. Your comet carries a light, and dangers always show.":"Arena menjadi gelap selama 8 detik, lalu terang selama 4. Kometmu membawa cahaya, dan bahaya selalu terlihat.",
+"Crushers slide in from the walls. Caught slow between one and a wall costs hearts; a fast comet smashes them.":"Penghancur meluncur keluar dari dinding. Terjepit dalam keadaan lambat di antara penghancur dan dinding membuatmu kehilangan hati; komet yang cepat menghancurkannya.",
+"<b>OVERDRIVE.</b> Below 15% health, after DESPERATION, every boss changes the arena with one last rule. A warning comes first.":"<b>PACU PENUH.</b> Di bawah 15% HP, setelah PUTUS ASA, setiap bos mengubah arena dengan satu aturan terakhir. Peringatan datang lebih dulu.",
+"a falling brick":"bata yang jatuh",
+"a crusher":"penghancur",
+"Tip: in OVERDRIVE The Carrier drops bricks on marked spots. Leave the mark, or be fast when the brick lands.":"Tips: saat PACU PENUH, Kapal Induk menjatuhkan bata ke titik yang ditandai. Tinggalkan tanda itu, atau melajulah cepat saat bata mendarat.",
+"Tip: a crusher shows a red line on its rail before it slides. Leave that lane, or smash the slab while you are fast.":"Tips: penghancur menunjukkan garis merah di relnya sebelum meluncur. Tinggalkan jalur itu, atau hancurkan balok selagi kamu cepat.",
+/* == 2.0 B end == */
+
+/* == 2.0 H begin == */
+"Today":"Hari ini",
+"Modes":"Mode",
+"Normal":"Biasa",
+"ready":"siap",
+"practice":"latihan",
+"Choose a mode":"Pilih mode",
+"Runs ready: {0}":"Run siap: {0}",
+"Beat a boss to unlock":"Kalahkan bos untuk membuka",
+"Finish a run to unlock":"Selesaikan satu run untuk membuka",
+"Flick to play":"Lontar untuk main",
+"Previous hero":"Hero sebelumnya",
+"Next hero":"Hero berikutnya",
+/* == 2.0 H end == */
+
+/* == 2.0 P begin == */
+/* (P entries go here) */
+/* == 2.0 P end == */
+
+/* == 2.0 T begin == */
+/* (T entries go here) */
+/* == 2.0 T end == */
+
+/* == 2.0 C begin == */
+/* (C entries go here) */
+/* == 2.0 C end == */
+
+/* == 2.0 S2 begin == */
+/* (S2 entries go here) */
+/* == 2.0 S2 end == */
+
+/* == 2.0 W2 begin == */
+/* (W2 entries go here) */
+/* == 2.0 W2 end == */
 };

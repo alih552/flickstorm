@@ -87,6 +87,11 @@ const ACHP={first:g=>[g.tot.ends|0,1],chain25:g=>[g.bestChain,25],boss1:g=>[g.to
   deep40:g=>g.wins?[Math.max(30,(g.rec.end|0))-30,10]:[0,1],deep50:g=>(g.rec.end|0)>=40?[(g.rec.end|0)-30,20]:[0,1],deep60:g=>(g.rec.end|0)>=50?[(g.rec.end|0)-30,30]:[0,1],
   heat6:g=>[g.heatMax,6],heat10:g=>[Math.max(0,maxWon(g)),10],seven:g=>[Object.keys(MARK_TITLE).filter(h=>g.mk[h+'3']).length,7],rift7:g=>[(g.rift&&g.rift.n)|0,7],mis50:g=>[g.mdone|0,50],bdg6:g=>[Object.keys(g.bdg||{}).length,6],
   pr10:g=>[prRec(g),10],pr15:g=>[prRec(g),15],pr20:g=>[prRec(g),20],cas10:g=>[casRec(g),10]};
+/* 2.0.0 (drop a, Ia): Wrecker (LEVELED! on 10 forts) and Maelstrom (a MAELSTROM RELEASE). They pay titles and are listed only
+   while their feature ships (V2 ship table), so a build with a lane switched off shows no trophy nobody can earn */
+const relRec=g=>{const r=(g.rec&&g.rec.rel)||{};let m=0;for(const k in r)m=Math.max(m,r[k]|0);return m};
+if(V2.wreck){TITLES.lvl10={n:'Wrecker',how:N_('Get LEVELED! on 10 forts')};ACH.push({id:'lvl10',n:'Wrecker',d:'Get LEVELED! on 10 forts',c:g=>((g.tot&&g.tot.lvl)|0)>=10,rw:{title:'lvl10'}});ACHP.lvl10=g=>[(g.tot.lvl|0),10]}
+if(V2.super){TITLES.mael={n:'Maelstrom',how:N_('Set off a MAELSTROM RELEASE')};ACH.push({id:'mael',n:'Maelstrom',d:'Set off a MAELSTROM RELEASE',c:g=>relRec(g)>=60,rw:{title:'mael'}});ACHP.mael=g=>[relRec(g),60]}
 
 /* ---------- end-of-run badges: what was unusual about this run (at most three, the rarer first) ---------- */
 const BLITZ_S=14*60;
@@ -123,8 +128,26 @@ function bestAt(H,h){let b=0;for(const k of h?[h]:Object.keys(G.bw))b=Math.max(b
 function ensureDepth(){
   for(const k of ['wb','bw','rec','mk','titles','bdg'])if(!isObj(G[k]))G[k]={};
   if(!Array.isArray(G.rh))G.rh=[];
-  for(const k of ['wb','bw'])for(const h in G[k]){const a=G[k][h];if(!HEROES[h]||!Array.isArray(a)){delete G[k][h];continue}for(let i=0;i<11;i++)a[i]=Math.max(0,Math.floor(+a[i]||0));a.length=11}
-  const r=G.rec;if(!isObj(r.endBy))r.endBy={};if(!isObj(r.bp))r.bp={};for(const k in r.bp)if(typeof r.bp[k]!=='number'||!(r.bp[k]>=0&&r.bp[k]<=99))delete r.bp[k];if(!isObj(r.rush))r.rush={};if(r.fast!==undefined&&!(isObj(r.fast)&&r.fast.t>0))delete r.fast;if(typeof r.hw0!=='number')r.hw0=-1;if(typeof r.pr!=='number'||!(r.pr>=0))r.pr=0;if(typeof r.cas!=='number'||!(r.cas>=0))r.cas=0;paceFix(r);
+  for(const k of ['wb','bw'])for(const h in G[k]){
+    const a=G[k][h];
+    if(!HEROES[h]||!Array.isArray(a)){
+      delete G[k][h];
+      continue
+    }
+    for(let i=0;i<11;i++)a[i]=Math.max(0,Math.floor(+a[i]||0));
+    a.length=11
+  }
+  const r=G.rec;
+  if(!isObj(r.endBy))r.endBy={};
+  if(!isObj(r.bp))r.bp={};
+  for(const k in r.bp)if(typeof r.bp[k]!=='number'||!(r.bp[k]>=0&&r.bp[k]<=99))delete r.bp[k];
+  if(!isObj(r.rush))r.rush={};
+  if(!isObj(r.rel))r.rel={};/* 2.0: biggest RELEASE per hero (lane S) */
+  if(r.fast!==undefined&&!(isObj(r.fast)&&r.fast.t>0))delete r.fast;
+  if(typeof r.hw0!=='number')r.hw0=-1;
+  if(typeof r.pr!=='number'||!(r.pr>=0))r.pr=0;
+  if(typeof r.cas!=='number'||!(r.cas>=0))r.cas=0;
+  paceFix(r);
   G.rh=G.rh.filter(x=>isObj(x)&&typeof x.k==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(x.k)).slice(-RIFT_DAYS);
   if(G.rbest!==undefined&&!(isObj(G.rbest)&&typeof G.rbest.k==='string'))delete G.rbest;
   if(typeof G.dtry!=='string')G.dtry='';
@@ -207,28 +230,80 @@ const bpKey=v=>v&&v.boss?'w'+v.w+(v.twin?'t':''):'';
 function bossPct(v){if(!v||!v.boss)return -1;let hp=0,mx=0;for(const e of v.twin||[v.boss0]){if(!e)continue;mx+=e.maxHp;hp+=e.dead?0:Math.max(0,e.hp)}return mx>0?clamp(Math.floor(100*(1-hp/mx)+1e-6),0,99):-1}
 function bpBest(v){const r=G.rec&&G.rec.bp,k=bpKey(v);return r&&k&&typeof r[k]==='number'?r[k]:0}
 function bossName(v){const bs=(v.twin||[v.boss0]).filter(Boolean);return bs.length?bs.map(e=>T(e.name)).join(' + '):T(BOSSES[(v.w/10-1)%BOSSES.length].name)}
+/* Boss record bar (1.2.54): under the boss row, the boss that ended the run drawn as its health bar: the part taken this run,
+   a gold tick at the best from before this run, notches where it turned ENRAGED (half health) and DESPERATION (a quarter
+   left, or half at Heat 9+, where the two meet); the Twin Finale (two bosses on one bar) gets no notches. HTML only. */
+function bossBar(v,p,b){
+  const n=v.twin?[]:phNotches(v.boss0);/* 2.0: notches from the boss's phase data (e.ph) */
+  return `<div class="bbar" data-p="${p}" data-b="${b}"><div class="bbB"><i class="bbF" style="width:${p}%"></i>${n.map(([x,k])=>`<i class="bbN${p>=x?' on':''}" style="left:${x}%"></i>`).join('')}${b>0?`<i class="bbX" style="left:${b}%"></i>`:''}</div>${n.length?`<div class="bbL">${n.map(([x,k])=>`<span class="${k==='ENRAGED'?'bbR':'bbD'}${p>=x?' on':''}" style="left:${x}%">${esc(T(k))}</span>`).join('')}</div>`:''}</div>`
+}
 /* gameOver, after the run's own records and before trophies: returns the rows to show on the run-over screen */
-function depthRunEnd(){ensureDepth();const rows=[],h=R.hero,normal=!R.daily&&!R.rush,H=clamp(R.heat|0,0,10);paceEnd();
-  if(normal){const b=heatArr('bw',h);if(R.wave>b[H])b[H]=R.wave}
-  if(normal&&R.wave>30){if(R.wave>(G.rec.end|0)){if((G.rec.end|0)>30)rows.push(`<div class="mdone">${ico('globe')} ${T('New record: deepest endless wave, {0}',R.wave)}</div>`);G.rec.end=R.wave}if(R.wave>(G.rec.endBy[h]|0))G.rec.endBy[h]=R.wave}
-  if(R.rush){const rb=G.rec.rush[h]||(G.rec.rush[h]={b:0,t:0});rb.b=Math.max(rb.b|0,R.bosses|0)}
+function depthRunEnd(){
+  ensureDepth();
+  const rows=[],h=R.hero,normal=!R.daily&&!R.rush,H=clamp(R.heat|0,0,10);
+  paceEnd();
+  if(normal){
+    const b=heatArr('bw',h);
+    if(R.wave>b[H])b[H]=R.wave
+  }
+  if(normal&&R.wave>30){
+    if(R.wave>(G.rec.end|0)){
+      if((G.rec.end|0)>30)rows.push(`<div class="mdone">${ico('globe')} ${T('New record: deepest endless wave, {0}',R.wave)}</div>`);
+      G.rec.end=R.wave
+    }
+    if(R.wave>(G.rec.endBy[h]|0))G.rec.endBy[h]=R.wave
+  }
+  if(R.rush){
+    const rb=G.rec.rush[h]||(G.rec.rush[h]={b:0,t:0});
+    rb.b=Math.max(rb.b|0,R.bosses|0)
+  }
   /* 1.2.7: the highest Pressure ever reached (any mode but Boss Rush, which has none); a line when an earlier record falls */
-  if(!R.rush&&(R.prMax|0)>(G.rec.pr|0)){if((G.rec.pr|0)>0)rows.push(`<div class="mdone">${ico('up')} ${T('New record: highest Pressure, {0}',R.prMax|0)}</div>`);G.rec.pr=R.prMax|0}
+  if(!R.rush&&(R.prMax|0)>(G.rec.pr|0)){
+    if((G.rec.pr|0)>0)rows.push(`<div class="mdone">${ico('up')} ${T('New record: highest Pressure, {0}',R.prMax|0)}</div>`);
+    G.rec.pr=R.prMax|0
+  }
   /* 1.2.25: the biggest cascade (3+ blasts); a line when an earlier record falls */
-  if(!R.rush&&(R.casMax|0)>=3&&(R.casMax|0)>casRec(G)){if(casRec(G)>=3)rows.push(`<div class="mdone">${ico('detonate')} ${T('New record: biggest cascade, {0}',R.casMax|0)}</div>`);G.rec.cas=R.casMax|0}
-  if(!R.rush&&R.hp<=0&&WV&&WV.boss&&!WV.bossDead){const p=bossPct(WV),k=bpKey(WV),b=bpBest(WV);if(p>=0&&k){const nm=esc(bossName(WV));
+  if(!R.rush&&(R.casMax|0)>=3&&(R.casMax|0)>casRec(G)){
+    if(casRec(G)>=3)rows.push(`<div class="mdone">${ico('detonate')} ${T('New record: biggest cascade, {0}',R.casMax|0)}</div>`);
+    G.rec.cas=R.casMax|0
+  }
+  if(!R.rush&&R.hp<=0&&WV&&WV.boss&&!WV.bossDead){
+    const p=bossPct(WV),k=bpKey(WV),b=bpBest(WV);
+    if(p>=0&&k){
+      const nm=esc(bossName(WV));
     if(p>b&&b>0)rows.push(`<div class="mdone">${ico('skull')} ${T('New best on {0}: {1}% of its health',nm,p)}</div>`);
     else rows.push(`<div class="mdone">${ico('skull')} ${T('{0}: {1}% of its health (best {2}%)',nm,p,Math.max(p,b))}</div>`);
-    if(p>b)G.rec.bp[k]=p}}
+    rows.push(bossBar(WV,p,b));
+    if(p>b)G.rec.bp[k]=p
+    }
+  }
   const won=!!(R.won&&!R.rush),got=BADGES.filter(b=>{try{return badgeTest(b.id,won)}catch(e){return false}}).slice(0,3);
-  R.badges=got.map(b=>b.id);for(const b of got)G.bdg[b.id]=(G.bdg[b.id]|0)+1;
-  if(got.length){rows.push(`<div class="dbdg">${got.map(b=>`<span>${ico(b.i)} ${esc(T(b.n))}</span>`).join('')}</div>`);tel('badge',{ids:R.badges.join(','),mode:R.rush?'rush':R.daily?'daily':'normal'})}
-  if(R.daily){if(R.prac)tel('rift_practice',{wave:R.wave|0});else{riftRecord();if(R.newRiftBest&&G.rh.length>1)rows.push(`<div class="mdone">${ico('sun')} ${T('New Daily Rift best: wave {0}',R.wave)}</div>`)}}
+  R.badges=got.map(b=>b.id);
+  for(const b of got)G.bdg[b.id]=(G.bdg[b.id]|0)+1;
+  if(got.length){
+    rows.push(`<div class="dbdg">${got.map(b=>`<span>${ico(b.i)} ${esc(T(b.n))}</span>`).join('')}</div>`);
+    tel('badge',{ids:R.badges.join(','),mode:R.rush?'rush':R.daily?'daily':'normal'})
+  }
+  if(R.daily){if(R.prac)tel('rift_practice',{wave:R.wave|0});else{
+    riftRecord();
+    if(R.newRiftBest&&G.rh.length>1)rows.push(`<div class="mdone">${ico('sun')} ${T('New Daily Rift best: wave {0}',R.wave)}</div>`)
+  }}
   for(const L of R.mkNew||[])rows.push(`<div class="mdone hero">${ico('star')} ${T('Mark: {0} on Heat {1} · {2}',esc(HEROES[h].name),L,esc(markRw(h,L)))}</div>`);
-  if(!R.rush&&(G.tot.bosses|0)>=1&&!G.hints.rushU){G.hints.rushU=1;rows.push(`<div class="mdone hero">${ico('skull')} ${T('Boss Rush unlocked: all four bosses back to back. Find it on the title screen.')}</div>`)}
-  if(!R.rush&&!R.daily&&omenOpen()&&!G.hints.omenU){G.hints.omenU=1;rows.push(`<div class="mdone hero">${ico('flag')} ${T('Omens unlocked: pick a rule for your next run after PLAY.')}</div>`)}
-  if(!R.rush&&!R.daily&&quickOpen()&&!G.hints.qsU){G.hints.qsU=1;rows.push(`<div class="mdone hero">${ico('next')} ${T('Quick Start unlocked: begin at wave 11. Switch it on after PLAY.')}</div>`)}
-  return rows.join('')}
+  if(!R.rush&&(G.tot.bosses|0)>=1&&!G.hints.rushU){
+    G.hints.rushU=1;
+    rows.push(`<div class="mdone hero">${ico('skull')} ${T('Boss Rush unlocked: all four bosses back to back. Find it on the title screen.')}</div>`)
+  }
+  if(!R.rush&&!R.daily&&omenOpen()&&!G.hints.omenU){
+    G.hints.omenU=1;
+    rows.push(`<div class="mdone hero">${ico('flag')} ${T('Omens unlocked: pick a rule for your next run after PLAY.')}</div>`)
+  }
+  if(!R.rush&&!R.daily&&quickOpen()&&!G.hints.qsU){
+    G.hints.qsU=1;
+    rows.push(`<div class="mdone hero">${ico('next')} ${T('Quick Start unlocked: begin at wave 11. Switch it on after PLAY.')}</div>`)
+  }
+  FSH.emit('runEnd',rows);/* 2.0: lanes add run-over rows (HTML strings) */
+  return rows.join('')
+}
 
 /* ---------- goals ("Next up" and the title screen line) ---------- */
 const wsFull=()=>WS.every(w=>(G.ws[w.id]||0)>=w.max);
@@ -258,32 +333,68 @@ function heroMarksHtml(id){if(!G.heroes[id])return'';const won=(G.wb&&G.wb[id])|
 function openHeat(){
   const rows=HEAT_RULES.map((r,i)=>{if(!r)return'';const open=i<=G.heatMax,on=i<=G.heat;return`<div class="hrule${on?' on':''}${open?'':' off'}"><b>${i}</b><div><div class="nm">${esc(T(r.n))}${on?' <i>'+T('in play')+'</i>':''}</div><div class="ds">${open?esc(T(r.d)):esc(T(r.d))+' · <u>'+T('win on Heat {0} to unlock',i-1)+'</u>'}</div></div></div>`}).join('');
   openSheet('Heat rules',`<div class="ovS" style="text-align:left;margin-top:0">${G.heat?T('Each Heat level adds one rule and keeps the ones below: Heat {0} plays rules 1 to {0}.',G.heat):T('Each Heat level adds one rule and keeps the ones below.')} ${heatStepTxt()} ${T('Daily Rift and Boss Rush always play at Heat 0.')}</div>${rows}<div class="ovS" style="text-align:left">${T('Win on your highest Heat to unlock the next. Heroes earn a mark for a win on Heat 3, 6 and 10.')}</div>`)}
-function openRecords(){ensureDepth();const hs=Object.keys(HEROES),rec=G.rec;
+function openRecords(){
+  ensureDepth();
+  const hs=Object.keys(HEROES),rec=G.rec;
   /* mastery grid: one row per hero, one column per Heat */
   let g=`<div class="mgrid"><div class="mg-h l">Heat</div>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<div class="mg-h${MARK_LV.includes(i)?' mk':''}">${i}</div>`).join('')}`;
-  for(const h of hs){const wb=G.wb[h]||[],bw=G.bw[h]||[];g+=`<div class="mg-n${G.heroes[h]?'':' off'}"><span class="orb" style="color:${HEROES[h].col}"></span>${esc(HEROES[h].name)}</div>`;
-    for(let i=0;i<11;i++){const w=wb[i]|0,b=bw[i]|0,mk=MARK_LV.includes(i);g+=`<div class="mg-c${w?' won':''}${mk?' mk':''}">${w?(w>1?w:ico('check')):b?`<small>${b}</small>`:''}</div>`}}
-  if(rec.hw0>=0){g+=`<div class="mg-n old">${T('Earlier')}</div>`;for(let i=0;i<11;i++)g+=`<div class="mg-c${i<=rec.hw0?' old':''}${MARK_LV.includes(i)?' mk':''}">${i<=rec.hw0?ico('check'):''}</div>`}
+  for(const h of hs){
+    const wb=G.wb[h]||[],bw=G.bw[h]||[];
+    g+=`<div class="mg-n${G.heroes[h]?'':' off'}"><span class="orb" style="color:${HEROES[h].col}"></span>${esc(HEROES[h].name)}</div>`;
+    for(let i=0;i<11;i++){
+      const w=wb[i]|0,b=bw[i]|0,mk=MARK_LV.includes(i);
+      g+=`<div class="mg-c${w?' won':''}${mk?' mk':''}">${w?(w>1?w:ico('check')):b?`<small>${b}</small>`:''}</div>`
+    }
+  }
+  if(rec.hw0>=0){
+    g+=`<div class="mg-n old">${T('Earlier')}</div>`;
+    for(let i=0;i<11;i++)g+=`<div class="mg-c${i<=rec.hw0?' old':''}${MARK_LV.includes(i)?' mk':''}">${i<=rec.hw0?ico('check'):''}</div>`
+  }
   g+=`</div><div class="ovS mgk">${ico('check')} ${T('won (a number: how many times) · small number: best wave · columns 3, 6 and 10 earn a mark')}${rec.hw0>=0?' · '+T('Earlier: wins from before records were kept, hero unknown'):''}</div>`;
   const marks=`<div class="ovS" style="text-align:left;margin:0 0 6px">${T('Marks: Heat 3 gives a title, Heat 6 a comet skin, Heat 10 a storm crown. {0} of {1} earned.',hs.reduce((n,h)=>n+MARK_LV.filter(L=>G.mk[h+L]).length,0),hs.length*3)}</div>`;
   /* per hero */
-  const ht=`<div class="rtab"><div class="rh">${T('Hero')}</div><div class="rh">${T('Best wave')}</div><div class="rh">${T('Deepest')}</div><div class="rh">Boss Rush</div>${hs.map(h=>{const rb=rec.rush[h];return`<div class="rn${G.heroes[h]?'':' off'}">${esc(HEROES[h].name)}</div><div>${(G.bestBy||{})[h]||'-'}</div><div>${rec.endBy[h]||'-'}</div><div>${rb&&(rb.b||rb.t)?(rb.t?mmss(rb.t):rb.b+'/4'):'-'}</div>`}).join('')}</div>`;
+  const ht=`<div class="rtab"><div class="rh">${T('Hero')}</div><div class="rh">${T('Best wave')}</div><div class="rh">${T('Deepest')}</div><div class="rh">Boss Rush</div>${hs.map(h=>{
+    const rb=rec.rush[h];
+    return`<div class="rn${G.heroes[h]?'':' off'}">${esc(HEROES[h].name)}</div><div>${(G.bestBy||{})[h]||'-'}</div><div>${rec.endBy[h]||'-'}</div><div>${rb&&(rb.b||rb.t)?(rb.t?mmss(rb.t):rb.b+'/4'):'-'}</div>`
+  }).join('')}</div>`;
   /* records */
   const kv=(k,v)=>`<div class="rrow"><span>${k}</span><b>${v}</b></div>`,fs=rec.fast;
   const rr=kv(T('Best wave'),G.best||'-')+kv(T('Best score'),G.bestScore?fmt(G.bestScore):'-')+kv(T('Wins'),G.wins|0)+kv(T('Fastest win'),fs?`${mmss(fs.t)} · ${esc((HEROES[fs.h]||HEROES.nova).name)} · Heat ${fs.heat}`:'-')+kv(T('Deepest endless wave'),rec.end||'-')+kv(T('Highest Pressure'),rec.pr||'-')+kv(T('Biggest cascade'),rec.cas||'-')+kv(T('Longest chain'),G.bestChain|0)+kv(T('Best level in a run'),G.bestLevel|0)
     +kv('Boss Rush',G.rushWins?TN('{n} clear|{n} clears',G.rushWins)+' · '+T('best {0}',mmss(G.rushTime)):G.bestRush?T('best {0}/4',G.bestRush):'-')+kv(T('Best Daily Cache streak'),(G.daily&&G.daily.best)|0)+kv(T('Time played (real time, since this update)'),T('{0} min',Math.round((G.tot.rt||0)/60)));
   /* daily rift */
-  const today=dayKey(),days=[];for(let i=RIFT_DAYS-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(dayKey(d))}
-  const strip=`<div class="rstrip">${days.map(k=>{const e=G.rh.find(x=>x.k===k);return`<div class="${e?'on':''}${e&&e.v?' won':''}${k===today?' now':''}">${e?e.w:''}</div>`}).join('')}</div>`;
+  const today=dayKey(),days=[];
+  for(let i=RIFT_DAYS-1;i>=0;i--){
+    const d=new Date();
+    d.setDate(d.getDate()-i);
+    days.push(dayKey(d))
+  }
+  const strip=`<div class="rstrip">${days.map(k=>{
+    const e=G.rh.find(x=>x.k===k);
+    return`<div class="${e?'on':''}${e&&e.v?' won':''}${k===today?' now':''}">${e?e.w:''}</div>`
+  }).join('')}</div>`;
+  const xr=[];
+  FSH.emit('recRows',xr);/* 2.0: lanes add Records sections (HTML strings, each with its own <div class="sect">), after Records */
   const rb=G.rbest,last=G.rh.slice(-5).reverse();
-  const rift=`${kv(T('Best ever'),rb?`${T('wave {0}',rb.w)} · ${esc((HEROES[rb.h]||HEROES.nova).name)} · ${rb.k}`:'-')}${kv(T('Counted Rifts played'),(G.rift&&G.rift.n)|0)}${strip}<div class="ovS mgk">${T('The last {0} days, oldest first. Each square shows the wave your counted run reached.',RIFT_DAYS)}</div>${last.map(e=>`<div class="rrow"><span>${e.k} · ${esc((HEROES[e.h]||HEROES.nova).name)} · ${esc((e.m||[]).map(id=>{const m=DMODS.find(x=>x.id===id);return m?T(m.n):''}).join(' + '))}</span><b>${T('wave {0}',e.w)}</b></div>`).join('')}`;
+  const rift=`${kv(T('Best ever'),rb?`${T('wave {0}',rb.w)} · ${esc((HEROES[rb.h]||HEROES.nova).name)} · ${rb.k}`:'-')}${kv(T('Counted Rifts played'),(G.rift&&G.rift.n)|0)}${strip}<div class="ovS mgk">${T('The last {0} days, oldest first. Each square shows the wave your counted run reached.',RIFT_DAYS)}</div>${last.map(e=>`<div class="rrow"><span>${e.k} · ${esc((HEROES[e.h]||HEROES.nova).name)} · ${esc((e.m||[]).map(id=>{
+    const m=DMODS.find(x=>x.id===id);
+    return m?T(m.n):''
+  }).join(' + '))}</span><b>${T('wave {0}',e.w)}</b></div>`).join('')}`;
   /* badges */
-  const bd=`<div class="bgrid">${BADGES.map(b=>{const n=G.bdg[b.id]|0;return`<div class="bdg${n?' on':''}"><span class="ic">${ico(b.i)}</span><b>${esc(T(b.n))}</b><small>${esc(T(b.d))}</small><em>${n?'×'+n:''}</em></div>`}).join('')}</div>`;
+  const bd=`<div class="bgrid">${BADGES.map(b=>{
+    const n=G.bdg[b.id]|0;
+    return`<div class="bdg${n?' on':''}"><span class="ic">${ico(b.i)}</span><b>${esc(T(b.n))}</b><small>${esc(T(b.d))}</small><em>${n?'×'+n:''}</em></div>`
+  }).join('')}</div>`;
   /* titles */
   const own=Object.keys(TITLES).filter(k=>G.titles[k]);
   const tt=`<div class="tpick"><button class="tbtn${G.title?'':' on'}" data-t="">${T('No title')}</button>${own.map(k=>`<button class="tbtn${G.title===k?' on':''}" data-t="${k}">${esc(T(TITLES[k].n))}</button>`).join('')}</div>${Object.keys(TITLES).filter(k=>!G.titles[k]).map(k=>`<div class="rrow off"><span>${ico('lock')} ${esc(T(TITLES[k].n))}</span><b>${esc(titleHow(k))}</b></div>`).join('')}`;
-  openSheet('Records',`<div class="sect" style="margin-top:0">${T('Mastery')}</div>${g}${marks}<div class="sect">${T('Heroes')}</div>${ht}<div class="sect">${T('Records')}</div>${rr}<div class="sect">Daily Rift</div>${rift}<div class="sect">${T('Badges · {0}/{1}',Object.keys(G.bdg).length,BADGES.length)}</div>${bd}${omenRecHtml()}<div class="sect">${T('Title')}</div><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Shown under your hero on the title screen and in what you share.')}</div>${tt}`);
-  document.querySelectorAll('#shB .tbtn').forEach(b=>b.onclick=()=>{G.title=b.dataset.t;save();sfx('pick');openRecords()})}
+  openSheet('Records',`<div class="sect" style="margin-top:0">${T('Mastery')}</div>${g}${marks}<div class="sect">${T('Heroes')}</div>${ht}<div class="sect">${T('Records')}</div>${rr}${xr.join('')}<div class="sect">Daily Rift</div>${rift}<div class="sect">${T('Badges · {0}/{1}',Object.keys(G.bdg).length,BADGES.length)}</div>${bd}${omenRecHtml()}<div class="sect">${T('Title')}</div><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Shown under your hero on the title screen and in what you share.')}</div>${tt}`);
+  document.querySelectorAll('#shB .tbtn').forEach(b=>b.onclick=()=>{
+    G.title=b.dataset.t;
+    save();
+    sfx('pick');
+    openRecords()
+  })
+}
 
 /* ---------- Omens: one run rule chosen before wave 1, with a boon, a bane and a score bonus (sc) ----------
    They open with the first boss kill. Daily Rift and Boss Rush never have one. The first six reuse the Daily Rift twists through dm()

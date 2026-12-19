@@ -17,6 +17,9 @@
  *   music.setDrive(n)         Pressure you can hear (1.2.39): gear 0..20. Battle and boss music run 1% faster per gear
  *                             (changes land on the next beat). A drop in battle plays a gear-down sweep; a battle that
  *                             starts in a higher gear than the last one plays a short gear-up rise.
+ *                             From gear 5 the battle layers follow the gear too (1.2.44): up to +0.3 intensity for the
+ *                             layers (bass, lead and 16th arp enter earlier), offbeat 16th hats, a brighter arp, and from
+ *                             gear 16 a snare fill every 4 bars. Gear 0-4 sounds exactly as before. Boss: brighter arp.
  *   setVolumes(sfx01, mus01)  0..1 each (squared for a perceptual curve). Nothing is persisted.
  *   ctx                       The AudioContext, or null before unlock().
  *
@@ -345,7 +348,8 @@
     chainStep: [0.05, 1, 0.05, 3], spark: [0.08, 1, 0.05, 3], tally: [0.03, 1, 0.04, 6], tallyEnd: [0.12, 1, 0, 3], riser: [0.3, 1, 0, 3],
     sp_shower: [0.8, 1, 0, 0], sp_still: [0.8, 1, 0, 0], sp_vault: [0.8, 1, 0, 0], sp_bumps: [0.8, 1, 0, 0], sp_flow: [0.8, 1, 0, 0],
     bt_queen: [0.8, 1, 0, 1], bt_prism: [0.8, 1, 0, 3], bt_eclipse: [0.8, 1, 0, 2], bt_maw: [0.8, 1, 0, -1], echoRise: [0.07, 0, 0.15, 4],
-    pullMax: [0.08, 1, 0.1, 4], fullPull: [0.05, 1, 0.08, 1], heartbeat: [0.3, 1, 0, 2], breathIn: [0.5, 1, 0, 3]
+    pullMax: [0.08, 1, 0.1, 4], fullPull: [0.05, 1, 0.08, 1], heartbeat: [0.3, 1, 0, 2], breathIn: [0.5, 1, 0, 3],
+    whiz: [0.12, 1, 0.12, 4], aww: [0.5, 1, 0, 3]
   };
   (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
   var PENT = [0, 3, 5, 7, 10];   // minor pentatonic over the biome's tonic
@@ -519,6 +523,23 @@
       tone(t, 'sine', 520 * P, 0.025 * g, 0.18, 0.2, 1040 * P, 0.36, o);
       tone(t + 0.05, 'sine', 785 * P, 0.012 * g, 0.16, 0.18, 1570 * P, 0.33, o);
       noise(t, 0.012 * g, 0.2, 0.15, 'bandpass', 1800 * P, 5200 * P, 3, 1, o);
+    },
+    // Graze whiz (1.2.50): an airy rush that swells as the orb goes by and falls in pitch as it leaves (a tiny Doppler),
+    // panned to the side the orb passed on. Pitch rises with the orb's speed. No random draws.
+    whiz: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || bus(0);
+      noise(t, 0.055 * g, 0.035, 0.16, 'bandpass', 4200 * P, 1500 * P, 2.4, 1.15, o);
+      noise(t + 0.01, 0.02 * g, 0.02, 0.1, 'highpass', 6500, 0, 0.7, 1.3, o);
+      tone(t, 'sine', 1180 * P, 0.012 * g, 0.03, 0.15, 820 * P, 0.16, o);
+    },
+    // Final Strike miss (1.2.55): a soft two-note "aww", a falling third whose second note sags a little, in the biome's key.
+    // Gentle, not mocking: triangle and sine under a lowpass. No random draws.
+    aww: function (t, q) {
+      var K = q.kr * q.P, g = q.g, o = q.out || S.inp;
+      tone(t, 'triangle', 659 * K, 0.034 * g, 0.014, 0.15, 645 * K, 0.16, o, 2400);
+      tone(t, 'sine', 330 * K, 0.012 * g, 0.014, 0.14, 0, 0, o);
+      tone(t + 0.14, 'triangle', 523 * K, 0.036 * g, 0.016, 0.3, 470 * K, 0.34, o, 2000);
+      tone(t + 0.14, 'sine', 262 * K, 0.016 * g, 0.02, 0.28, 235 * K, 0.32, o);
     },
     // Taut slingshot (1.2.32): a tight click when the pull reaches full power...
     pullMax: function (t, q) {
@@ -1142,6 +1163,11 @@
   function bpmOf(mode, b) { return MODES[mode].bpm[b]; }
   function drives(md) { return md === 'battle' || md === 'boss'; }
   function bpmNow(M) { return bpmOf(M.mode, M.biome) * (drives(M.mode) ? 1 + DRIVE_STEP * M.drive : 1); }
+  // Pressure you can hear, part 2 (1.2.44): how much the gear pushes the battle layers, 0 at gear 4 or below, 1 from gear 16
+  function gearX(md, d) { return drives(md) ? clamp((d - 4) / 12, 0, 1) : 0; }
+  function ghostHat(I, gx) { return I > 0.5 || gx > 0.3 ? 0.035 * Math.max(ss(0.5, 0.8, I), 1.25 * ss(0.3, 0.8, gx)) : 0; }   // offbeat 16th hat level
+  function fillBars(gx) { return gx >= 1 ? 3 : 7; }   // snare fill on the last bar of every 8 (every 4 from gear 16)
+  function layerI(md, I, d) { return md === 'battle' ? Math.min(1, I + 0.3 * gearX(md, d)) : I; }
   function layers(md, I) {
     if (md === 'battle') return { drums: ss(0.2, 0.3, I), bass: ss(0.4, 0.5, I), lead: ss(0.65, 0.75, I) };
     if (md === 'boss') return { drums: 1, bass: 1, lead: ss(0.35, 0.5, I) };
@@ -1422,6 +1448,7 @@
   function params(t) {
     var M = S.M, B = BIOMES[M.biome], I = M.I, md = M.mode, br = B.bright;
     var af = md === 'battle' ? 900 * Math.pow(2, 1.9 * I) : md === 'boss' ? 1100 * Math.pow(2, 1.5 * I) : md === 'menu' ? 2400 : 1700;
+    af *= 1 + 0.45 * gearX(md, M.drive);   // a higher gear opens the arp filter
     var pf = md === 'battle' ? 700 + 1600 * I : md === 'boss' ? 800 + 1000 * I : md === 'menu' ? 1500 : 950;
     var lf = md === 'menu' ? 2000 : md === 'boss' ? 2800 : 3600;
     setF(M.arpLP, clamp(af * br, 300, 9000), 'a', t);
@@ -1441,7 +1468,7 @@
     M.next = chordAt(M.bar + 1);
     M.tones = M.chord.t;
     M.pat = PATS[((M.bar & 7) >= 4 && R() < 0.2) ? (R() * PATS.length) | 0 : mo.pats[M.bar & 3]];
-    M.lv = layers(M.mode, M.I);
+    M.lv = layers(M.mode, layerI(M.mode, M.I, M.drive));
     // crash on phrase starts and when a layer enters
     M.crash = M.lv.drums >= 0.5 && ((M.barIdx > 0 && (M.barIdx & 7) === 0) ||
       (old.drums < 0.5 && M.mode === 'battle') || (old.lead < 0.5 && M.lv.lead >= 0.5 && M.mode !== 'menu'));
@@ -1483,7 +1510,7 @@
       if ((bi & 15) >= 8) leadAt(k, t, 0.06);
       sparkle(k, t, 0.6);
     } else if (md === 'battle') {
-      var Ld = L.drums, Lb = L.bass, Ll = L.lead;
+      var Ld = L.drums, Lb = L.bass, Ll = L.lead, gx = gearX(md, M.drive);
       if (k === 0) padChord(t, 16 * sd, 0.03 + 0.012 * (1 - Lb), 0.12, 0.5);
       var a16 = Ll > 0.5 || (I > 0.55 && R() < (I - 0.5) * 1.4);
       if ((k & 1) === 0 || a16) {
@@ -1496,8 +1523,8 @@
         if (k === 14 && I > 0.8 && R() < 0.4) kick(t, 0.26 * Ld, 0);
         if (k === 4 || k === 12) snare(t, 0.24 * Ld);
         if ((k & 3) === 2) hat(t, 0.07 * Ld, I > 0.85);
-        else if ((k & 1) && I > 0.5) hat(t, 0.035 * Ld * ss(0.5, 0.8, I), false);
-        if ((bi & 7) === 7 && k >= 12) snare(t, (0.1 + 0.05 * (k - 12)) * Ld);
+        else if ((k & 1) && ghostHat(I, gx) > 0) hat(t, Ld * ghostHat(I, gx), false);
+        if ((bi & fillBars(gx)) === fillBars(gx) && k >= 12) snare(t, (0.1 + 0.05 * (k - 12)) * Ld);
         if (k === 0 && M.crash) crash(t, 0.09 * Ld);
       } else {
         // drums about to enter: snare roll into the next bar
@@ -1678,6 +1705,7 @@
   }
 
   /* ============================== public API ============================== */
+  var KIT = { tone: tone, noise: noise, fmv: fmv, fm: fm, steps: steps, sawSweep: sawSweep, choir: choir, bell: bell, shard: shard, rpan: rpan, semi: semi, mtof: mtof, R: R };
   var NAMES = [];
   for (var nm in CFG) if (HAS.call(CFG, nm)) NAMES.push(nm);
 
@@ -1782,11 +1810,42 @@
         }
       } catch (er) {}
     },
+    /* 2.0 (PLAN-2.0 F8): a lane registers its own sfx at load. cfg = [min re-trigger s, priority (0 droppable), fatigue,
+       level trim dB] as in CFG; voice(t, q, K) plays it at time t with q = {P pitch, g gain, sz size, cb combo, out pan bus,
+       kr, key} and K the synth kit (tone, noise, fmv, fm, steps, sawSweep, choir, bell, shard, rpan, semi, mtof, R).
+       Returns false for a name that is taken. Call it through sfxDef() in core.js (the test recorder has no engine). */
+    def: function (name, cfg, voice) {
+      try {
+        if (typeof name !== 'string' || typeof voice !== 'function' || HAS.call(CFG, name)) return false;
+        cfg = cfg || [];
+        var c = [num(cfg[0], 0.05, 0, 5), cfg[1] ? 1 : 0, num(cfg[2], 0.1, 0, 1), num(cfg[3], 0, -24, 24)];
+        c[4] = Math.pow(10, c[3] / 20);
+        CFG[name] = c;
+        SND[name] = function (t, q) { voice(t, q, KIT); };
+        NAMES.push(name);
+        this._names.push(name);
+        return true;
+      } catch (er) { return false; }
+    },
+    /* 2.0: a music colour for land i (a BIOMES row: copy one and change it), so setBiome(i) plays it */
+    defBiome: function (i, row) {
+      try {
+        i = Math.floor(+i);
+        if (!(i >= BIOMES.length) || i > 15 || !row || typeof row !== 'object') return false;
+        while (BIOMES.length < i) BIOMES.push(BIOMES[0]);
+        BIOMES[i] = row;
+        return true;
+      } catch (er) { return false; }
+    },
+    /* 2.0: a copy of music colour row i, to change and pass to defBiome */
+    biomeRow: function (i) { var b = BIOMES[i | 0], o = {}, k; if (!b) return null; for (k in b) if (HAS.call(b, k)) o[k] = b[k]; return o; },
+    get biomes() { return BIOMES.length; },
     get ctx() { return E ? E.ac : null; },
     get rebuilds() { return rebuilds; },
 
     /* ---- debug / test helpers (not needed by the game) ---- */
     _names: NAMES.slice(),
+    _gearMix: function (md, I, d) { var gx = gearX(md, d); return { gx: gx, lv: layers(md, layerI(md, I, d)), hat: md === 'battle' ? ghostHat(I, gx) : 0, fill: fillBars(gx) }; },
     get _voices() { try { return E ? load(E, E.ac.currentTime) : 0; } catch (er) { return 0; } },
     // Render offline: cfg {dur, sr, music: bool, mode, biome, intensity, noFade, events: [[t, kind, a, b]]}
     // kinds: 'sfx' name opts | 'mode' m | 'intensity' v | 'biome' i | 'slowmo' on | 'lastHeart' on | 'drive' n | 'stop' | 'start'.
