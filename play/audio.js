@@ -349,7 +349,7 @@
     sp_shower: [0.8, 1, 0, 0], sp_still: [0.8, 1, 0, 0], sp_vault: [0.8, 1, 0, 0], sp_bumps: [0.8, 1, 0, 0], sp_flow: [0.8, 1, 0, 0],
     bt_queen: [0.8, 1, 0, 1], bt_prism: [0.8, 1, 0, 3], bt_eclipse: [0.8, 1, 0, 2], bt_maw: [0.8, 1, 0, -1], echoRise: [0.07, 0, 0.15, 4],
     pullMax: [0.08, 1, 0.1, 4], fullPull: [0.05, 1, 0.08, 1], heartbeat: [0.3, 1, 0, 2], breathIn: [0.5, 1, 0, 3],
-    whiz: [0.12, 1, 0.12, 4], aww: [0.5, 1, 0, 3]
+    whiz: [0.12, 1, 0.12, 4], aww: [0.5, 1, 0, 3], flood: [1, 1, 0, 0]
   };
   (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
   var PENT = [0, 3, 5, 7, 10];   // minor pentatonic over the biome's tonic
@@ -948,6 +948,20 @@
       tone(t, 'sine', 36 * P, 0.09 * g, 0.8, 0.6, 62 * P, 1.4);
       fmv(t + 0.2, 220 * P, 330 * P, 5.3, 4 * P, 14 * P, 0.012 * g, 0.9, 0.4);
       tone(t + 1.38, 'sine', 120 * P, 0.07 * g, 0.004, 0.16, 55 * P, 0.14);
+    },
+    flood: function (t, q) {
+      // 2.0q The Flood (flood.js): a low rumble that rises for ~1.7 s (detuned saw drone opening up, a sub sweep, surf noise
+      // swelling under it), then a soft thud as the stream starts.
+      var P = q.P, g = q.g;
+      noise(t, 0.085 * g, 1.45, 0.45, 'lowpass', 150 * P, 950 * P, 0.9, 0.6);
+      SEND = true;
+      noise(t + 0.25, 0.045 * g, 1.25, 0.4, 'bandpass', 280 * P, 1500 * P, 1.2, 0.8);
+      SEND = false;
+      tone(t, 'sawtooth', 41 * P, 0.038 * g, 1.4, 0.45, 64 * P, 1.7, 0, 520);
+      tone(t, 'sawtooth', 41.8 * P, 0.032 * g, 1.4, 0.45, 65 * P, 1.7, 0, 520);
+      tone(t, 'sine', 31 * P, 0.11 * g, 1.2, 0.6, 56 * P, 1.7);
+      tone(t + 1.62, 'sine', 92 * P, 0.09 * g, 0.004, 0.26, 41 * P, 0.24);
+      noise(t + 1.62, 0.055 * g, 0.005, 0.3, 'lowpass', 900, 220, 0.8, 0.6);
     },
     relic: function (t, q) {
       // Run-long relic: Lydian (#4) arpeggio of FM bells over a soft drone; mysterious rather than triumphant.

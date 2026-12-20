@@ -52,7 +52,8 @@ function updHUD(force){
       for(const e of E)if(!e.dead&&EN[e.type])alive+=e.bc!=null?e.bc:EN[e.type].cost;
       f=WV.budget?clamp((WV.spent-alive)/WV.budget,0,1):1
     }
-    if(WV.phase!=='fight')f=1
+    if(WV.phase!=='fight')f=1;
+    f=FSH.claim('waveBar',f)||f;/* 2.0q: The Flood drains the bar as its clock (flood.js) */
   }
   $('waveBar').firstChild.style.width=(f*100).toFixed(1)+'%';
   const gs=fmt(R.gold),gt=$('goldT');
@@ -418,10 +419,11 @@ function gameOver(){
   mus('setMode','menu');
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length;
   setTimeout(()=>{
-  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff9aa0">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
+  const vo=FSH.claim('overRule')||{};/* 2.0q voice: the boss's phase rule and its parting line (voice.js) */
+  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff9aa0">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)&&!vo.dup?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}${vo.h||''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
   ${R.rush?"":`<div class="score">${T('SCORE')} <b>${fmt(score)}</b>${nbs?' <i>'+T('NEW HIGH SCORE')+'</i>':G.bestScore&&!R.daily?` <span>${T('best {0}',fmt(G.bestScore))}</span>`:''}</div>`}
   <div class="earn" id="earn">+0</div>
-  <div class="stats s4"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('chain')}</span></div>${R.prMax?`<div class="stat"><b>${R.prMax}</b><span>${T('peak pressure')}</span></div>`:`<div class="stat"><b>${R.level}</b><span>${T('level')}</span></div>`}<div class="stat"><b>${fmt(R.dmgDealt)}</b><span>${T('damage')}</span></div></div>
+  <div class="stats s4"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('chain')}</span></div>${R.prMax?`<div class="stat"><b>${R.prMax}</b><span>${T('peak pressure')}</span>${FSH.claim('prPeak',R.prMax)||''}</div>`:`<div class="stat"><b>${R.level}</b><span>${T('level')}</span></div>`}<div class="stat"><b>${fmt(R.dmgDealt)}</b><span>${T('damage')}</span></div></div>
   ${stripHtml()}${DX}${achs.map(a=>`<div class="mdone tro">${ico('trophy')} ${T('Trophy: {0}',esc(T(a.n)))} · ${achRw(a)}</div>`).join('')}${nextUpHtml(3,!!R.daily)}${(()=>{
       const dr=dmgReport(),ch=Object.keys(R.cards).filter(id=>CARDS[id].k!=="h");
       return dr||ch.length?`<details class="cdx rd"${WIDE?' open':''}><summary class="sect">${T('Run details')}</summary>${dr}${ch.length?`<div class="chips">${ch.map(chipHtml).join("")}</div>`:''}</details>`:''

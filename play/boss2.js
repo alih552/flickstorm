@@ -482,15 +482,17 @@ function b2Refract(e,fl){const B=[],w=e.odw>=B2_RW+.6;
 /* the name card: an INK ribbon from the right edge, the boss's name up to 34 px (fitText) and WAVE {0} BOSS under it */
 function b2drawCard(){const c=B2.card;if(!c)return;const ti=b2ease(b2cl(c.t/.28)),to=b2cl(c.out/.4),x0=lerp(AW+30,28,ti)-to*30,y=AH*.58,a=1-to;if(a<=0)return;
   /* Ia: a name that fitText puts on two lines (Twin Finale "A + B", long names in pt/es/ru) makes the ribbon taller, so the sub line never sits on the title */
-  const m2=fitText(cx,c.txt,0,0,AW-62,34,FT,{draw:false}),ex=m2.lines.length>1?m2.lh:0,h=70+ex;
+  /* 2.0q voice: an epithet (c.ep, voice.js) is its own line between the name and the sub line; the ribbon grows by 22 */
+  const m2=fitText(cx,c.txt,0,0,AW-62,34,FT,{draw:false}),ex=m2.lines.length>1?m2.lh:0,ep=c.ep?22:0,h=70+ex+ep;
   cx.save();cx.setLineDash([]);cx.globalAlpha=a;cx.lineJoin='round';
   const path=()=>{cx.beginPath();cx.moveTo(x0,y-h/2);cx.lineTo(AW+40,y-h/2);cx.lineTo(AW+40,y+h/2);cx.lineTo(x0,y+h/2);cx.lineTo(x0+16,y);cx.closePath()};
   cx.save();cx.translate(0,4);path();cx.fillStyle='rgba(28,20,51,.45)';cx.fill();cx.restore();
   path();cx.fillStyle=INK;cx.fill();
   const col=/^#[0-9a-f]{6}$/i.test(c.col)?c.col:'#ff5d8f';cx.save();path();cx.clip();cx.fillStyle=col;cx.fillRect(x0,y-h/2,AW+60,6);cx.fillRect(x0,y+h/2-6,AW+60,6);cx.fillStyle='rgba(255,255,255,.08)';cx.fillRect(x0,y-h/2+6,AW+60,22);cx.restore();
   const mid=(x0+16+AW)/2,mw=AW-x0-34;cx.textAlign='center';cx.textBaseline='middle';cx.letterSpacing='0px';
-  fitText(cx,c.txt,mid,y-9,mw,34,FT,{col:'#ffffff',b:6,oy:2.5});
-  cx.font='400 13px '+FT;cx.letterSpacing='1.5px';if(cx.measureText(c.sub).width<=mw)gtext(c.sub,mid,y+20+ex/2,toneH(col,.35),3.4,1);cx.letterSpacing='0px';cx.restore()}
+  fitText(cx,c.txt,mid,y-9-ep/2,mw,34,FT,{col:'#ffffff',b:6,oy:2.5});
+  if(ep)fitText(cx,c.ep,mid,y+11+ex/2-ep/2+3,mw,17,FT,{col:'#fff3c4',b:4,oy:1.5});
+  cx.font='400 13px '+FT;cx.letterSpacing='1.5px';if(cx.measureText(c.sub).width<=mw)gtext(c.sub,mid,y+20+ex/2+ep/2,toneH(col,.35),3.4,1);cx.letterSpacing='0px';cx.restore()}
 /* the OVERDRIVE warning: a red plate with caution-tape edges, OVERDRIVE (fitText) and the rule's name */
 function b2drawOdc(){const o=B2.odc;if(!o)return;const t=o.t,a=t>1.55?Math.max(0,1-(t-1.55)/.35):1,sc=t<.15?1.5-.5*b2ease(t/.15):1,y=AH*.58;if(a<=0)return;
   cx.save();cx.setLineDash([]);cx.globalAlpha=a;cx.translate(AW/2+(t<.4?Math.sin(t*80)*3*(1-t/.4):0),y);cx.scale(sc,sc);cx.textAlign='center';cx.textBaseline='middle';cx.letterSpacing='1px';
@@ -526,7 +528,7 @@ FSH.on('newRun',()=>{if(!v2('boss')||typeof KNAME!=='object'||KNAME.drop)return;
 /* ---------- How to play: OVERDRIVE and the four rules (the boss sheet lines) ---------- */
 FSH.on('howPages',(hp,hw)=>{if(!v2('boss'))return;
   hp.push(hw('warn',T('<b>OVERDRIVE.</b> Below 15% health, after DESPERATION, every boss changes the arena with one last rule. A warning comes first.')));
-  for(const b of BOSSES){const o=B2OD[b.id];if(o)hp.push(hw('boom','<b style="color:'+b.col+'">'+esc(T(b.name))+' · '+esc(T(o.n))+'</b><br>'+esc(T(o.d))))}});
+  for(const b of BOSSES){const o=B2OD[b.id];if(o)hp.push(hw('boom','<b style="color:'+b.col+'">'+esc(T(b.name))+' · '+esc(T(o.n))+'</b>'+(FSH.claim('howEpi',b.id)||'')+'<br>'+esc(T(o.d))))}});
 
 /* the run-over boss bar: three phase labels would touch, so the third sits on a line of its own under the other two */
 if(v2('boss')){try{const st=document.createElement('style');st.textContent='.bbL:has(span:nth-child(3)){height:26px}.bbL span:nth-child(3){top:13px}';document.head.appendChild(st)}catch(x){}}

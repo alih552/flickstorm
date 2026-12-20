@@ -1420,6 +1420,7 @@ function drawComets(){
       cx.fillStyle=c.tint||P.mid;
       cx.fill()
     }
+    if(c===hero)FSH.emit('drawHero',c,st,lf);/* 2.0q: parts on the hero comet (QB), over the flame and under the ball */
     /* the ball: one baked toy ball per colour at TREF, stamped at the comet's radius, squashed along its flight */
     cx.save();
   cx.translate(c.x,c.y);

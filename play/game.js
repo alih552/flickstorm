@@ -102,6 +102,7 @@ function addCard(id,tier){
   if(id==='titanh')R.hp=S.maxHp;
   if(c.k==='f')G.tot.fusions=(G.tot.fusions||0)+1;if(c.k==='r')G.tot.relics=(G.tot.relics||0)+1;
   fuseCheck();
+  FSH.emit('cardTaken',id,cur.n);/* 2.0q: lanes see every card added or levelled (QB writes it over the comet) */
 }
 
 /* ---------- run lifecycle ---------- */
@@ -660,6 +661,7 @@ function updSpawner(dt){
     alive=true;
     break
   }
+  if(FSH.claim('waveHold',v,dt))return;/* 2.0q: The Flood streams in and holds the clear (flood.js) */
   if((v.boss?v.bossDead:v.spent>=v.budget)&&!alive)waveCleared();
 }
 /* 1.2.53 Final Strike: when the comet is about to land the killing blow on the last enemy of a normal wave, the world eases
@@ -680,6 +682,7 @@ function strikeDmg(c,e,sp){/* cometHit's damage for a non-boss enemy before a cr
 }
 function fsPredict(){
   const v=WV;if(!v||v.boss||v.phase!=='fight'||v.spent<v.budget||!hero||!hero.blaze||!R||R.hp<=0)return null;
+  if(FSH.claim('waveHold'))return null;/* 2.0q: not the last enemy while The Flood still streams in */
   let e=null;for(const o of E){if(o.dead||o.type==='golden')continue;if(e)return null;e=o}
   if(!e||e.boss||e.eth||e.shield>0||e.spawnT>0)return null;
   const px=e.x-hero.x,py=e.y-hero.y,vx=hero.vx,vy=hero.vy,a=vx*vx+vy*vy,rs=e.r+hero.r,pp=px*px+py*py,pv=px*vx+py*vy;
@@ -772,6 +775,7 @@ function waveCleared(){
         setTimeout(()=>toast(ico('warn')+' '+T('<b>Pressure {0}</b>: Storm Sweep. A Seer\'s beam stays lit for a moment and turns after you. Keep flying ahead of it.',PR_SWEEP),5600),1400)
       }
     }
+    if(R.pr>p0)prS=FSH.claim('prBand',p0,R.pr,prS)||prS;/* 2.0q voice: the band's name when a clear enters a new Pressure band and unlocks no rule (voice.js) */
     if(R.pr>p0&&!G.hints.press){
       G.hints.press=1;
       setTimeout(()=>toast(ico('up')+' '+T('<b>Pressure</b> rises after every wave you clear without losing a heart: more enemies, faster, more score. Losing hearts eases it.'),5200),1400)
@@ -1285,7 +1289,7 @@ function cometHit(c,e,nx,ny){
   if(crit){
     d*=S.critx;
     R.crits++;
-    G.tot.crits++
+    if(!e.flood)G.tot.crits++/* 2.0q: Flood crits do not feed lifetime stats (meta missions) */
   }
   const killed=dmgEnemy(e,d,crit,c,c.ghost?'ghost':'hit');
   e.grace=wT+.5;
@@ -1549,7 +1553,7 @@ function dmgEnemy(e,amt,crit,c,src){
   e.flash=1;
   e.lht=wT;
   if(amt>=S.power*.3)e.sq=1;
-  if(crit&&!e.boss&&lv('midas')&&rnd()<.4)drop('gold',e.x,e.y,Math.max(1,(1+WV.w*.1)*S.gold*.5));
+  if(crit&&!e.boss&&!e.flood&&lv('midas')&&rnd()<.4)drop('gold',e.x,e.y,Math.max(1,(1+WV.w*.1)*S.gold*.5));
   if(G.set.nums&&amt>=.5)num(e.x,e.y-e.r,amt,crit);
   if(e.hp>0&&!e.boss){
     const rl=lv('reaper');
@@ -1571,6 +1575,7 @@ function spawnEcho(e){const m=mkEnemy('mite',e.x,e.y,false,0);m.echo=1;m.spawnT=
 function killEnemy(e,c,src){
   if(e.dead)return;
   e.dead=true;
+  if(FSH.claim('killFx',e,src,c))return;/* 2.0q: a Flood enemy's kill pays score only (flood.js) */
   FSH.emit('kill',e,src,c);
   const self=src==='self';
   if(e.boss){
