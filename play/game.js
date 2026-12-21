@@ -475,6 +475,7 @@ function buildObs(w,boss){
       n++
     }
   }
+  FSH.emit('obs',w,boss,L);/* 2.0q arena: a normal wave's table is generated from today's draws (arena.js, no rnd()) */
 }
 function buildHaz(w,boss){
   HAZ.length=0;if(boss)return;let bi=w>=11?Math.floor((w-1)/10)%4:-1;if(w>40)bi=ri(1,3);else if(hr(5)&&w>=6)bi=ri(1,3);if(w>=2){if(dm('warp'))bi=3;else if(dm('lava'))bi=2}if(bi<1)return;

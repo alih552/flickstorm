@@ -51,6 +51,7 @@ function defaultAction(strong){
   if(state==='home'){const b=$('bCont')||$('bPlay');if(b){b.click();return true}}
   return false}
 function backAction(){
+  if(FSH.claim('back'))return true;/* 2.0q curtain: Back skips the Curtain Call to the run-over screen (curtain.js) */
   if(!$('dlg').hidden){const n=$('dNo')||$('dYes');if(n){dlgAt=0;n.click()}return true}
   if(!$('sheet').hidden){$('shX').click();return true}
   if(state==='play'){openMenu();return true}

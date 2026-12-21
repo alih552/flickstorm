@@ -160,8 +160,30 @@ function wallDraw(c,f,wS){
   c.fillRect(-wS,-11,AW+2*wS,ow);c.fillRect(-wS,AH+14-ow,AW+2*wS,ow);c.fillRect(-wS,-11,ow,AH+25);c.fillRect(AW+wS-ow,-11,ow,AH+25)}
 /* the walls plus the island's drop shadow on the page (4.1): the band's footprint moved 3 right and 12 down, painted under the
    walls and never inside the field (it only shows beyond the walls) */
-function wallPaint(c,f,wS){c.save();c.beginPath();c.rect(-wS-1,-12,AW+2*wS+8,AH+40);c.rect(0,0,AW,AH);c.clip('evenodd');
-  c.fillStyle='rgba(6,16,60,.45)';rrectC(c,-wS+3,1,AW+2*wS,725,10);c.fill();c.restore();wallDraw(c,f,wS)}
+function wallPaint(c,f,wS,bi){c.save();c.beginPath();c.rect(-wS-1,-12,AW+2*wS+8,AH+40);c.rect(0,0,AW,AH);c.clip('evenodd');
+  c.fillStyle='rgba(6,16,60,.45)';rrectC(c,-wS+3,1,AW+2*wS,725,10);c.fill();c.restore();wallDraw(c,f,wS);
+  if(bi>=0){c.save();c.beginPath();c.rect(-wS,-11,AW+2*wS,AH+25);c.rect(0,0,AW,AH);c.clip('evenodd');moodDraw(c,bi,-wS,-11,AW+2*wS,AH+25);c.restore()}}
+/* 2.0q arena (PLAN-2.0 7e P3): a light mood per land, like one lamp shining on the table. Baked into the floor and the walls
+   once per build (no per-frame cost, so lowFx needs no cut): a multiply wash from the lamp (white in the pool, the land's light
+   tint at its edge) into the land's shade colours on the far side of the table (the land's one dominant tint), then a screen
+   pool of the lamp's colour around it. The gameplay layers are drawn on top and never pass through it. x,y lamp (arena units),
+   r shade reach, mid/sh/dk multiply stops (pool edge, shade, far corner), pr pool radius, pc pool colour 'r,g,b' at pa.
+   The shade never takes a floor under about 40% lightness (the navy Warden and the dark orbs keep their contrast; moodchk).
+   Flag `arena` (v2, so the Daily Rift has it too); off = the 2.0.3 floor. */
+const MOOD=[
+  /* Night Shallows: a warm desk lamp at the top-left corner, the far side in a night blue */
+  {x:20,y:30,r:760,mid:'#fff0d0',sh:'#b4c0e0',dk:'#a8b6dc',pr:310,pc:'255,186,84',pa:.62},
+  /* Frozen Rift: cool window light from the top-right, the far side in steel blue */
+  {x:420,y:-10,r:800,mid:'#f2f8ff',sh:'#b6c6ea',dk:'#a2b4e0',pr:340,pc:'232,248,255',pa:.66},
+  /* Ember Wastes: an ember glow from the bottom-left, the far side in smoky brown */
+  {x:-10,y:720,r:800,mid:'#fff2e2',sh:'#eecab4',dk:'#dcb09a',pr:340,pc:'255,146,56',pa:.66},
+  /* Void Garden: a violet night-light at the right, low, the far side in deep lavender */
+  {x:410,y:440,r:680,mid:'#f8eeff',sh:'#cec0ec',dk:'#b8a8de',pr:310,pc:'190,128,255',pa:.62}];
+function moodDraw(c,bi,x,y,w,h){const m=MOOD[bi];c.save();
+  let g=c.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r);g.addColorStop(0,'#ffffff');g.addColorStop(.22,m.mid);g.addColorStop(.55,m.sh);g.addColorStop(1,m.dk);
+  c.globalCompositeOperation='multiply';c.fillStyle=g;c.fillRect(x,y,w,h);
+  g=c.createRadialGradient(m.x,m.y,0,m.x,m.y,m.pr);g.addColorStop(0,'rgba('+m.pc+','+m.pa+')');g.addColorStop(.45,'rgba('+m.pc+','+(m.pa*.55)+')');g.addColorStop(1,'rgba('+m.pc+',0)');
+  c.globalCompositeOperation='screen';c.fillStyle=g;c.fillRect(x,y,w,h);c.restore()}
 /* the page behind everything, in device pixels: Brawl-blue gradient, a light top-left lobe and the faint bolt print */
 function pageDraw(c,w,h,d){
   {const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,TC.pageA);g.addColorStop(.5,TC.page);g.addColorStop(1,TC.pageC);c.fillStyle=g;c.fillRect(0,0,w,h)}
@@ -172,7 +194,8 @@ function buildBg(){
   const bi=(state==='home'||!R)?homeBiome:Math.max(0,R.biome),f=FLOOR[bi%4];
   const w=Math.max(2,Math.round(AW*SC*DPR)),h=Math.max(2,Math.round(AH*SC*DPR)),k=w/AW;
   bgC=bgC||document.createElement('canvas');bgC.width=w;bgC.height=h;
-  {const c=bgC.getContext('2d');c.setTransform(k,0,0,k,0,0);c.save();c.beginPath();c.rect(0,0,AW,AH);c.clip();floorDraw(c,bi%4);c.restore()}
+  const md=v2('arena')?bi%4:-1;
+  {const c=bgC.getContext('2d');c.setTransform(k,0,0,k,0,0);c.save();c.beginPath();c.rect(0,0,AW,AH);c.clip();floorDraw(c,bi%4);if(md>=0)moodDraw(c,md,0,0,AW,AH);c.restore()}
   /* walls and island shadow: only the band is kept (small textures are much cheaper to blit every frame than one mostly empty
      field-sized canvas), in whole device pixels around the field origin so the pieces line up with bgC exactly. wallC holds the
      top band (field rows -pt..0) over the bottom band (rows h-1..h+pb); wallV the left column (cols -px..0) beside the right
@@ -180,7 +203,7 @@ function buildBg(){
   {const wS=wallW(),px=Math.ceil(wS*k),pt=Math.ceil(11*k),pb=Math.ceil(26*k),pr=px+Math.ceil(3*k),W0=px+w+pr;
     wallC=wallC||document.createElement('canvas');wallC.width=W0;wallC.height=pt+pb+2;
     wallV=wallV||document.createElement('canvas');wallV.width=px+pr+2;wallV.height=Math.max(1,h-2);
-    const pc=(C,ox,oy,x,y,cw,ch)=>{const c=C.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(x,y,cw,ch);c.clip();c.setTransform(k,0,0,k,ox,oy);wallPaint(c,f,wS);c.restore()};
+    const pc=(C,ox,oy,x,y,cw,ch)=>{const c=C.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(x,y,cw,ch);c.clip();c.setTransform(k,0,0,k,ox,oy);wallPaint(c,f,wS,md);c.restore()};
     pc(wallC,px,pt,0,0,W0,pt+1);pc(wallC,px,pt+2-h,0,pt+1,W0,pb+1);pc(wallV,px,-1,0,0,px+1,h-2);pc(wallV,px+2-w,-1,px+1,0,pr+1,h-2);
     wallP=[px,pt,pb,pr,k,SC*DPR,w,h]}
   /* page: screen size, painted at no more than 1.5 px per CSS px (a soft gradient and a faint print; a quarter of the texture at
@@ -416,9 +439,46 @@ function bumpCell(rk,hit){const R=rk+1,d=6;return tSpr('bump'+rk+(hit?'h':''),2*
   c.save();c.beginPath();c.arc(0,0,.7*R,0,TAU);c.clip();hiStroke(c,.7*R,.7);c.restore();
   c.beginPath();c.arc(0,0,.32*R,0,TAU);c.fillStyle=ENW;c.fill();c.strokeStyle=INK;c.lineWidth=1.4;c.stroke();
   O(c);c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()})}
-function drawObs(){if(!OBS.length)return;
+/* 2.0q arena: each land's own toy post (flag arena), same radius, hitbox, pop-in, swell and hit flash as bumpCell: the top face
+   on the collision circle, a darker side band below, a fat INK outline, one highlight; the hit variant turns the face gold like
+   the classic cap. Night Shallows: a crimped bottle cap; Frozen Rift: a frosted ice puck with a cube glint; Ember Wastes: a
+   brass hex nut; Void Garden: a violet glass marble with a swirl. Baked per land, radius and state into the toy atlas. */
+function landBumpCell(bi,rk,hit){const R=rk+1,d=bi===3?3:6;return tSpr('bumpL'+bi+'_'+rk+(hit?'h':''),2*R+8,2*(R+d+4),c=>{
+  const HIT=['#fff6b0','#ffd030','#c47a00'],O=(q,r)=>{q.beginPath();q.arc(0,0,r,0,TAU)},
+    rad=(c0,c1,c2,r)=>{const g=c.createRadialGradient(-.35*r,-.45*r,0,-.35*r,-.45*r,1.4*r);g.addColorStop(0,c0);g.addColorStop(.55,c1);g.addColorStop(1,c2);return g},
+    band=(P,sideA,sideB)=>{c.strokeStyle=INK;c.lineWidth=5;for(let k=0;k<=d;k++){c.translate(0,k);P();c.stroke();c.translate(0,-k)}
+      for(let k=d;k>=.5;k-=.5){c.translate(0,k);P();c.fillStyle=k>d*.5?sideA:sideB;c.fill();c.translate(0,-k)}};
+  if(bi===0){/* bottle cap: 21 crimps on the rim, a flat painted top with a pressed ring */
+    const n=21,P=()=>{c.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n,r=i%2?R-1.7:R;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath()};
+    band(P,'#4e4a64','#646080');P();c.fillStyle=hit?rad(...HIT,R):rad('#fbfaff','#d4d0e2','#9a94b0',R);c.fill();
+    O(c,.68*R);c.fillStyle=hit?rad('#fffbe0','#ffe680','#e0a020',.68*R):rad('#ff9a4a','#f0722a','#b84c14',.68*R);c.fill();c.strokeStyle='rgba(28,20,51,.55)';c.lineWidth=1.4;c.stroke();
+    O(c,.48*R);c.strokeStyle='rgba(255,226,190,.6)';c.lineWidth=1.2;c.stroke();
+    c.save();O(c,.68*R);c.clip();hiStroke(c,.68*R,.75);c.restore();P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}
+  else if(bi===1){/* ice puck: frosted top, a deeper blue rim ring, a square cube glint and two frost lines */
+    const P=()=>O(c,R);band(P,'#2f6aa8','#3f84c4');P();c.fillStyle=hit?rad(...HIT,R):rad('#f2fcff','#bfeaff','#7cc0ea',R);c.fill();
+    O(c,.8*R);c.strokeStyle=hit?'rgba(196,122,0,.55)':'rgba(60,130,200,.55)';c.lineWidth=1.6;c.stroke();
+    c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1.2;c.beginPath();c.moveTo(.1*R,.15*R);c.lineTo(.42*R,.38*R);c.lineTo(.36*R,.6*R);c.moveTo(.42*R,.38*R);c.lineTo(.62*R,.3*R);c.stroke();
+    c.save();c.translate(-.3*R,-.32*R);c.rotate(-.35);c.fillStyle='rgba(255,255,255,.85)';const q=.36*R;rrectC(c,-q/2,-q/2,q,q,q*.22);c.fill();c.strokeStyle='rgba(60,130,200,.5)';c.lineWidth=1.2;c.stroke();c.restore();
+    P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}
+  else if(bi===2){/* hex nut: a brass hexagon, bevelled corners, a dark threaded hole */
+    const P=()=>{c.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6+Math.PI/6;c.lineTo(Math.cos(a)*R*1.04,Math.sin(a)*R*1.04)}c.closePath()};
+    band(P,'#6a3c14','#8a5420');P();c.fillStyle=hit?rad(...HIT,R):rad('#ffe2a0','#e0a050','#a8682a',R);c.fill();
+    O(c,.82*R);c.strokeStyle=hit?'rgba(196,122,0,.5)':'rgba(120,70,24,.45)';c.lineWidth=1.4;c.stroke();
+    c.save();P();c.clip();hiStroke(c,R,.7);c.restore();
+    O(c,.34*R);c.fillStyle=hit?'#9a6414':'#3a2418';c.fill();c.strokeStyle=INK;c.lineWidth=1.6;c.stroke();
+    c.beginPath();c.arc(0,0,.25*R,.2,2.4);c.strokeStyle='rgba(255,210,150,.55)';c.lineWidth=1.2;c.stroke();
+    P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}
+  else{/* glass marble: a short dark rim below (it sits in a dimple), a violet sphere, a swirl ribbon and a big glint */
+    const P=()=>O(c,R);band(P,'#3a1a6a','#4a2484');P();c.fillStyle=hit?rad(...HIT,R):rad('#f6eeff','#c4a2ff','#7a4ccc',R);c.fill();
+    c.save();P();c.clip();c.lineCap='round';c.beginPath();c.moveTo(-.7*R,.5*R);c.bezierCurveTo(-.2*R,-.1*R,.3*R,.7*R,.8*R,.1*R);
+      c.strokeStyle=hit?'rgba(255,255,255,.6)':'rgba(255,200,236,.85)';c.lineWidth=.22*R;c.stroke();c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=.07*R;c.stroke();
+      const g=c.createRadialGradient(.2*R,.3*R,.2*R,0,0,R*1.05);g.addColorStop(0,'rgba(40,10,80,0)');g.addColorStop(1,'rgba(40,10,80,.35)');P();c.fillStyle=g;c.fill();c.restore();
+    c.beginPath();c.ellipse(-.38*R,-.42*R,.26*R,.17*R,-.6,0,TAU);c.fillStyle='rgba(255,255,255,.9)';c.fill();
+    c.translate(.3*R,.36*R);O(c,.09*R);c.fillStyle='rgba(255,255,255,.55)';c.fill();c.translate(-.3*R,-.36*R);
+    P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}})}
+function drawObs(){if(!OBS.length)return;const lb=v2('arena')?Math.max(0,R.biome)%4:-1;
   for(const b of OBS){const s=Math.min(1,b.t/.35),h=Math.max(0,b.hit/.3),r=b.r*(s<1?s*(1.3-.3*s):1)*(1+.14*h);if(r<=0)continue;
-    const rk=Math.max(4,Math.round(b.r));tStamp(bumpCell(rk,h>0),b.x,b.y,r/rk)}}
+    const rk=Math.max(4,Math.round(b.r));tStamp(lb<0?bumpCell(rk,h>0):landBumpCell(lb,rk,h>0),b.x,b.y,r/rk)}}
 
 function drawFire(){if(!FIRE.length)return;
   /* each layer is one path filled once: every patch, plus a band joining it to the next patch of the same trail,

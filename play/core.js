@@ -1,7 +1,7 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=140;
-const VERSION='2.0.3';
+const BUILD=144;
+const VERSION='2.0.7';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
 const FSD=window.fsDesktop||null;
@@ -43,6 +43,10 @@ const FSL={},N_=s=>s;
    Newest first. Every release adds one entry at the top: v = VERSION, at = when it was made (ISO with offset), t = a short
    title, b = 1-4 short bullets in player words. Titles and bullets are N_ keys: add them to the four language tables. */
 const UPDLOG=[
+{v:'2.0.7',at:'2026-12-21T00:41:56+03:00',t:N_('Every wave, a fresh arena'),b:[N_('From wave 3, every wave gets a fresh bumper layout built from its land\'s own pieces, so no two waves play the same.'),N_('There is always a clear lane for your first flick, and no corner where your comet can sit safe.'),N_('The fight leaves its marks: broken toys leave flecks in their colour, fast bounces scuff the floor and forts leave dust.'),N_('Rubble at rest goes dark, so the toys that can still hit you stand out. The arena wipes clean at each clear.')]},
+{v:'2.0.6',at:'2026-12-20T21:35:15+03:00',t:N_('Every knockout tells you why'),b:[N_('When a run ends, the toy that knocked you out glides in under a lamp, with your toys smashed, forts toppled and best chain. Tap to skip.'),N_('The run-over screen now names the rule of whatever knocked you out, for every enemy and hazard, and how to beat it next time.'),N_('The first time a boss starts a new phase, a short call tells you what to do, like STAY FAST! or BREAK A CRYSTAL!'),N_('Before a boss lands a big move, its name slides in over the boss bar, every time.')]},
+{v:'2.0.5',at:'2026-12-20T18:30:05+03:00',t:N_('Enemies now come in squads'),b:[N_('From wave 12, some enemies arrive as a squad: a named team that works together, like a Mender behind two Wardens.'),N_('Each squad has one answer, shown the first time you meet it. Break the whole team for bonus score.'),N_('Six squads to find. How to play lists the ones you have met.')]},
+{v:'2.0.4',at:'2026-12-20T15:28:46+03:00',t:N_('Every land has its own look'),b:[N_('Every land has its own bumpers: bottle caps, ice pucks, hex nuts and glass marbles.'),N_('Every land has its own lamp light, so you can tell where you are at a glance.')]},
 {v:'2.0.3',at:'2026-12-20T09:32:42+03:00',t:N_('Bosses with a voice'),b:[N_('Every boss now has a title on its entrance card and says what it thinks: when it arrives, when it gets angry, and when it goes down.'),N_('Fall to a boss and the run-over screen names its rule for the phase you fell in, and how to beat it next time.'),N_('Pressure steps have names now, from Light Drizzle up to Supercell. The wave-clear banner calls out each new one.')]},
 {v:'2.0.2',at:'2026-12-20T07:25:29+03:00',t:N_('The Flood before the boss'),b:[N_('On waves 19 and 29, and before every boss in endless, THE FLOOD hits once the wave is out: a tide of small enemies pours in.'),N_('The light dims and a red clock counts down. Hold out until it runs dry and the arena is clear, then the boss arrives.'),N_('Flood kills count double for your score, but they drop no XP, gold or STORM: you face the boss with what you earned.')]},
 {v:'2.0.1',at:'2026-12-20T03:20:00+03:00',t:N_('Your build shows on your comet'),b:[N_('Every card you hold adds a part to your comet: spikes, studs, rings, fins, nuts on an orbit and a cog for each fusion.'),N_('Parts grow with each level, so a late run looks like your own build. Looks only: your comet plays exactly the same.'),N_('The card you just took floats over your comet with its level when play resumes.')]},
@@ -250,7 +254,7 @@ function telInit(){if(!telAvail())return;try{const s=JSON.parse(localStorage.get
    Dev host = file:, localhost/127.0.0.1/[::1], a LAN address or a trycloudflare tunnel (ui.js devHost without ?dev=1). On the
    public web and in the apps ?test does not switch 2.0 off. */
 /* 2.0a integration (Ia): drop a ships wreck, super, boss and home; lands, trials and climb are drop b stubs (no-ops) */
-const V2={wreck:1,super:1,boss:1,lands:1,trials:1,climb:1,home:1,quirk:1,flood:1,voice:1};
+const V2={wreck:1,super:1,boss:1,lands:1,trials:1,climb:1,home:1,quirk:1,flood:1,voice:1,arena:1,squads:1,call:1,curtain:1,marks:1};
 const V2T=TEST&&(location.protocol==='file:'||/(^|\.)trycloudflare\.com$/.test(location.hostname)||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(location.hostname));
 const V2OFF=(()=>{if(!V2T&&location.protocol!=='file:')return '';const m=location.search.match(/[?&]v2off=([a-z0-9,]*)/);return m?','+m[1]+',':''})();
 const V2URL={};

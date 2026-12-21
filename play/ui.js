@@ -418,7 +418,7 @@ function gameOver(){
   sfx('gameOver');
   mus('setMode','menu');
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length;
-  setTimeout(()=>{
+  const ovGo=()=>{
   const vo=FSH.claim('overRule')||{};/* 2.0q voice: the boss's phase rule and its parting line (voice.js) */
   openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff9aa0">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)&&!vo.dup?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}${vo.h||''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
   ${R.rush?"":`<div class="score">${T('SCORE')} <b>${fmt(score)}</b>${nbs?' <i>'+T('NEW HIGH SCORE')+'</i>':G.bestScore&&!R.daily?` <span>${T('best {0}',fmt(G.bestScore))}</span>`:''}</div>`}
@@ -465,7 +465,8 @@ function gameOver(){
       showHome()
     });
   on('goShare',shareRun);
-  },650);
+  };
+  if(!FSH.claim('overHold',ovGo))setTimeout(ovGo,650);/* 2.0q curtain: the Curtain Call holds the run-over screen (2.2 s in all, a tap opens it; curtain.js) */
 }
 function showRushWin(){
   state='cards';G.rushWins=(G.rushWins||0)+1;const bonus=400;R.gold+=bonus;const tm=Math.round(R.rt||0),nbT=!G.rushTime||tm<G.rushTime;if(nbT)G.rushTime=tm;ensureDepth();{const rb=G.rec.rush[R.hero]||(G.rec.rush[R.hero]={b:0,t:0});rb.b=4;if(tm>0&&(!rb.t||tm<rb.t))rb.t=tm}G.run=null;G.rushPay=Math.floor(R.gold);save();
