@@ -85,15 +85,29 @@ function b2odGo(e){e.wuO=0;e.od=1;e.odT=0;e.odGo=gT;
   RING.push({x:e.x,y:e.y,r0:e.r,r1:e.r+150,t:0,life:.45,col:'#ffc21a',w:9});
   if(e.bid==='queen'){e.cdk=1.3;e.b2h=1.1}/* Mote launches 30% faster (updBoss reads e.cdk); the first drop soon */
   else if(e.bid==='prism'){e.crys=[];e.odc=[0,1,2].map(i=>({a:i*TAU/3,hp:3,lh:-9,br:0}));e.odr=e.r+34;e.oda=e.spin;e.odw=0}
-  else if(e.bid==='maw'){if(!B2.crush.length)B2.crush=[{s:0,y:AH*.42,o:0,b:null,gone:0,f:0,v:0,ph:-1},{s:1,y:AH*.7,o:B2_CP/2,b:null,gone:0,f:0,v:0,ph:-1}];B2.cT=0}
+  else if(e.bid==='maw'){if(!B2.crush.length){B2.crush=[{s:0,y:AH*.42,o:0,b:null,gone:0,f:0,v:0,ph:-1},{s:1,y:AH*.7,o:B2_CP/2,b:null,gone:0,f:0,v:0,ph:-1}];B2.cT=0}
+    else for(const s of B2.crush)if(s.P&&s.P!==B2_CP||s.dl&&B2.cT<s.dl)s.sw=1}/* a REMATCH pair (rematch.js) goes to the full beat, each slab at rest */
 }
+/* 2.0 REMATCH (rematch.js, flag rematch): a returning boss in endless runs its rule from the entrance, e.rm = .5 (half rate, the
+   second cycle) or 1 (full rate, the third cycle on), until its OVERDRIVE notch sets e.od as today. Nothing here runs while e.rm is unset */
+const b2half=e=>e.rm===.5&&!e.od;
+/* TOTAL: full 8 s dark / 4 s light from the start; half 8 s light first, then 4 s dark */
+function b2dark(e){const m=e.odT%(B2_TOT[0]+B2_TOT[1]);return b2half(e)?m>=B2_TOT[0]:m<B2_TOT[0]}
+/* REFRACT's beams: -1 none, 0..1 the warning line, 1 live. Half rate: 2 s live, 2 s off (the warning in the last 0.6 s off) */
+function b2beam(e){const w=e.odw-B2_RW;if(w<0)return -1;if(w<.6)return w/.6;if(!b2half(e))return 1;const m=(w-.6)%4;return m<2?1:m>=3.4?(m-3.4)/.6:-1}
+/* the rule from the entrance, without the OVERDRIVE fanfare; its drops take their spots from a seeded hash, never rnd() */
+function b2rmGo(e,h){e.rm=h?.5:1;e.odT=0;e.rmM=mulberry(((R.wave|0)*7919+(h?1:2))|0);
+  if(e.bid==='queen'){e.b2h=h?2.5:1.6;if(!h)e.cdk=1.3}/* full rate: Mote launches 30% faster, as at the notch */
+  else if(e.bid==='prism'){e.odc=[0,1,2].map(i=>({a:i*TAU/3,hp:3,lh:-9,br:0}));e.odr=e.r+34;e.oda=e.spin+TAU/6;e.odw=0}/* the orbit shields stay (harder only) until the notch's REFRACT takes them; the triangle starts between them */
+  else if(e.bid==='maw'){/* half: one side at a time (each slab every 8 s, 4 s apart); full: today's pair, the second slab's first push 2 s in */
+    B2.crush=[{s:0,y:AH*.42,o:0,P:h?2*B2_CP:0,dl:0,b:null,gone:0,f:0,v:0,ph:-1},{s:1,y:AH*.7,o:h?B2_CP:B2_CP/2,P:h?2*B2_CP:0,dl:h?0:B2_CP/2,b:null,gone:0,f:0,v:0,ph:-1}];B2.cT=0}}
 
 /* ---------- HANGAR DROP (The Carrier): 3 bricks every 3.5 s onto marked spots; a landing hurts a slow comet; the brick stays ---------- */
-function b2drop(e){
+function b2drop(e,M){M=M||rnd;
   const sp=[];
   for(let i=0;i<3;i++){let x,y;
     if(i===0){x=hero.x+hero.vx*.35;y=hero.y+hero.vy*.35}
-    else{const a=rnd()*TAU,d=70+rnd()*70;x=hero.x+Math.cos(a)*d;y=hero.y+Math.sin(a)*d}
+    else{const a=M()*TAU,d=70+M()*70;x=hero.x+Math.cos(a)*d;y=hero.y+Math.sin(a)*d}
     x=clamp(x,30,AW-30);y=clamp(y,70,AH-36);
     if(Math.hypot(x-e.x,y-e.y)<e.r+36){const a=Math.atan2(y-e.y,x-e.x);x=clamp(e.x+Math.cos(a)*(e.r+40),30,AW-30);y=clamp(e.y+Math.sin(a)*(e.r+40),70,AH-36)}
     /* crates never stack: a spot on a brick that is down, falling or in this volley moves one crate width off it (no rnd()) */
@@ -125,7 +139,7 @@ const B2_RR=150,B2_RW=.6,B2_BW=10;
 /* a crystal's place: on the triangle round the boss, held inside the field so every side can always be reached and broken */
 function b2crys(e,i){const k=e.odc[i],a=e.oda+k.a;return{x:clamp(e.x+Math.cos(a)*e.odr,20,AW-20),y:clamp(e.y+Math.sin(a)*e.odr,20,AH-20),k}}
 function b2refract(e,wdt){
-  e.oda+=.698*wdt;e.odr=Math.min(B2_RR,e.odr+wdt*(B2_RR-e.r-34)/.6);e.odw+=wdt;
+  e.oda+=(b2half(e)?.349:.698)*wdt;e.odr=Math.min(B2_RR,e.odr+wdt*(B2_RR-e.r-34)/.6);e.odw+=wdt;
   for(const k of e.odc)if(k.hp<=0){k.br-=wdt;if(k.br<=0){k.hp=3;k.lh=gT;const p=b2crys(e,e.odc.indexOf(k));RING.push({x:p.x,y:p.y,r0:30,r1:12,t:0,life:.3,col:'#dfe3ff',w:4});sfx('b2chime',{vol:.5,pitch:.8})}}
   /* comets bounce off the crystals; a fast hit chips one (3 to break it, then it grows back after 8 s) */
   for(const c of COM){if(c.dead)continue;
@@ -135,7 +149,7 @@ function b2refract(e,wdt){
           if(p.k.hp<=0){p.k.br=8;sfx('b2glass',{vol:.9});shake(5);RING.push({x:p.x,y:p.y,r0:8,r1:46,t:0,life:.3,col:'#dfe3ff',w:6});b2chips(p.x,p.y,'#dfe3ff',6);txt(p.x,p.y-24,'OPEN','#dfe3ff',13,.7)}
           else{sfx('shield',{vol:.5,pitch:1+.15*(3-p.k.hp)});RING.push({x:p.x,y:p.y,r0:10,r1:26,t:0,life:.18,col:'#dfe3ff',w:3})}}}}}
   /* beams join each pair of whole crystals and hurt at any speed, after a short warning once the triangle has spread */
-  if(e.odw<B2_RW+.6||hero.inv>0)return;
+  if(b2beam(e)<1||hero.inv>0)return;
   for(let i=0;i<3;i++){const a=b2crys(e,i),b=b2crys(e,(i+1)%3);if(a.k.hp<=0||b.k.hp<=0)continue;
     if(segDist(hero.x,hero.y,a.x,a.y,b.x,b.y)<B2_BW/2+hero.r*.45){hurt(hitN(),(a.x+b.x)/2,(a.y+b.y)/2,'laser');break}}
 }
@@ -147,7 +161,12 @@ function b2face(c){/* how far the slab's leading face has come in from its own w
 function b2crush(wdt){
   B2.cT=(B2.cT||0)+wdt;
   for(const s of B2.crush){
-    const c=(B2.cT+s.o)%B2_CP,ph=c<.8?0:c<1.7?1:c<2.2?2:c<3.4?3:4,f0=s.f;
+    if(s.dl&&B2.cT<s.dl&&!s.sw)continue;
+    let c=(B2.cT+s.o)%(s.P||B2_CP);
+    if(s.sw&&(c>=3.4||s.dl&&B2.cT<s.dl)){/* REMATCH -> full beat at rest: 2 s after the other slab when it already beats full, else now */
+      const q=B2.crush.find(t=>t!==s&&!t.sw&&!t.P&&!(t.dl&&B2.cT<t.dl)),tc=q?((B2.cT+q.o)%B2_CP+2)%B2_CP:3.4;
+      if(!q||tc>=3.4&&tc<3.7){s.sw=0;s.P=0;s.dl=0;s.o=((tc-B2.cT)%B2_CP+B2_CP)%B2_CP;c=tc}else if(s.dl&&B2.cT<s.dl)continue}
+    const ph=c<.8?0:c<1.7?1:c<2.2?2:c<3.4?3:4,f0=s.f;
     if(ph===0&&s.ph!==0){s.gone=0;s.hit=0}/* a smashed slab comes back for the next push */
     if(ph===1&&s.ph===0)sfx('b2crush',{vol:.55,pitch:1.3});
     if(ph===2&&s.ph===1&&!s.gone){sfx('b2crush',{vol:.8});shake(5)}
@@ -319,7 +338,7 @@ FSH.on('bossFx',(e,twin)=>{if(!b2on())return 0;
   B2.col=c;collapsing=1;e.flash=1;if(!B2.ent.some(q=>q.spawnT>0&&!q.dead))B2.card=null;/* no half-faded name card over the Collapse */
   if(!half)ifrGo(e.x,e.y);
   if(!half){B2.vic=[];for(const o of E)if(!o.dead&&!o.boss)B2.vic.push({e:o,d:Math.hypot(o.x-e.x,o.y-e.y)});B2.vic.sort((a,b)=>a.d-b.d);B2.vicN=0}
-  if(e.od&&(e.bid==='maw'||e.bid==='queen')){/* its arena rule goes with it: the bricks crumble, the crushers sink */
+  if((e.od||e.rm)&&(e.bid==='maw'||e.bid==='queen')){/* its arena rule goes with it: the bricks crumble, the crushers sink */
     const mw=e.bid==='maw';for(let i=BLK.length-1;i>=0;i--){const b=BLK[i];if(b.b2&&!!b.rail===mw){BLK.splice(i,1);b2chips(b.x,b.y,mw?'#7d5a52':'#ffc21a',3)}}
     if(mw)B2.crush.length=0;else B2.drops.length=0}
   sfx('b2pop',{vol:.9});haptic(30);
@@ -368,12 +387,12 @@ FSH.on('update',(wdt,rdt,dt)=>{if(!b2on())return;
     if(e.desp)e.b2d=(e.b2d||0)+wdt;
     if(e.b2p&&!e.od&&!e.wuO&&e.desp&&!(e.wu>0)&&e.b2d>=1&&e.spawnT<=0)b2odTell(e);
     if(e.wuO){e.odW-=wdt;if(e.odW<=0)b2odGo(e)}
-    if(!e.od)continue;odb=true;e.odT+=wdt;
-    if(e.bid==='queen'&&!(e.wu>0)){e.b2h-=wdt;if(e.b2h<=0){e.b2h=B2_DROP;b2drop(e)}}
+    if(!e.od&&!e.rm)continue;odb=true;e.odT+=wdt;
+    if(e.bid==='queen'&&!(e.wu>0)){e.b2h-=wdt;if(e.b2h<=0){e.b2h=b2half(e)?2*B2_DROP:B2_DROP;b2drop(e,e.od?rnd:e.rmM)}}
     else if(e.bid==='prism'&&e.odc)b2refract(e,wdt);
-    else if(e.bid==='eclipse'&&e.odT%(B2_TOT[0]+B2_TOT[1])<B2_TOT[0])dark=true}
+    else if(e.bid==='eclipse'&&b2dark(e))dark=true}
   for(let i=B2.drops.length-1;i>=0;i--){const d=B2.drops[i];d.t+=wdt;if(d.t>=d.T){B2.drops.splice(i,1);b2land(d)}}
-  if(B2.crush.length){if(E.some(e=>e.boss&&!e.dead&&e.od&&e.bid==='maw'))b2crush(wdt);else b2odClear()}
+  if(B2.crush.length){if(E.some(e=>e.boss&&!e.dead&&(e.od||e.rm)&&e.bid==='maw'))b2crush(wdt);else b2odClear()}
   if(!odb&&B2.drops.length)B2.drops.length=0;
   if(BLK.length&&!b2W())b2blkFall();
   const dk0=B2.dk;B2.dk=dark?Math.min(1,B2.dk+rdt/.35):Math.max(0,B2.dk-rdt/.35);
@@ -398,7 +417,7 @@ function b2darkFill(){const a=.6*B2.dk;if(a<=0)return;const x=hero.x,y=hero.y,R2
   cx.fillRect(-20,-20,AW+40,y0+20);cx.fillRect(-20,y1,AW+40,AH+20-y1);cx.fillRect(-20,y0-.5,x0+20,y1-y0+1);cx.fillRect(x1,y0-.5,AW+20-x1,y1-y0+1);cx.restore()}
 /* boss2's own threats on the floor (drop marks, crusher rails): under the dark when it is light, above it when it is dark */
 function b2threats(){
-  for(const s of B2.crush){const c=((B2.cT||0)+s.o)%B2_CP,y0=s.y-B2_SH/2,y1=s.y+B2_SH/2;
+  for(const s of B2.crush){if(s.dl&&(B2.cT||0)<s.dl)continue;const c=((B2.cT||0)+s.o)%(s.P||B2_CP),y0=s.y-B2_SH/2,y1=s.y+B2_SH/2;
     cx.save();cx.setLineDash([]);cx.globalAlpha=.55;cx.fillStyle='rgba(28,20,51,.16)';cx.fillRect(0,y0,AW,B2_SH);
     cx.globalAlpha=1;cx.fillStyle=INK;cx.fillRect(0,y0-.6,AW,1.6);cx.fillRect(0,y1-1,AW,1.6);
     if(c<.8){const p=c/.8,bl=.5+.5*Math.sin(gT*TAU*5);cx.setLineDash([10,8]);cx.lineDashOffset=(s.s?1:-1)*gT*60;cx.beginPath();cx.moveTo(0,s.y);cx.lineTo(AW,s.y);
@@ -468,11 +487,11 @@ function b2Sun(e,r,d,fl){const P=BPAL.eclipse,s=2*(r+6)+d,hy=-d/2,mx=(.42+1.9*e.
   cx.save();cx.setLineDash([]);cx.beginPath();cx.arc(0,hy,r,0,TAU);cx.clip();cx.beginPath();cx.arc(mx,hy-.3*r,.8*r,0,TAU);cx.fillStyle=fl?'#ffffff':'#2a0f2a';cx.fill();cx.strokeStyle=INK;cx.lineWidth=2.4;cx.stroke();cx.restore();
   cx.beginPath();cx.arc(0,hy,r,0,TAU);cx.strokeStyle=INK;cx.lineWidth=3.4;cx.stroke()}
 /* REFRACT inside drawPrism (local frame of the boss): beams between whole crystals, then the crystals where the rule put them */
-function b2Refract(e,fl){const B=[],w=e.odw>=B2_RW+.6;
+function b2Refract(e,fl){const B=[],bm=b2beam(e),w=bm>=1;
   for(let i=0;i<3;i++)B.push(b2crys(e,i));
   cx.save();cx.setLineDash([]);cx.lineCap='round';
-  if(e.odw>=B2_RW){for(let i=0;i<3;i++){const a=B[i],b=B[(i+1)%3];if(a.k.hp<=0||b.k.hp<=0)continue;cx.beginPath();cx.moveTo(a.x-e.x,a.y-e.y);cx.lineTo(b.x-e.x,b.y-e.y);
-    if(!w){const p=(e.odw-B2_RW)/.6;cx.setLineDash([10,8]);cx.lineDashOffset=-gT*40;cx.globalAlpha=.6;cx.strokeStyle=INK;cx.lineWidth=4.4+2*p;cx.stroke();cx.globalAlpha=.35+.5*p;cx.strokeStyle=REDC;cx.lineWidth=2+2*p;cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}
+  if(bm>=0){for(let i=0;i<3;i++){const a=B[i],b=B[(i+1)%3];if(a.k.hp<=0||b.k.hp<=0)continue;cx.beginPath();cx.moveTo(a.x-e.x,a.y-e.y);cx.lineTo(b.x-e.x,b.y-e.y);
+    if(!w){const p=bm;cx.setLineDash([10,8]);cx.lineDashOffset=-gT*40;cx.globalAlpha=.6;cx.strokeStyle=INK;cx.lineWidth=4.4+2*p;cx.stroke();cx.globalAlpha=.35+.5*p;cx.strokeStyle=REDC;cx.lineWidth=2+2*p;cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}
     else{cx.strokeStyle=INK;cx.lineWidth=B2_BW*1.5+6;cx.stroke();cx.strokeStyle=REDC;cx.lineWidth=B2_BW*1.5;cx.stroke();cx.strokeStyle='#fff3ee';cx.lineWidth=B2_BW*.45;cx.stroke()}}}
   cx.restore();
   for(const p of B){const x=p.x-e.x,y=p.y-e.y;if(p.k.hp<=0){cx.save();cx.setLineDash([3,5]);cx.beginPath();cx.arc(x,y,12,0,TAU);cx.globalAlpha=.6;cx.strokeStyle=INK;cx.lineWidth=2.4;cx.stroke();cx.globalAlpha=1;cx.strokeStyle='#dfe3ff';cx.lineWidth=1.2;cx.stroke();cx.restore();continue}
@@ -492,7 +511,12 @@ function b2drawCard(){const c=B2.card;if(!c)return;const ti=b2ease(b2cl(c.t/.28)
   const mid=(x0+16+AW)/2,mw=AW-x0-34;cx.textAlign='center';cx.textBaseline='middle';cx.letterSpacing='0px';
   fitText(cx,c.txt,mid,y-9-ep/2,mw,34,FT,{col:'#ffffff',b:6,oy:2.5});
   if(ep)fitText(cx,c.ep,mid,y+11+ex/2-ep/2+3,mw,17,FT,{col:'#fff3c4',b:4,oy:1.5});
-  cx.font='400 13px '+FT;cx.letterSpacing='1.5px';if(cx.measureText(c.sub).width<=mw)gtext(c.sub,mid,y+20+ex/2+ep/2,toneH(col,.35),3.4,1);cx.letterSpacing='0px';cx.restore()}
+  cx.font='400 13px '+FT;cx.letterSpacing='1.5px';const sy=y+20+ex/2+ep/2,sw=cx.measureText(c.sub).width;
+  if(c.rm){/* 2.0 REMATCH (rematch.js): WAVE {0} BOSS · REMATCH, the word in gold; REMATCH alone when both do not fit */
+    const dw=cx.measureText(' · ').width,rw=cx.measureText(c.rm).width;
+    if(sw+dw+rw<=mw){const x0s=mid-(sw+dw+rw)/2;gtext(c.sub,x0s+sw/2,sy,toneH(col,.35),3.4,1);gtext(' · ',x0s+sw+dw/2,sy,toneH(col,.35),3.4,1);gtext(c.rm,x0s+sw+dw+rw/2,sy,'#ffc21a',3.4,1)}
+    else if(rw<=mw)gtext(c.rm,mid,sy,'#ffc21a',3.4,1)}
+  else if(sw<=mw)gtext(c.sub,mid,sy,toneH(col,.35),3.4,1);cx.letterSpacing='0px';cx.restore()}
 /* the OVERDRIVE warning: a red plate with caution-tape edges, OVERDRIVE (fitText) and the rule's name */
 function b2drawOdc(){const o=B2.odc;if(!o)return;const t=o.t,a=t>1.55?Math.max(0,1-(t-1.55)/.35):1,sc=t<.15?1.5-.5*b2ease(t/.15):1,y=AH*.58;if(a<=0)return;
   cx.save();cx.setLineDash([]);cx.globalAlpha=a;cx.translate(AW/2+(t<.4?Math.sin(t*80)*3*(1-t/.4):0),y);cx.scale(sc,sc);cx.textAlign='center';cx.textBaseline='middle';cx.letterSpacing='1px';

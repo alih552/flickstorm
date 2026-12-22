@@ -38,7 +38,7 @@ function chainHit(n){const lv=CHMS.indexOf(n);if(lv<0||!hero)return;const co=CAL
   sparks(hero.x,hero.y,rc,8+lv*3,240+lv*30);shake(Math.min(7,2+lv*.8));haptic(16+lv*7);
   /* the step: a whole tone higher at each milestone */
   sfx('chainStep',{vol:.7,pitch:Math.pow(2,Math.min(lv,9)*2/12)});
-  if(co){callout={t:0,txt:co[0],col:co[1],lv};sfx(n>=50?'jackpot':'levelup',{vol:.5,pitch:1+Math.min(lv,6)*.05});const now=R?R.rp||0:0;if(now-msFlashT>.34){msFlashT=now;flash('255,255,255',.1+.02*Math.min(lv,5))}}}
+  if(co){callout={t:0,txt:co[0],col:co[1],lv};sfx(n>=50?'reward':'levelup',{vol:.5,pitch:1+Math.min(lv,6)*.05});const now=R?R.rp||0:0;if(now-msFlashT>.34){msFlashT=now;flash('255,255,255',.1+.02*Math.min(lv,5))}}}
 let aim=null,ts=1,hitstop=0,killcam=0,shakeA=0,flashA=0,flashC='255,255,255',banner=null,gT=0,lastT=0,cid=0,chainPop=null,chainPulse=0,lastChain=0,xpCombo=0,xpComboT=0,homeBiome=0,TSPD=1,updatePending=false;
 const lv=id=>R&&R.cards[id]?R.cards[id].n:0;
 /* Daily Rift twists: a run can stack two (R.dmod and R.dmod2). An omen that reuses a twist (depth.js OMENS) turns it on too */
@@ -52,11 +52,15 @@ function filterInPlace(a,f){let j=0;for(let i=0;i<a.length;i++){const x=a[i];if(
 function segDist(px,py,ax,ay,bx,by){const vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy||1;let t=((px-ax)*vx+(py-ay)*vy)/L;t=clamp(t,0,1);return Math.hypot(px-(ax+vx*t),py-(ay+vy*t))}
 const STORMC=['#ff5d8f','#ff8a3c','#ffe95c','#9dff7a','#5ce1ff','#7f8cff','#c58bff','#ff6ec7'];
 const skinOf=()=>{const k=G.skin;return k&&G.skins&&G.skins[k]&&SKINS[k]&&SKINS[k].col?SKINS[k]:null};
-const heroCol=()=>{if(R&&R.stormT>0)return STORMC[Math.floor(gT*14)%8];const sk=skinOf();if(sk)return sk.col==='rainbow'?STORMC[Math.floor(gT*3)%8]:sk.col;return(HEROES[R&&R.hero]||HEROES.nova).col};
+/* smooth (smooth.js): STORM and Supers keep the hero's or skin's colour; the rainbow skin drifts at 1 colour per second */
+const heroCol=()=>{const sm=v2('smooth');if(R&&R.stormT>0&&!sm)return STORMC[Math.floor(gT*14)%8];const sk=skinOf();if(sk)return sk.col==='rainbow'?(sm?smCol(gT):STORMC[Math.floor(gT*3)%8]):sk.col;return(HEROES[R&&R.hero]||HEROES.nova).col};
 
 /* ---------- stats ---------- */
+/* the Workshop as the run sees it: none in a Stock run (flag stock, stock.js) */
+const WS0=Object.freeze({});
+const wsR=()=>R&&R.stock&&v2('stock')?WS0:G.ws;
 function computeStats(){
-  const w=G.ws,h=HEROES[R.hero]||HEROES.nova;
+  const w=wsR(),h=HEROES[R.hero]||HEROES.nova;
   const s={power:10,vmax:1050,drag:1.3,rest:.88,crit:.05,critx:2,charges:3,regen:1/1.35,focus:1.8,focusRegen:.4,maxHp:5,magnet:62,luck:0,gold:1,xp:1,r:14,rerolls:0,fireMul:1,enemyHp:1,enemySpd:1,blazeFrac:.25,inv:1.25,killCharge:.16,bankMul:1};
   s.power*=1+.08*(w.pow||0);s.maxHp+=w.hull||0;s.charges+=w.cap||0;s.regen*=1+.1*(w.dyn||0);s.focus*=1+.2*(w.lens||0);s.luck+=5*(w.luck||0);s.magnet*=1+.15*(w.mag||0);s.gold*=1+.1*(w.greed||0);s.rerolls+=w.reroll||0;
   if(h.f)h.f(s);
@@ -123,6 +127,11 @@ function snapshot(){
 }
 const nextW=()=>R.rush?R.wave+10:R.wave+1;
 /* opt (normal runs only): {omen:id, quick:true} from the start screen (showOmens in depth.js) */
+/* hlead (2.0): the music's lead is the hero's own instrument (audio.js FXA.music.setHero, setSuper). Sound only, so v2 (the
+   Daily Rift too); off (v2off=hlead, a 1.2.60 ?test page) nothing calls the engine and the lead is the land's, as before.
+   A run (new or Continue) plays R.hero; home plays G.hero; the Heroes sheet previews the card you tap (ui.js hlSheet). */
+function hlHero(id,pv){if(!v2('hlead'))return;try{const m=window.FXA&&FXA.music;if(m&&typeof m.setHero==='function'){m.setHero(id,!!pv);if(typeof m.setSuper==='function')m.setSuper(false)}}catch(e){}}
+function hlSup(on){if(!v2('hlead'))return;try{const m=window.FXA&&FXA.music;if(m&&typeof m.setSuper==='function'&&m.superOn!==!!on)m.setSuper(!!on)}catch(e){}}
 function newRun(heroId,snap,daily,rush,opt){
   if(daily)heroId=daily.hero;
   heroId=HEROES[heroId]?heroId:'nova';
@@ -130,7 +139,9 @@ function newRun(heroId,snap,daily,rush,opt){
   if(!snap&&!daily&&!rush){
     const o=OMENQ.omen||OMENQ.quick?OMENQ:opt||{};
     if(o.omen&&OMEN[o.omen])R.omen=o.omen;
-    if(o.quick)R.quick=1
+    if(o.quick)R.quick=1;
+    /* stock (stock.js): the Workshop sits this run out */
+    if(v2('stock')&&G.stock&&quickOpen()&&!o.mode)R.stock=1
   }
   if(daily&&!snap&&!R.prac)G.dtry=daily.key;
   if(snap){
@@ -152,7 +163,7 @@ function newRun(heroId,snap,daily,rush,opt){
       addCard(pick(Object.keys(CARDS).filter(k=>CARDS[k].k==='r')),3);
       G.tot.relics=Math.max(0,(G.tot.relics||0)-1)
     }else addCard(id,0)});
-    for(let i=0;i<(G.ws.start||0);i++){
+    for(let i=0;i<(wsR().start||0);i++){
       const o=rollCard(15,true);
       addCard(o.id,o.t)
     }
@@ -192,14 +203,20 @@ function newRun(heroId,snap,daily,rush,opt){
       R.pendRelic=(R.pendRelic|0)+1;
       R.pendChest=3
     }
+    /* 2.0 qspr: the Quick Start begins at the Pressure a run of this player would carry into wave 11 (qsPr above) */
+    if(v2('qspr')&&R.quick&&PR_ON){
+      const p=qsPr();
+      if(p>(R.pr|0)){R.qsp=p;R.pr=p;R.prMax=Math.max(R.prMax|0,R.pr)}
+    }
     /* Heat 7 Tight Draft */
     if(hr(7)){
       R.banishes=0;
-      R.rerolls=Math.max(0,R.rerolls-(G.ws.reroll||0))
+      R.rerolls=Math.max(0,R.rerolls-(wsR().reroll||0))
     }
   }
   resetArena();
   FSH.emit('newRun',opt,snap);
+  hlHero(R.hero);
   state='play';
   showHUD(true);
   if(snap&&R.wave>0&&!R.door&&needDoor(R.wave+1)&&R.spW!==R.wave+1&&R.lapW!==R.wave+1){
@@ -306,6 +323,29 @@ const PR_SWEEP=20,SWEEP_ACT=.9,SWEEP_TURN=.8,sweepOn=()=>prLv()>=PR_SWEEP&&!!WV&
    seconds stay pure flicking; outside players met a card screen mid-flick about 9 s in and left or tapped Skip) */
 const FIRST_HOLD_W=3,firstHold=()=>(G.runs|0)<=1&&!R.daily&&!R.rush&&R.wave<=FIRST_HOLD_W;
 const PR_TEMPO=8,tempo=()=>prLv()>=PR_TEMPO,tempoHold=()=>(tempo()||firstHold())&&!!WV&&WV.phase==='fight'||!!FSH.claim('hold');
+/* 2.0 qspr (cycle 76): Quick Start keeps the Pressure. Quick Start skips waves 1-10, where a clean run gains up to +1 Pressure a
+   wave, so a veteran met wave 11 at Pressure 5 at most. With the flag a Quick Start begins at QS_PR or the player's Highest
+   Pressure record (G.rec.pr, from before this run) less 2, whichever is lower, and never below the normal start (nobody starts above their own record less 2; a
+   record of 7 or less with a best wave of 30+ starts at 5, as before). QS_PR: measured, then lowered on purpose.
+   Measured: the median R.pr at the start of wave 11 of normal runs that reach it (ebot prog, V2=1, 48 seeds on master 2.0.11:
+   46 reach wave 11, median 15; run file flickstorm-growth/loop/notes/cycle76/bal/qspr-p11-normal48.json, read by its copy of
+   ebot.cjs qspr-p11-ebot.cjs there), clamped to 6-12 = 12. Chosen: 10, under that median, because a start of 12 made the top
+   builds snowball: Pressure brings floor(P/4) extra elites a wave (3 at 12, 2 at 10; 7x XP, 10x gold) and Flight Tally / STORM
+   pay per kill, so Quick Start runs reached the cap more often (96 seeds, QUICK=1 RECPR=20: 12 at the cap vs 8 off, 11 in a null
+   control). At 10: 7 at the cap, average wave -2.6 and hearts per wave +0.46 against the off arm (bal/qspr-cmp.cjs). */
+const QS_PR=10;
+function qsPr(){const b=Math.min(5,Math.floor((G.best|0)/6));return v2('qspr')&&PR_ON?Math.max(b,Math.min(QS_PR,((G.rec&&G.rec.pr)|0)-2)):b}
+/* the mode sheet's second Quick Start line when the start is raised (openModes in hangar.js, showOmens in depth.js) */
+const qsPrLine=()=>{const p=qsPr();return p>Math.min(5,Math.floor((G.best|0)/6))?`<small class="qsp">${ico('up')} ${T('Starts at Pressure {0}',p)}</small>`:''};
+/* the rule toasts the raised start crossed, once each per profile (the G.hints keys waveCleared uses), 1.4 s into wave 11, 6 s apart.
+   Each key is set only when its toast shows, and the toast is urgent: wave-11 tips would otherwise hold it past the queue's 5 s */
+function qsPrToasts(){
+  const p=R.pr|0,q=[];
+  if(p>=PR_TEMPO&&!G.hints.prtempo)q.push(['prtempo',ico('up')+' '+T('<b>Pressure {0}</b>: Storm Tempo. Level-up picks wait until the wave is clear, and the next wave comes sooner.',PR_TEMPO),5200]);
+  if(!hr(4)&&p>=PR_THIN&&!G.hints.prthin)q.push(['prthin',ico('heart')+' '+T('<b>Pressure {0}</b>: Thin Mending. Healing is halved while your Pressure stays at {0} or more.',PR_THIN),5200]);
+  if(p>=PR_FRONT&&!G.hints.prfront)q.push(['prfront',ico('warn')+' '+T('<b>Pressure {0}</b>: Storm Front. Every few seconds a marked stone falls where you are. Keep moving: it smashes enemies too.',PR_FRONT),5600]);
+  q.forEach(([k,m,ms],i)=>setTimeout(()=>{if(G.hints[k]||!R||state==='over'||state==='home')return;G.hints[k]=1;toast(m,ms,true)},1400+i*6000))
+}
 function startWave(w){
   R.wave=w;
   R.hitWave=false;
@@ -440,6 +480,12 @@ function startWave(w){
     haptic(40);
     RING.push({x:AW/2,y:AH*.36,r0:20,r1:AW*.62,t:0,life:.6,col:'#9dff7a',w:8})
   }
+  /* 2.0 qspr: a raised Quick Start names its Pressure on the wave-11 banner and shows the rule toasts the start crossed */
+  if(w===11&&R.quick&&R.qsp){
+    const s=T('PRESSURE {0}',R.pr|0);
+    if(!banner.sub)banner.sub=s;else if(!banner.sub2)banner.sub2=s;else banner.sub+=' · '+s;
+    qsPrToasts()
+  }
   recWave(w);
   paceStart(w);
   mus('setMode',boss?'boss':'battle');
@@ -516,7 +562,7 @@ function obsPush(e){for(const b of OBS){
 function bumpers(c){
   for(const b of OBS){if(b.t<.3)continue;const dx=c.x-b.x,dy=c.y-b.y,rs=c.r+b.r;if(dx*dx+dy*dy>=rs*rs)continue;
     const dd=Math.sqrt(dx*dx+dy*dy)||.01,nx=dx/dd,ny=dy/dd,vn=c.vx*nx+c.vy*ny;c.x=b.x+nx*(rs+.5);c.y=b.y+ny*(rs+.5);
-    if(vn>=0)continue;c.vx-=2*vn*nx;c.vy-=2*vn*ny;
+    if(vn>=0)continue;FSH.emit('contact',c,nx,ny,vn);c.vx-=2*vn*nx;c.vy-=2*vn*ny;
     const sp=Math.hypot(c.vx,c.vy);if(sp<40)continue;
     const cap=c.blaze?S.vmax*1.05:S.vmax*S.blazeFrac*.95,ns=Math.min(Math.max(sp*1.12,200),Math.max(cap,sp));c.vx*=ns/sp;c.vy*=ns/sp;
     if(gT-b.lh>.08){b.lh=gT;b.hit=.3;onBump(c,b)}}
@@ -525,7 +571,7 @@ function onBump(c,b){
   sfx('bumper',{pitch:.95+Math.min(c.bounces,8)*.05,vol:c.ghost?.4:.8});sparks(c.x,c.y,'#ffffff',5,240);
   RING.push({x:b.x,y:b.y,r0:b.r,r1:b.r+18,t:0,life:.25,col:BIOMES[Math.max(0,R.biome)].acc,w:3});
   if(!c.blaze)return;c.bounces++;
-  if(c.ghost)return;R.bounces++;G.tot.bounces++;R.fB=(R.fB|0)+1;shake(2.5);bounceFx(c);
+  if(c.ghost)return;R.bounces++;G.tot.bounces++;R.fB=(R.fB|0)+1;shake(2.5);FSH.emit('heft','bump',c,2.5);bounceFx(c);
   if(WV&&WV.sp==='bumps'&&WV.phase==='fight'){R.chain++;if(R.chain>R.bestChain)R.bestChain=R.chain;chainHit(R.chain);gainStorm(.6);if(TX.length<70)TX.push({x:b.x,y:b.y-b.r-8,s:'+1',col:'#9dff7a',size:13,t:0,life:.5,vy:-50})}
   if(lv('bumpking'))explode(b.x,b.y,58,S.power*.9,'bump',false);
   if(lv('pinball')){if(hero.charges<S.charges){hero.chargeT+=.5;if(hero.chargeT>=1){hero.chargeT-=1;hero.charges++;sfx('charge',{vol:.4})}}zap({x:b.x,y:b.y},2,S.power*.6,'pinball')}
@@ -673,6 +719,7 @@ function strikeDmg(c,e,sp){/* cometHit's damage for a non-boss enemy before a cr
   if(R.stormT>0)d*=1.5;
   d*=1+Math.min(c.bounces,8)*S.ricochet;
   if(c.bounces>0)d*=S.bankMul;
+  if(bankF())d*=c.bk?BKF_HI:BKF_LO;/* 2.0 P5 Bank First omen (flag bankf): x.5 before a rail bank this flight, x1.1 after */
   d*=1+Math.min(R.chain,60)*S.momentum;
   d*=c.dmgMul;
   if(!c.ghost&&hero.ovr)d*=1.5;
@@ -802,7 +849,7 @@ function waveCleared(){
       R.gold+=g;
       G.tot.gold+=g;
       txt(hero.x,hero.y-40,T('CONTRACT PAID +{0}',fmt(g)),'#ffd25a',18,1.6);
-      sfx('jackpot')
+      sfx('reward')
     }
   }
   if(v.dk==='risk'||v.dk==='myst'){
@@ -829,7 +876,7 @@ function waveCleared(){
     rw.unshift(T('DARING'));
     R.dareN=(R.dareN|0)+1;
     txt(hero.x,hero.y-46,T('DARING PAID'),'#ffd25a',19,1.7);
-    setTimeout(()=>sfx('jackpot'),350)
+    setTimeout(()=>sfx('reward'),350)
   }
   if(v.sp&&SURP[v.sp].rw){
     const g=grantRew(SURP[v.sp].rw,v.w);
@@ -856,7 +903,7 @@ function waveCleared(){
 }
 function grantRew(id,w){
   switch(id){
-    case 'purse':case 'hoard':{const g=Math.round((id==='purse'?12+w*2.5:35+w*6)*S.gold*(1+.15*(G.ws.path||0)));R.gold+=g;G.tot.gold+=g;return T('+{0} GOLD',g)}
+    case 'purse':case 'hoard':{const g=Math.round((id==='purse'?12+w*2.5:35+w*6)*S.gold*(1+.15*(wsR().path||0)));R.gold+=g;G.tot.gold+=g;return T('+{0} GOLD',g)}
     case 'spring':{const n=thinM()?1:2;R.hp=Math.min(S.maxHp,R.hp+n);updHUD(true);return TN('+{n} HP',n)}
     case 'fate':R.rerolls+=2;return T('+2 rerolls');
     case 'insight':gainXp(R.xpNext*.5);return T('+XP');
@@ -1052,7 +1099,7 @@ function flick(dx,dy,pow){
   }/* Named Shots: a fresh set of stamps for every flick */
   hero.vx=dx*sp;
   hero.vy=dy*sp;
-  hero.bounces=0;
+  hero.bounces=0;hero.bk=0;
   hero.blaze=true;
   hero.fGain=0;
   hero.ovr=pow>=.9&&lv('overchg')>0;
@@ -1109,7 +1156,8 @@ function flick(dx,dy,pow){
     g.dmgMul=.7
   }
   sfx('flick',{size:pow});
-  haptic(pow>=1?30:pow>.6?24:12);
+  {const hm=pow>=1?30:pow>.6?24:12;haptic(FSH.claim('heftHap',hero,hm)||hm)}
+  FSH.emit('heft','fly',hero,0);
   if(pow>=1)fullRelease(dx,dy);
   if(fb)fullBlast(fbX,fbY);
   burst(hero.x,hero.y,heroCol(),8,160);
@@ -1122,6 +1170,7 @@ function flick(dx,dy,pow){
 
 /* ---------- comets ---------- */
 function updComet(c,dt){
+  if(c.cq>0)c.cq=Math.max(0,c.cq-dt/.11);/* the contact squash (drawing only, squash.js) */
   const sp0=Math.hypot(c.vx,c.vy),n=clamp(Math.ceil(sp0*dt/5),1,16),h=dt/n;
   for(let i=0;i<n;i++){
     c.x+=c.vx*h;
@@ -1191,18 +1240,19 @@ function updComet(c,dt){
 }
 const WHIT=[];
 function onWall(c,side){
+  FSH.emit('contact',c,side===1?1:side===2?-1:0,side===3?1:side===4?-1:0,-Math.abs(side<3?c.vx:c.vy));
   c.vx*=S.rest;c.vy*=S.rest;
   if(!c.blaze)return;
-  c.bounces++;
+  c.bounces++;c.bk=1;/* Bank First: this flight has banked off a rail */
   if(!c.ghost){
     c.wallT=gT;R.bounces++;G.tot.bounces++;R.fB=(R.fB|0)+1;if(WHIT.length<12)WHIT.push({side,p:side<3?c.y:c.x,t:0,col:heroCol()});
-    sfx('bounce',{pitch:.9+Math.min(c.bounces,8)*.07,vol:.7});shake(2);
+    sfx('bounce',{pitch:.9+Math.min(c.bounces,8)*.07,vol:.7});shake(2);FSH.emit('heft','wall',c,2);/* hero weight (heft.js): feel only */
     bounceFx(c);
   }
   sparks(c.x,c.y,c.ghost?'#a0c8ff':heroCol(),6,220);
 }
 function bounceOff(c,ex,ey,nx,ny,rr2,keep){
-  const vn=c.vx*nx+c.vy*ny;if(vn<0){c.vx-=2*vn*nx;c.vy-=2*vn*ny}
+  const vn=c.vx*nx+c.vy*ny;if(vn<0){FSH.emit('contact',c,nx,ny,vn);c.vx-=2*vn*nx;c.vy-=2*vn*ny}
   c.vx*=keep;c.vy*=keep;c.x=ex+nx*(c.r+rr2+.5);c.y=ey+ny*(c.r+rr2+.5);
 }
 function collide(c){
@@ -1278,10 +1328,12 @@ function cometHit(c,e,nx,ny){
   }
   d*=1+Math.min(c.bounces,8)*S.ricochet;
   if(c.bounces>0)d*=S.bankMul;
+  if(bankF())d*=c.bk?BKF_HI:BKF_LO;/* 2.0 P5 Bank First omen (flag bankf): x.5 before a rail bank this flight, x1.1 after */
   d*=1+Math.min(R.chain,60)*S.momentum;
   d*=c.dmgMul;
   if(!c.ghost&&hero.ovr)d*=1.5;
-  if(e.boss&&e.inh>0)d*=1.5;
+  if(e.boss&&e.inh>(e.inhX||0))d*=1.5;/* breath: the last e.inhX s of a longer PULL do not count x1.5 (the old 2.5/3 s window) */
+  if(e.boss&&v2r('open')&&typeof opMul==='function')d*=opMul(c,e);/* 2.0 P9 Open Moment (open.js): closed x0.8, open x1.5 */
   if(e.slowT>0)d*=1+.1*lv('frost');
   if(e.frz>0)d*=1.5;
   const spk=e.spk&&hero.blaze&&!R.fS;
@@ -1292,6 +1344,7 @@ function cometHit(c,e,nx,ny){
     R.crits++;
     if(!e.flood)G.tot.crits++/* 2.0q: Flood crits do not feed lifetime stats (meta missions) */
   }
+  if(!c.bk&&!c.ghost)bkfHint(c,e);
   const killed=dmgEnemy(e,d,crit,c,c.ghost?'ghost':'hit');
   e.grace=wT+.5;
   if(spk)sparkHit(e);
@@ -1311,7 +1364,9 @@ function cometHit(c,e,nx,ny){
       e.kx-=nx*k;
       e.ky-=ny*k
     }
-    sfx('hit',{vol:.75,pitch:.85+rnd()*.3});
+    const so={vol:.75,pitch:.85+rnd()*.3};
+    FSH.emit('mat',e,so);
+    sfx('hit',so);
     hitstop=Math.max(hitstop,e.boss?.02:.016);
   }else{
     c.vx*=.965;
@@ -1320,6 +1375,7 @@ function cometHit(c,e,nx,ny){
   onHitFx(c,e,d,crit,killed);
   if(crit)sfx('crit',{vol:.6});
   shake(killed?(e.r>14?4:1.5):2.5);
+  FSH.emit('heft',killed?'kill':'hit',c,killed?(e.r>14?4:1.5):2.5);
 }
 function onHitFx(c,e,d,crit,killed){
   const al=lv('arc');
@@ -1330,7 +1386,7 @@ function onHitFx(c,e,d,crit,killed){
   }
 }
 function tryBoom(c){const bl=lv('boom');if(!bl||c.boomed||c.lx==null||state!=='play')return false;const dx=c.lx-c.x,dy=c.ly-c.y,d=Math.hypot(dx,dy);if(d<50)return false;
-  c.boomed=true;hero.ovr=false;const sl=lv('slingshot'),sp=S.vmax*(sl?1.3:[0,.6,.8,1][bl]);c.vx=dx/d*sp;c.vy=dy/d*sp;c.bounces=0;
+  c.boomed=true;hero.ovr=false;const sl=lv('slingshot'),sp=S.vmax*(sl?1.3:[0,.6,.8,1][bl]);c.vx=dx/d*sp;c.vy=dy/d*sp;c.bounces=0;c.bk=0;
   sfx('flick',{size:.6,pitch:1.3});RING.push({x:c.x,y:c.y,r0:c.r,r1:c.r+30,t:0,life:.25,col:'#9dff7a',w:3});txt(c.x,c.y-24,'SNAP','#9dff7a',13,.5);if(sl)gainCharge();return true}
 function onLand(c){
   if(c.ghost){c.dead=true;burst(c.x,c.y,'#a0c8ff',6,120);return}
@@ -1338,6 +1394,7 @@ function onLand(c){
   if(lv('gravity')){RING.push({x:c.x,y:c.y,r0:150,r1:c.r,t:0,life:.3,col:'#c9a7ff',w:4});for(const e of E){if(e.dead||e.spawnT>0||e.boss)continue;const q=Math.hypot(e.x-c.x,e.y-c.y);if(q<150&&q>1){e.kx-=(e.x-c.x)/q*260/e.mass;e.ky-=(e.y-c.y)/q*260/e.mass;e.stun=Math.max(e.stun,1)}}}
   for(const e of E){if(e.dead||e.spawnT>0||e.boss)continue;const q=Math.hypot(e.x-c.x,e.y-c.y);if(q<c.r+e.r+42){const a=Math.atan2(e.y-c.y,e.x-c.x);e.kx+=Math.cos(a)*200/e.mass;e.ky+=Math.sin(a)*200/e.mass}}
   RING.push({x:c.x,y:c.y,r0:c.r,r1:c.r+40,t:0,life:.25,col:'#ffffff',w:2});
+  FSH.emit('heft','land',c,0);
   if(lv('shock'))shockAt(c.x,c.y,c.r);
   endChain();
 }
@@ -1350,6 +1407,18 @@ function shockAt(x,y,r0,col){const sl=lv('shock');if(!sl)return 0;const r=60+12*
 let fbN=0;
 function fullBlast(x,y){fbN++;R.fbN=(R.fbN|0)+1;const n=shockAt(x,y,hero.r,FB_COL);RING.push({x,y,r0:hero.r,r1:hero.r+24,t:0,life:.22,col:'#ffffff',w:3});txt(x,y-44,T('FULL BLAST'),FB_COL,15,.9);sfx('charge',{vol:.5,pitch:.7});shake(3);haptic(20);return n}
 const FB_COL='#ffe066';
+/* 2.0 P5 Bank First (flag bankf, an omen; depth.js OMENS): every comet hit (the hero comet and its ghost comets, each with its own
+   banks, Jinx's mirrors included; bosses too, times Open Moment) deals x.5 until that comet has banked off a rail (onWall) this
+   flight and x1.1 after; bumpers and pierces do not count. A new flight (bk=0): the flick, a Boomerang return, Titan's slam
+   relaunch, a reused Jinx mirror (super.js). Once banked, the hero comet's outline is BKF_W u in the hero colour (render.js
+   drawComets, bkfW). The first unbanked hero hit ever stamps BANK IT! above the toy hit (G.hints.bankIt). The Arc ability's on-hit
+   zaps are a share of the hit's damage d (onHitFx), so they carry the same x.5 / x1.1, as they already carry Pinball's bankMul;
+   STORM, the Supers' own damage, towers, explosions, other zaps and every other kind of damage are unchanged. No rnd() */
+const BKF_LO=.5,BKF_HI=1.1,BKF_W=3.5;
+const bankF=()=>om('bankf')&&!!OMEN.bankf;
+const bkfW=c=>c===hero&&c.bk&&c.blaze&&bankF()?BKF_W:0;
+function bkfHint(c,e){if(!bankF()||(G.hints&&G.hints.bankIt)||!R||state!=='play')return;G.hints.bankIt=1;save();const col=heroCol();
+  txt(e.x,e.y-e.r-30,'BANK IT!',col,16,1.1);/* above the toy hit, a line over BANK SHOT! (r+18) */RING.push({x:c.x,y:c.y,r0:c.r,r1:c.r+26,t:0,life:.26,col,w:3});sfx('bounce',{pitch:1.3,vol:.6});haptic(12)}
 /* Named Shots (1.2.34): a kill by the hero comet earns a stamp when it is made in style: OFF THE WALL (within NS_WALL s of a wall
    bounce), LONG SHOT (NS_LONG px or more flown without touching an enemy), POINT BLANK (within NS_PB s of the release) or REVERSAL
    (a re-flick that turns more than 150 degrees, then kills). One kind at most once per flick, one stamp per kill; each has its own
@@ -1479,7 +1548,7 @@ function activateStorm(){
   R.storm=0;
   R.stormT=R.stormMax=lv('thunder')?9:6;
   hero.charges=S.charges;
-  sfx('jackpot');
+  sfx('reward');
   sfx('waveStart');
   flash('255,236,150',.35);
   shake(10);
@@ -1553,7 +1622,7 @@ function dmgEnemy(e,amt,crit,c,src){
   e.hp-=amt;
   e.flash=1;
   e.lht=wT;
-  if(amt>=S.power*.3)e.sq=1;
+  if(amt>=S.power*.3){e.sq=1;e.sqn=v2('squash');e.sqa=c&&c.x!=null?Math.atan2(e.y-c.y,e.x-c.x):sqB?Math.atan2(e.y-sqB.y,e.x-sqB.x):null}/* e.sqa: the hit squash's line (drawing only, squash.js) */
   if(crit&&!e.boss&&!e.flood&&lv('midas')&&rnd()<.4)drop('gold',e.x,e.y,Math.max(1,(1+WV.w*.1)*S.gold*.5));
   if(G.set.nums&&amt>=.5)num(e.x,e.y-e.r,amt,crit);
   if(e.hp>0&&!e.boss){
@@ -1583,7 +1652,7 @@ function killEnemy(e,c,src){
     bossDeath(e);
     return
   }
-  pop(e.x,e.y,e.r);
+  if(!FSH.claim('killPose',e,c))pop(e.x,e.y,e.r);
   lastKX=e.x;
   lastKY=e.y;
   if(!self){
@@ -1657,7 +1726,7 @@ function killEnemy(e,c,src){
     }
     if(e.type==='golden'){
       txt(e.x,e.y-16,'CAUGHT!','#ffd25a',18,1.1);
-      sfx('jackpot',{vol:.7});
+      sfx('reward',{vol:.7});
       burst(e.x,e.y,'#ffd700',30,380)
     }
   }
@@ -1705,11 +1774,17 @@ function killEnemy(e,c,src){
   shatter(e.x,e.y,e.col,e.r>14?10:5,e.r>14?300:220);
   if(e.r>14||e.elite){
     RING.push({x:e.x,y:e.y,r0:e.r*.5,r1:e.r*2.6,t:0,life:.35,col:e.col,w:5});
-    sfx('bigkill',{size:e.elite?1:.6});
+    const so={size:e.elite?1:.6};
+    FSH.emit('mat',e,so);
+    sfx('bigkill',so);
     hitstop=Math.max(hitstop,e.elite?.07:.035);
     shake(e.elite?9:4)
   }
-  else sfx('kill',{combo:R.chain,vol:.75});
+  else{
+    const so={combo:R.chain,vol:.75};
+    FSH.emit('mat',e,so);
+    sfx('kill',so)
+  }
 }
 function bossDeath(e){
   /* Twin Finale: the first of two bosses falls; the fight goes on against the other */
@@ -1775,6 +1850,7 @@ function bossDeath(e){
   }
   mbest('boss',1);
 }
+let sqB=null;/* explode's centre while its damage loop runs (squash.js draws the hit squash along it) */
 function explode(x,y,r,dmg,src,hostile){
   const bl=src==='blast',top=bl&&!casD;let quiet=bl&&gT-blastFx<.06,cd=0;if(bl&&!quiet)blastFx=gT;
   /* Chain Reaction cascade (1.2.24): the blasts of one cascade all go off in the same tick (each kill calls explode again);
@@ -1783,7 +1859,8 @@ function explode(x,y,r,dmg,src,hostile){
   RING.push({x,y,r0:4,r1:r,t:-cd,life:.32,col:src==='bomb'?'#ffd23c':bl?'#ffa53c':'#ff9a3c',w:bl?4+Math.min(casN-1,8)*.35:6});
   burst(x,y,'#ffb347',bl?7:12,bl?240:300);
   if(bl)casD++;
-  try{for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.spawnT>0)continue;const dd=Math.hypot(e.x-x,e.y-y);if(dd<r+e.r){dmgEnemy(e,dmg*(e.boss?.5:1),false,null,src);if(!e.boss&&!e.dead){const k=200/e.mass;e.kx+=(e.x-x)/(dd||1)*k;e.ky+=(e.y-y)/(dd||1)*k}}}}finally{if(bl)casD--}
+  const sb0=sqB;sqB={x,y};/* the blast centre, for the hit squash's line (drawing only) */
+  try{for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.spawnT>0)continue;const dd=Math.hypot(e.x-x,e.y-y);if(dd<r+e.r){dmgEnemy(e,dmg*(e.boss?.5:1),false,null,src);if(!e.boss&&!e.dead){const k=200/e.mass;e.kx+=(e.x-x)/(dd||1)*k;e.ky+=(e.y-y)/(dd||1)*k}}}}finally{sqB=sb0;if(bl)casD--}
   if(top&&casN>=3)casEnd(casN);
   if(hostile&&!hero.blaze&&Math.hypot(hero.x-x,hero.y-y)<r*.85+hero.r)hurt(1,x,y,bl?'blast':'bomb');
   if(src==='det'&&lv('inferno'))addFire(x,y,true);
@@ -1880,7 +1957,7 @@ function hurt(n,x,y,src){
     flash('255,162,26',.3)
   }
   if(R.hp<=0){
-    if(G.ws.revive&&!R.revived){
+    if(wsR().revive&&!R.revived){
     R.revived=true;
     R.hp=Math.min(2,S.maxHp);
     hero.inv=2.2;
@@ -1917,7 +1994,7 @@ function updEnemy(e,dt){
   e.t+=dt;
   e.life+=dt;
   if(e.flash>0)e.flash-=dt*7;
-  if(e.sq>0)e.sq=Math.max(0,e.sq-dt*7);
+  if(e.sq>0){if(e.sqn)e.sqn=0;else e.sq=Math.max(0,e.sq-dt*(v2('squash')?4.5:7))}/* sqn: the contact frame shows the full squash */
   if(e.stun>0)e.stun-=dt;
   if(e.frz>0)e.frz-=dt;
   if(e.slowT>0)e.slowT-=dt;
@@ -2309,6 +2386,16 @@ function updEnemy(e,dt){
     }
       break
   }
+    /* 2.0.8 Bricklayer: its heading and speed factor come from mason.js (the fort slot it fills next, or the comet) */
+    case 'mason':{
+    const s=FSH.claim('steer',e,dt,sm);
+    if(s){
+      tx=s.x;
+      ty=s.y;
+      spd*=s.k
+    }
+      break
+  }
   }
   if(OBS.length&&spd>0)for(const b of OBS){
     const ox=e.x-b.x,oy=e.y-b.y,q=Math.hypot(ox,oy)||1,m=b.r+e.r+26;
@@ -2446,6 +2533,8 @@ function updBoss(e,dt,sm){
   e.cd-=dt*sm*dk*(e.cdk||1);/* 2.0 B: OVERDRIVE HANGAR DROP sets e.cdk 1.3 (The Carrier's Mote launches 30% faster) */
   e.cd2-=dt*sm*dk;
   e.cd3-=dt*sm*dk;
+  /* breath (cycle 76): the Carrier's ring angle is drawn as its wind-up starts (still one rnd() per ring), so the bays can light toward it */
+  if(e.bid==='queen'&&e.brO==null&&v2('breath')&&e.cd2>0&&e.cd2<=brW()*sm*dk)e.brO=rnd()*TAU;
   if(e.wuD&&!e.wu){
     e.wuD=0;
     e.desp=true;
@@ -2470,6 +2559,7 @@ function updBoss(e,dt,sm){
     else if(e.bid==='eclipse'){e.spiral=3.5}
     else{
       e.inh=3.5;
+      e.inhX=0;
       e.cd=7
     }
   }
@@ -2496,7 +2586,8 @@ function updBoss(e,dt,sm){
     }
     if(e.cd2<=0){
       e.cd2=rage?3.6:5;
-      const n=rage?16:12,o=rnd()*TAU;
+      const br=v2('breath'),n=(rage?16:12)+(br?2:0),o=br&&e.brO!=null?e.brO:rnd()*TAU;/* breath: +2 orbs */
+      e.brO=null;
       for(let i=0;i<n;i++)shoot(e.x,e.y,o+i*TAU/n,rage?135:112,7);
       sfx('shot')
     }
@@ -2526,7 +2617,7 @@ function updBoss(e,dt,sm){
     }
     if(e.cd3<=0){
       e.cd3=rage?3:4.2;
-      for(let i=-2;i<=2;i++)shoot(e.x,e.y,toH+i*.2,150,6);
+      for(let i=-2;i<=2;i++)shoot(e.x,e.y,toH+i*.2,v2('breath')?162:150,6);/* breath: +8% */
       sfx('shot',{vol:.4})
     }
   }else if(e.bid==='eclipse'){
@@ -2592,14 +2683,15 @@ function updBoss(e,dt,sm){
     }
     else if(e.cd<=0){
       e.cd=rage?5.5:7.5;
-      e.inh=rage?3:2.5;
+      e.inh=(rage?3:2.5)+(v2('breath')?BR_PULL:0);/* breath: PULL +0.3 s (its x1.5 keeps the old length, e.inhX) */
+      e.inhX=v2('breath')?BR_PULL:0;
       sfx('inhale');
       txt(e.x,e.y-e.r-14,'PULL','#ff9a8a',15,1)
     }
     if(e.cd2<=0){
       e.cd2=rage?2.6:3.4;
       const n=rage?9:7;
-      for(let i=0;i<n;i++)shoot(e.x,e.y,toH+(i-(n-1)/2)*.13,165,7);
+      for(let i=0;i<n;i++)shoot(e.x,e.y,toH+(i-(n-1)/2)*.13,v2('breath')?178.2:165,7);/* breath: +8% */
       sfx('shot')
     }
     if(e.cd3<=0){
@@ -2836,7 +2928,7 @@ function collect(p){
     case 'gold':R.gold+=p.v;G.tot.gold+=p.v;sfx('coin',{vol:.4,pitch:1+rnd()*.1});break;
     case 'heart':if(R.hp<S.maxHp){R.hp++;txt(hero.x,hero.y-26,'+1 HP','#ff7aa0',14,.8)}sfx('heal');updHUD(true);break;
     case 'chest':R.pendChest++;R.chests++;G.tot.chests++;sfx('chest');txt(hero.x,hero.y-30,'CHEST!','#ffd25a',18,1);break;
-    case 'star':{const g=Math.round((10+WV.w*2)*S.gold);R.gold+=g;G.tot.gold+=g;gainXp(6+WV.w*1.5);txt(hero.x,hero.y-34,T('STAR +{0}',g),'#ffd25a',20,1.4);sfx('jackpot');burst(hero.x,hero.y,'#ffd700',30,380);flash('255,226,90',.25);if(lv('sstar'))starShot();break}
+    case 'star':{const g=Math.round((10+WV.w*2)*S.gold);R.gold+=g;G.tot.gold+=g;gainXp(6+WV.w*1.5);txt(hero.x,hero.y-34,T('STAR +{0}',g),'#ffd25a',20,1.4);sfx('reward');burst(hero.x,hero.y,'#ffd700',30,380);flash('255,226,90',.25);if(lv('sstar'))starShot();break}
   }
 }
 function gainXp(v){
@@ -2960,6 +3052,7 @@ function update(dt,rdt){
   updFire(wdt);
   updShards(wdt);
   FSH.emit('update',wdt,rdt,dt);
+  hlSup(R.stormT>0);
   updHoles(wdt);
   if(state!=='play')return;
   if(R.core)R.core.t=(R.core.t||0)+dt;

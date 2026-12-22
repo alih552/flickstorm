@@ -147,7 +147,7 @@ function toyBall(c,r,o){
 const TBALL=new Set();
 function ballCell(o){const r0=o.r||14,s=TREF/r0,lw=(o.lw==null?2.8:o.lw)*s,band=(o.band==null?2.5:o.band)*s,
     key='ball'+o.ball+o.deep+o.band+'|'+o.side+(o.hi||'')+'|'+(o.ha==null?'':o.ha)+'|'+lw.toFixed(2)+'|'+(o.fl?1:0);
-  if(!TBALL.has(key)){if(TBALL.size>=32)tFlush();TBALL.add(key)}
+  if(!TBALL.has(key)){if(TBALL.size>=(v2('smooth')?80:32))tFlush();TBALL.add(key)}
   const e=2*(TREF+lw/2+1);
   return tSpr(key,e,e,c=>toyBall(c,TREF,{ball:o.ball,side:o.side,deep:o.deep,hi:o.hi,ha:o.ha,fl:o.fl,lw,band}))}
 

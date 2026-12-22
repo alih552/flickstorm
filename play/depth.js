@@ -148,6 +148,7 @@ function ensureDepth(){
   if(typeof r.pr!=='number'||!(r.pr>=0))r.pr=0;
   if(typeof r.cas!=='number'||!(r.cas>=0))r.cas=0;
   paceFix(r);
+  if(typeof stockFix==='function')stockFix();
   G.rh=G.rh.filter(x=>isObj(x)&&typeof x.k==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(x.k)).slice(-RIFT_DAYS);
   if(G.rbest!==undefined&&!(isObj(G.rbest)&&typeof G.rbest.k==='string'))delete G.rbest;
   if(typeof G.dtry!=='string')G.dtry='';
@@ -401,7 +402,14 @@ function openRecords(){
    (the Daily Rift lists above stay frozen, so the daily seed is unchanged); the last four are rules of their own, read with om().
    sc follows the balance bot (ebot prog, 48 seeds, average wave against 30.5 with no omen): +5% for omens the bot finds easier
    (Rift Storm 34.3, Royal Court 36.2, Early Fusion 34.3, Open Doors 35.7), +10% for even ones (Pinball 31.8, Lava 30.7,
-   Mystery 32.4, Heirloom 31.9), more for hard ones (Warp 27.3: +20%, Glass Comet 24.8: +40%). */
+   Mystery 32.4, Heirloom 31.9), more for hard ones (Warp 27.3: +20%, Glass Comet 24.8: +40%).
+   Bank First (flag bankf, cycle 77; 48 prog seeds, V2=1, same build, measured with banked hits x1.2): 20.63 against 24.23 with
+   no omen (-15%; median 20 and 20, cap 6/48 and 11/48, hearts lost per wave .481 and .462). The bot never banks on purpose, so
+   that is a floor: a player who aims for a near rail pays little and then hits harder, so banked hits were cut to x1.1 (which
+   only makes the omen harder than the run measured) and sc is +20% rather than the ladder's ~+30% for the bot's -15%.
+   Re-run at x1.1 (same 48 seeds): 22.75 (-6%; median 20, cap 8/48, hearts lost per wave .506), so the two arms differ by about
+   one standard error (se ~1.5 each): the omen moves the random sequence. Both arms stay under the no-omen 24.23. The
+   integrator set sc to +15% (cycle 77): -6% sits between the ladder's +10% (even) and +20% (about -10%). */
 const OMENS=[
   {id:'events', n:'Rift Storm',  i:'storm',   sc:.05,b:N_('+10% XP'),                          x:N_('A rift event every wave from 2')},
   {id:'elites', n:'Royal Court', i:'royal',   sc:.05,b:N_('Chests always give 3 or 5 cards'),x:N_('An extra elite each wave from 3. It drops nothing')},
@@ -414,6 +422,8 @@ const OMENS=[
   {id:'fusion', n:'Early Fusion',i:'constel', sc:.05,b:N_('Fusions need level 1 abilities'),   x:N_('Abilities stop at level 3')},
   {id:'doors',  n:'Open Doors',  i:'door',    sc:.05,b:N_('A ??? door at every fork'),         x:N_('No calm doors. Every door is dangerous')},
 ];
+/* 2.0 P5 Bank First (flag bankf, cycle 77): the 11th omen, a rule of its own (bankF). With the flag off the list keeps its 10 */
+if(v2('bankf'))OMENS.push({id:'bankf',n:'Bank First',i:'ricochet',sc:.15,b:N_('Banked hits +10% damage'),x:N_('Hits before a bank deal half damage')});
 const OMEN={};for(const o of OMENS)OMEN[o.id]=o;
 /* the current run's omen is id (a rule only omens have; the Daily Rift twists go through dm) */
 const om=id=>!!R&&R.omen===id;
@@ -425,7 +435,7 @@ const quickOpen=()=>(G.wins|0)>=1;
 function ensureOmen(){if(!isObj(G.om))G.om={};const o=G.om;for(const k of ['n','won'])if(!isObj(o[k]))o[k]={};
   for(const id in o.n){if(!OMEN[id])delete o.n[id];else o.n[id]=Math.max(0,Math.floor(+o.n[id]||0))}
   for(const id in o.won){const v=Math.floor(+o.won[id]);if(!OMEN[id]||!(v>=0))delete o.won[id];else o.won[id]=Math.min(10,v)}
-  if(typeof o.last!=='string'||(o.last&&!OMEN[o.last]))o.last='';G.qs=G.qs?1:0}
+  if(typeof o.last!=='string'||(o.last&&!OMEN[o.last]))o.last='';G.qs=G.qs?1:0;if(G.stock!==undefined)G.stock=G.stock?1:0}
 /* three different omens; the last one picked is always among them, so picking it again is one tap */
 function omenOffer(){ensureOmen();const last=G.om.last,rest=shuffle(OMENS.map(o=>o.id).filter(id=>id!==last));return shuffle((last?[last]:[]).concat(rest).slice(0,3))}
 const omenTxt=id=>{const o=OMEN[id];return`<b>${esc(T(o.n))}</b> · ${esc(T(o.b))} · <span class="omx">${esc(T(o.x))}</span>`};
@@ -438,11 +448,12 @@ function showOmens(go,back){ensureOmen();const open=omenOpen(),qOpen=quickOpen()
   /* the title screen is hidden behind it, so nothing shows through the cards and buttons */
   const home=$('home'),unhide=()=>{home.style.visibility=''};
   const draw=()=>{home.style.visibility='hidden';openOv(`<div class="ovT">${open?T('CHOOSE AN OMEN'):T('NEW RUN')}</div><div class="ovS">${open?T('A rule for this whole run. Riskier rules score more.'):T('How do you want to start?')}</div>${open?`<div class="cards">${offer.map(card).join('')}</div>`:''}
-    ${qOpen?`<button class="qsw${q?' on':''}" id="oQuick" role="switch" aria-checked="${q?'true':'false'}"><span class="ic">${ico('next')}</span><span class="tx"><b>${T('Quick Start')}</b><small>${T('Begin at wave 11 with a burst draft')}</small></span><i></i></button>`:''}
+    ${qOpen?`<button class="qsw${q?' on':''}" id="oQuick" role="switch" aria-checked="${q?'true':'false'}"><span class="ic">${ico('next')}</span><span class="tx"><b>${T('Quick Start')}</b><small>${T('Begin at wave 11 with a burst draft')}</small>${qsPrLine()}</span><i></i></button>`:''}${typeof stockOpen==='function'&&stockOpen()?stockSw('oStock'):''}
     <div class="ovB"><button class="btn ghost" id="oBack">${T('Back')}</button><button class="btn${open&&last?' ghost':' sel'}" id="oNone"${open&&last?'':' data-pre="1"'}>${open?T('No omen'):T('PLAY')}</button></div>`,true);
     document.querySelectorAll('#ovc .card.om').forEach(b=>b.onclick=()=>{if(!ovReady())return;pick(offer[+b.dataset.i])});
     on('oNone',()=>pick(''));on('oBack',()=>{sfx('ui');closeOv();unhide();back()});
-    on('oQuick',()=>{q=!q;G.qs=q?1:0;save();sfx('ui');const b=$('oQuick');if(b){b.classList.toggle('on',q);b.setAttribute('aria-checked',q?'true':'false')}})};
+    on('oQuick',()=>{q=!q;G.qs=q?1:0;save();sfx('ui');const b=$('oQuick');if(b){b.classList.toggle('on',q);b.setAttribute('aria-checked',q?'true':'false')}});
+    if(typeof stockBind==='function')stockBind('oStock')};
   const pick=id=>{G.om.last=id||'';save();sfx(id?'legend':'ui');closeOv();unhide();go({omen:id||'',quick:!!q})};
   ovAt=0;draw();sfx('card')}
 /* one line for the pause menu and the run-over screen */

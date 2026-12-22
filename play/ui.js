@@ -22,9 +22,9 @@ function updHUD(force){
   const boss=WV&&WV.boss;
   const ev=WV&&WV.phase==='fight'?(WV.sp?SURP[WV.sp]:WV.ev?EVT[WV.ev]:null):null;
   const rwI=WV&&WV.phase==='fight'?[WV.rew,WV.rew2].filter(Boolean).map(id=>ico(DOOR_REW[id].i)).join(''):'';
-  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):'',rwS=!boss&&rwI?' · '+rwI:'',htS=(!boss&&R.heat?' · '+ico('heat')+R.heat:'')+(!R.rush&&R.pr?' · <span class="prc">'+ico('up')+(R.pr|0)+(R.pr>=PR_THIN&&PR_ON&&!hr(4)?'<span class="prth">'+ico('heart')+'½</span>':'')+'</span>':''),label=pre+base+evS+rwS+htS;
-  if(wt.dataset.l!==label){
-    wt.dataset.l=label;
+  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):'',rwS=!boss&&rwI?' · '+rwI:'',htS=(!boss&&R.heat?' · '+ico('heat')+R.heat:'')+(!R.rush&&R.pr?' · <span class="prc">'+ico('up')+(R.pr|0)+(R.pr>=PR_THIN&&PR_ON&&!hr(4)?'<span class="prth">'+ico('heart')+'½</span>':'')+'</span>':''),label=pre+base+evS+rwS+htS,stk=R.stock&&typeof stockChip==='function'?stockChip(1):'';
+  if(wt.dataset.l!==label+stk){
+    wt.dataset.l=label+stk;
     wt.innerHTML=label;
     let fs=WIDE?19:(LANG==='ru'?14:16);
     const mn=WIDE?13:12,over=()=>{
@@ -39,7 +39,9 @@ function updHUD(force){
       wt.style.fontSize=fs+'px'
     }
     if(over()&&evS)wt.innerHTML=pre+base+rwS+htS;
-    if(over()&&rwS)wt.innerHTML=pre+base+htS
+    if(over()&&rwS)wt.innerHTML=pre+base+htS;
+    /* stock (stock.js): the STOCK chip goes in last, on what already fits; icon-only, or left out, so it never cuts the label */
+    if(stk&&!over()){const h=wt.innerHTML;wt.innerHTML=stk+h;if(over()){wt.innerHTML=stockChip(2)+h;if(over())wt.innerHTML=h}}
   }
   wt.className=boss?'boss':'';
   let f=0;
@@ -73,7 +75,7 @@ function updHUD(force){
 /* ---------- overlays ---------- */
 let ovAt=0;
 let ovFT=0;
-function openOv(html,again){$('stormBtn').hidden=true;try{callout=null;chainPop=null}catch(e){}stormKey='';const o=$('ov');clearTimeout(ovFT);$('ovF').hidden=true;document.body.classList.add('ovon');o.hidden=false;$('ovc').onclick=null;$('ovc').classList.toggle('noan',!!again);$('ovc').innerHTML=html;o.scrollTop=0;ovAt=performance.now()}
+function openOv(html,again){hlSup(false);/* hlead: no Super double under the pause menu or a card screen (the next frame of play brings it back) */$('stormBtn').hidden=true;try{callout=null;chainPop=null}catch(e){}stormKey='';const o=$('ov');clearTimeout(ovFT);$('ovF').hidden=true;document.body.classList.add('ovon');o.hidden=false;$('ovc').onclick=null;$('ovc').classList.toggle('noan',!!again);$('ovc').innerHTML=html;o.scrollTop=0;ovAt=performance.now()}
 function closeOv(){const o=$('ov'),was=!o.hidden;o.hidden=true;$('ovc').innerHTML='';document.body.classList.remove('ovon');if(was){const f=$('ovF');f.hidden=false;clearTimeout(ovFT);ovFT=setTimeout(()=>{f.hidden=true},160)}}
 const ovReady=()=>performance.now()-ovAt>380;
 function on(id,fn){const el=$(id);if(el)el.onclick=e=>{if(!ovReady()&&!$('ov').hidden)return;unlockAudio();fn(e)}}
@@ -172,7 +174,7 @@ function genDoors(n){
   const bEv=fe||pick(bad),B={ev:bEv,rew:bEv==='royal'||om('doors')?null:pick(DOOR_HI),k:'risk'};/* Open Doors omen: the dangerous door pays nothing; the ??? door pays from the whole mix */
   if(dareOk()&&(R.dare|0)>=DARE_N-1){B.dare=1;B.rew2=pick(DOOR_HI.filter(x=>x!==B.rew))}
   const out=om('doors')?[B]:[A,B];
-  if(om('doors')||rnd()<.28+Math.min(40,S.luck)*.005+.1*(G.ws.path||0)){const all=Object.keys(EVT).filter(k=>!(n<5&&(k==='giant'||k==='royal'))&&!(n<7&&k==='hunt')&&(k!=='blast'||blastOk(n))&&(k!=='echo'||echoOk(n))),rw=pick(DOOR_HI);const od=om('doors');out.push({ev:fe||(od?pick(bad):rnd()<.25&&!dm('events')?null:pick(all)),rew:od?pick(lo.concat(DOOR_HI)):rw,rew2:od?null:rnd()<.35?pick(DOOR_HI.concat(lo).filter(x=>x!==rw)):null,k:'myst'})}
+  if(om('doors')||rnd()<.28+Math.min(40,S.luck)*.005+.1*(wsR().path||0)){const all=Object.keys(EVT).filter(k=>!(n<5&&(k==='giant'||k==='royal'))&&!(n<7&&k==='hunt')&&(k!=='blast'||blastOk(n))&&(k!=='echo'||echoOk(n))),rw=pick(DOOR_HI);const od=om('doors');out.push({ev:fe||(od?pick(bad):rnd()<.25&&!dm('events')?null:pick(all)),rew:od?pick(lo.concat(DOOR_HI)):rw,rew2:od?null:rnd()<.35?pick(DOOR_HI.concat(lo).filter(x=>x!==rw)):null,k:'myst'})}
   return shuffle(out)}
 function doorHtml(d,i,n){
   if(d.k==='myst')return`<button class="card my door" data-i="${i}" style="animation-delay:${i*.07}s"><div class="ic">${ico('mystery')}</div><div class="tx"><div class="ra">${T('Unknown door · a risk')}</div><div class="nm">???</div><div class="ds">${T('Anything could be behind it. Always a big reward, sometimes two.')}</div></div></button>`;
@@ -195,7 +197,7 @@ function pickDoor(d,n){
   G.run=snapshot();save();
   if(d.dare){sfx('door');setTimeout(()=>sfx('legend'),200);resumePlay();toast(ico('flag')+' '+T('<b>Daring!</b> Clear this wave for a second reward.'),2400,true);return}
   if(d.k!=='myst'){sfx('door');resumePlay();return}
-  const ev=d.ev&&EVT[d.ev],rs=[d.rew,d.rew2].filter(Boolean).map(id=>DOOR_REW[id]);sfx('door');setTimeout(()=>sfx(d.rew2?'jackpot':'legend'),250);
+  const ev=d.ev&&EVT[d.ev],rs=[d.rew,d.rew2].filter(Boolean).map(id=>DOOR_REW[id]);sfx('door');setTimeout(()=>sfx(d.rew2?'reward':'legend'),250);
   openOv(`<div class="ovT ${d.rew2?'gold':''}">${d.rew2?T('DOUBLE REWARD!'):T('THE DOOR OPENS')}</div><div class="ovS">${T('Wave {0}',n)}</div><div class="cards"><button class="card my door" data-i="0"><div class="ic" style="color:${ev?ev.col:'#a9c4ff'}">${ico(ev?EVI[d.ev]||'warn':'calm')}</div><div class="tx"><div class="ra">${T('Behind the door')}</div><div class="nm" style="color:${ev?ev.col:'#a9c4ff'}">${ev?T(ev.n):T('QUIET WAVE')}</div><div class="ds">${ev?esc(T(ev.d)):T('A normal wave')}</div>${rs.map(r=>`<div class="fh">${ico(r.i)} ${T('Reward: {0}',T(r.n))}</div>`).join('')}</div></button></div><div class="ovB"><button class="btn big" id="dGo">${T('GO')}</button></div>`);
   const go=()=>{sfx('ui');resumePlay()};on('dGo',go);const c=document.querySelector('#ovc .card');if(c)c.onclick=()=>{if(ovReady())go()};
 }
@@ -210,7 +212,7 @@ function showBargain(){
 }
 function showRelics(){
   const pool=shuffle(Object.keys(CARDS).filter(id=>CARDS[id].k==='r'&&!R.cards[id]&&!(R.rush&&id==='bumpking')));if(!pool.length){resumePlay();return}
-  state='cards';curOffer=pool.slice(0,3+(G.ws.relic?1:0)+(R.hero==='sage'?1:0)).map(id=>({id,t:3}));sfx('legend');
+  state='cards';curOffer=pool.slice(0,3+(wsR().relic?1:0)+(R.hero==='sage'?1:0)).map(id=>({id,t:3}));sfx('legend');
   openOv(`<div class="ovT gold">${T('RELIC')}</div><div class="ovS">${R.rush&&!R.bosses?T('Boss Rush: choose a starting relic. It lasts the whole run.'):!R.bosses?T('Choose a starting relic. It lasts the whole run.'):T('The boss dropped a relic. Pick one. It lasts the whole run.')}</div><div class="cards">${curOffer.map(cardHtml).join('')}</div>`);
   document.querySelectorAll('#ovc .card').forEach(b=>b.onclick=()=>{if(!ovReady())return;const o=curOffer[+b.dataset.i];addCard(o.id,3);sfx('relic');flash('255,208,48',.3);resumePlay()});
 }
@@ -248,7 +250,7 @@ function buyDeal(d){
     const win=rnd()<.5+Math.min(.15,S.luck*.003);
     openOv(`<div class="ovT gold">${T('COIN FLIP')}</div><div class="ovS">${T('On the coin: {0}',gd(bet))}</div><div class="reels"><div class="reel coin" id="coin">${ico('gold')}</div></div><div class="jack" id="cRes"></div>`);
     let n=0;const iv=setInterval(()=>{n++;const el=$('coin');if(el)el.style.transform='scaleX('+(n%2?.25:1)+')';sfx('tick',{pitch:1+n*.03,vol:.4});
-      if(n>=16){clearInterval(iv);if(win){R.gold+=bet*2;sfx('jackpot');flash('255,226,90',.3)}else sfx('hurt',{vol:.5});
+      if(n>=16){clearInterval(iv);if(win){R.gold+=bet*2;sfx('reward');flash('255,226,90',.3)}else sfx('hurt',{vol:.5});
         if(el){el.style.transform='';el.innerHTML=ico('gold');el.classList.add(win?'win':'gone')}const r=$('cRes');if(r)r.textContent=win?T('GOLD DOUBLED +{0}',fmt(bet*2)):T('THE RIFT KEEPS IT');
         setTimeout(()=>{if(state==='cards')renderMerchant(win?T('Doubled!'):T('The rift keeps your gold'))},900)}},70);
     return;
@@ -301,7 +303,7 @@ function showChest(){
 /* shared by the chest and the Daily Cache: n face-down toy tiles, the count label, one flip */
 function flipTiles(n){let h='';for(let i=0;i<n;i++)h+=`<div class="flip" id="fl${i}">${ico('mystery')}</div>`;return h}
 function flipTimes(n){const a=[.45];for(let i=0;i<n;i++)a.push(.8+i*.3);return a}
-function flipCount(txt,k,fl){const jk=$('jk');if(!jk)return;jk.textContent=txt;if(k>1){jk.classList.add('pop');if(k===5){sfx('jackpot');if(fl)flash('255,226,90',.3)}else sfx('levelup')}}
+function flipCount(txt,k,fl){const jk=$('jk');if(!jk)return;jk.textContent=txt;if(k>1){jk.classList.add('pop');if(k===5){sfx('reward');if(fl)flash('255,226,90',.3)}else sfx('levelup')}}
 function flipUp(i,ic,cls){const el=$('fl'+i);if(!el)return;el.innerHTML=ico(ic);el.className='flip up '+cls;sfx('pick',{vol:.5,pitch:1+i*.08})}
 
 /* ---------- menu (pause) ---------- */
@@ -420,7 +422,7 @@ function gameOver(){
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length;
   const ovGo=()=>{
   const vo=FSH.claim('overRule')||{};/* 2.0q voice: the boss's phase rule and its parting line (voice.js) */
-  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff9aa0">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)&&!vo.dup?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}${vo.h||''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
+  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${R.stock&&typeof stockChip==='function'?stockChip(0):''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff9aa0">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)&&!vo.dup?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}${vo.h||''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
   ${R.rush?"":`<div class="score">${T('SCORE')} <b>${fmt(score)}</b>${nbs?' <i>'+T('NEW HIGH SCORE')+'</i>':G.bestScore&&!R.daily?` <span>${T('best {0}',fmt(G.bestScore))}</span>`:''}</div>`}
   <div class="earn" id="earn">+0</div>
   <div class="stats s4"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('chain')}</span></div>${R.prMax?`<div class="stat"><b>${R.prMax}</b><span>${T('peak pressure')}</span>${FSH.claim('prPeak',R.prMax)||''}</div>`:`<div class="stat"><b>${R.level}</b><span>${T('level')}</span></div>`}<div class="stat"><b>${fmt(R.dmgDealt)}</b><span>${T('damage')}</span></div></div>
@@ -513,6 +515,7 @@ function relIcons(ids){return ids.map(id=>CARDS[id]?ico(CARDS[id].i):'').join(''
    The play-statistics notice shows on the first launch only; after that it lives in Settings. */
 let telNote=0,hubBack=null;
 function renderHome2(){
+  if(state==='home'&&($('sheet').hidden||$('sheet').dataset.k!=='Heroes')&&!(window.FXA&&FXA.music&&FXA.music.hero===G.hero&&!FXA.music.superOn))hlHero(G.hero);/* hlead: home plays the chosen hero's lead (a rebuild keeps a running arrow preview) */
   if(v2('home'))return homeV2();/* 2.0: the new front door (hangar.js) */
   $('home').className='';
   const h=HEROES[G.hero]||HEROES.nova,run=G.run,fs=forgeStored(),mReady=(G.missions||[]).filter(m=>mProg(m)>=m.n).length;
@@ -615,8 +618,8 @@ function openUpgrades(){
 let sheetClose=null;
 /* title is the English name: it is the key for the translated heading and stays as it is for the checks and the play statistics.
    A sheet that redraws itself (after a purchase, a claim, a switch) keeps its scroll position */
-function openSheet(title,html,onClose){const keep=!$('sheet').hidden&&$('sheet').dataset.k===title?$('shB').scrollTop:0;$('sheet').hidden=false;$('sheet').dataset.k=title;$('shT').textContent=T(title);$('shB').innerHTML=html;$('shG').innerHTML=gd(G.gold);$('shG').style.visibility=/^(Settings|How to play|Update log)$/.test(title)?'hidden':'';$('shB').scrollTop=keep;sheetClose=onClose||null}
-function closeSheet(silent){if($('sheet').hidden)return;const hbk=hubBack;hubBack=null;$('sheet').hidden=true;const f=sheetClose;sheetClose=null;if(!silent&&f)f();if(!silent&&state==='home'){if(hbk)hbk();else renderHome2()}}
+function openSheet(title,html,onClose){if(title!=='Heroes')hlSheetOff();const keep=!$('sheet').hidden&&$('sheet').dataset.k===title?$('shB').scrollTop:0;$('sheet').hidden=false;$('sheet').dataset.k=title;$('shT').textContent=T(title);$('shB').innerHTML=html;$('shG').innerHTML=gd(G.gold);$('shG').style.visibility=/^(Settings|How to play|Update log)$/.test(title)?'hidden':'';$('shB').scrollTop=keep;sheetClose=onClose||null}
+function closeSheet(silent){if($('sheet').hidden)return;hlSheetOff();const hbk=hubBack;hubBack=null;$('sheet').hidden=true;const f=sheetClose;sheetClose=null;if(!silent&&f)f();if(!silent&&state==='home'){if(hbk)hbk();else renderHome2()}}
 $('shX').onclick=()=>{sfx('ui');closeSheet()};
 function openWorkshop(){
   const rows=WS.map(w=>{const l=G.ws[w.id]||0,mx=l>=w.max,c=wsCost(w,l),can=!mx&&G.gold>=c;
@@ -648,7 +651,7 @@ function openHeroes(){
     G.heroes[b.dataset.free]=1;
     G.hero=b.dataset.free;
     save();
-    sfx('jackpot');
+    sfx('reward');
     openHeroes()
   });
   document.querySelectorAll('#shB [data-buy]').forEach(b=>b.onclick=()=>{
@@ -664,7 +667,11 @@ function openHeroes(){
     sfx('buy');
     openHeroes()
   });
+  hlSheet();
 }
+/* hlead: the Heroes sheet plays the chosen hero's lead, a tap on a card that hero's; leaving the sheet goes back to the chosen one */
+function hlSheet(){if(!v2('hlead'))return;hlHero(G.hero,1);const ids=Object.keys(HEROES);document.querySelectorAll('#shB .hcard').forEach((c,i)=>{const id=ids[i];if(id)c.addEventListener('click',()=>hlHero(id,1))})}
+function hlSheetOff(){if(v2('hlead')&&!$('sheet').hidden&&$('sheet').dataset.k==='Heroes')hlHero(state==='home'||!R?G.hero:R.hero)}
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const isYesterday=k=>{const d=new Date();d.setDate(d.getDate()-1);return k===dayKey(d)};
 /* the same date gives the same Rift everywhere: the seed is the calendar date as plain digits, and every list is frozen by id (RIFT_H, RIFT_M, RIFT_C in depth.js) */
@@ -725,7 +732,7 @@ function openForge(){
   openSheet('Star Forge',`<div class="mrow"><div class="nm">${ico('forge')} ${T('Star Forge · level {0}',l)}</div><div class="ovS" style="text-align:left;margin:6px 0">${T('Makes gold while you are away, even when the game is closed. Holds up to 10 hours.')}</div>
   <div class="ft"><span>${l?T('+{0} gold per hour',forgeRate(l)):T('Not built yet')}</span><span>${mx?T('MAX'):l?T('next level: +{0} per hour',forgeRate(l+1)):''}</span></div></div>
   <div class="hbtns" style="margin:10px auto"><button class="btn gold" id="fCol" ${fs>0?'':'disabled'}>${T('Collect {0}',gd(fs,'+'))}</button>${mx?'<button class="btn ghost" id="fUp" disabled>'+T('MAX · the Forge is complete')+'</button>':`<button class="btn ${can?'':'ghost'}" id="fUp">${l?T('Upgrade'):T('Build##forge')} · ${ico('gold')} ${fmt(c)}</button>`}</div>${mx?'<div class="ovS">'+T('The Forge is complete: it stops at level 7. The long goals now are Heat, hero marks and records.')+'</div>':''}`);
-  $('fCol').onclick=()=>{const v=forgeStored();if(v<=0)return;G.gold+=v;G.forge.t=Date.now();save();sfx('jackpot');openForge()};
+  $('fCol').onclick=()=>{const v=forgeStored();if(v<=0)return;G.gold+=v;G.forge.t=Date.now();save();sfx('reward');openForge()};
   $('fUp').onclick=()=>{if(mx)return;if(G.gold<c){sfx('deny');return}const v=forgeStored();G.gold+=v;G.gold-=c;G.forge.lvl++;G.forge.t=Date.now();save();sfx('buy');openForge()};
 }
 function openHow(){
@@ -763,7 +770,7 @@ function openHow(){
   }).join('')}</details>
   <details class="cdx"><summary class="sect">${T('Enemies · {0}/{1} met',Object.keys(EN).filter(k=>G.seen[k]).length,Object.keys(EN).length)}</summary>${Object.keys(EN).map(k=>{
     const e=EN[k];
-    if(!G.seen[k])return`<div class="hw" style="opacity:.55"><div class="ic" style="color:var(--dim)">${ico('mystery')}</div><div><b>???</b> <span style="color:var(--dim);font-size:12px">${e.wt?T('from wave {0}',e.w0):T('rare##seldom seen')}</span><br>${T('Not met yet.')}</div></div>`;
+    if(!G.seen[k])return`<div class="hw" style="opacity:.55"><div class="ic" style="color:var(--dim)">${ico('mystery')}</div><div><b>???</b> <span style="color:var(--dim);font-size:12px">${e.wt||e.lw?T('from wave {0}',e.w0):T('seldom seen')}</span><br>${T('Not met yet.')}</div></div>`;
     return`<div class="hw"><div class="ic">${enPic(k)}</div><div><b style="color:${e.col}">${T(e.name)}</b>${e.w0>1?` <span style="color:var(--dim);font-size:12px">${T('from wave {0}',e.w0)}</span>`:''}<br>${esc(T(e.d))}</div></div>`
   }).join('')}</details>
   <details class="cdx"><summary class="sect">${T('Bosses · {0}/{1} met',BOSSES.filter(b=>G.seen['boss_'+b.id]).length,BOSSES.length)}</summary><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Below 25% health every boss enters a desperate final phase.')}</div>${BOSSES.map((b,i)=>!G.seen['boss_'+b.id]?`<div class="hw" style="opacity:.55"><div class="ic" style="color:var(--dim)">${ico('skull')}</div><div><b>???</b> <span style="color:var(--dim);font-size:12px">${T('wave {0}',(i+1)*10)}</span><br>${T('Not met yet.')}</div></div>`:`<div class="hw"><div class="ic" style="color:${b.col}">${ico('skull')}</div><div><b style="color:${b.col}">${T(b.name)}</b> <span style="color:var(--dim);font-size:12px">${T('wave {0}',(i+1)*10)}</span><br>${esc(T(b.d))}</div></div>`).join('')}</details>
@@ -775,7 +782,7 @@ function openSettings(){
   openSheet('Settings',`<button class="btn" id="sHow" style="width:100%;margin-bottom:12px">${ico('info')} ${T('How to play')}</button><button class="btn" id="sNews" style="width:100%;margin-bottom:12px">${ico('scroll')} ${T('Update log')}<small>${T('Version {0}',VERSION)}</small></button><div class="sect" style="margin-top:0">${ico('globe')} ${T('Language')}</div><div class="seg lgs">${[['auto',T('Auto')]].concat(LANGS.map(l=>[l,LNAME[l]])).map(([v,l])=>`<button data-lang="${v}" class="${lg===v?'on':''}">${l}</button>`).join('')}</div>
   ${DESK?`<div class="sect">${T('Display')}</div><div class="setrow">${T('Window')} <div class="seg"><button id="sFull" class="${full?'on':''}">${T('Fullscreen')}</button><button id="sWin" class="${full?'':'on'}">${T('Windowed')}</button></div></div>`:''}
   <div class="sect">${T('Sound')}</div><div class="setrow">${T('Sound effects')} ${seg('sfx',oo)}</div><div class="setrow">${T('Music')} ${seg('music',[[0,T('Off')],[.4,T('Low##music')],[.7,T('High##music')]])}</div>${IOSDEV?'<div class="ovS" style="text-align:left;margin:0 2px 10px">'+T('No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.')+'</div>':''}
-  <div class="sect">${T('Play##settings')}</div><div class="setrow">${T('Aiming')} ${seg('aim',[['pull',T('Pull back')],['push',T('Push')]])}</div><div class="setrow">${T('Screen shake')} ${seg('shake',oo)}</div><div class="setrow">${T('Damage numbers')} ${seg('nums',oo)}</div><div class="setrow">${T('Screen flashes')} ${seg('flash',[[1,T('Full')],[0,T('Soft')]])}</div>${v2('super')?`<div class="setrow">${T('Super intro')} ${seg('supI',[['auto',T('Auto')],['full',T('Always full')],['quick',T('Quick')],['off',T('Off')]])}</div>`:''}<div class="setrow">${T('Graphics')} ${seg('gfx',[['auto',T('Auto')],['high',T('High##graphics')],['low',T('Low##graphics')]])}</div>${COARSE?`<div class="setrow">${T('Vibration')} ${seg('haptics',oo)}</div><div class="setrow">${T('STORM button')} ${seg('storm',[['L',T('Left')],['R',T('Right')]])}</div>`:''}${NAT?`<div class="setrow">${T('Daily reminder')} <div class="seg"><button id="sRemOn" class="${G.set.remind?'on':''}">${T('On')}</button><button id="sRemOff" class="${G.set.remind?'':'on'}">${T('Off')}</button></div></div>`:''}
+  <div class="sect">${T('Play##settings')}</div><div class="setrow">${T('Aiming')} ${seg('aim',[['pull',T('Pull back')],['push',T('Push')]])}</div><div class="setrow">${T('Screen shake')} ${seg('shake',oo)}</div><div class="setrow">${T('Damage numbers')} ${seg('nums',oo)}</div><div class="setrow">${T('Screen flashes')} ${seg('flash',[[1,T('Full')],[0,T('Soft')]])}</div>${v2('super')?`<div class="setrow">${T('Super intro')} ${seg('supI',[['auto',T('Auto')],['full',T('Always full')],['quick',T('Quick')],['off',T('Off')]])}</div>`:''}<div class="setrow">${T('Graphics')} ${seg('gfx',[['auto',T('Auto')],['high',T('High##graphics')],['low',T('Low##graphics')]])}</div>${typeof winRow==='function'?winRow(seg,oo):''}${COARSE?`<div class="setrow">${T('Vibration')} ${seg('haptics',oo)}</div><div class="setrow">${T('STORM button')} ${seg('storm',[['L',T('Left')],['R',T('Right')]])}</div>`:''}${NAT?`<div class="setrow">${T('Daily reminder')} <div class="seg"><button id="sRemOn" class="${G.set.remind?'on':''}">${T('On')}</button><button id="sRemOff" class="${G.set.remind?'':'on'}">${T('Off')}</button></div></div>`:''}
   <div class="sect">${T('Save backup')}</div><div class="ovS" style="text-align:left">${DESK?T('Your progress is saved on this computer. A save code is a text copy of it: use it as a backup, or to move progress between devices.'):NAT?T('Your progress is saved on this device. A save code is a text copy of it: use it as a backup, or to move progress to another device.'):T('On iPhone, tap Share then <b>Add to Home Screen</b> for full-screen play. The Home Screen app starts with its own empty save, so copy your save code here first and load it there.')}</div>
   <div class="row"><button class="btn" id="sExp">${T('Copy save code')}</button><button class="btn" id="sImp">${T('Load save code')}</button></div>
   <div class="sect">${T('Stats')}</div><div class="ovS" style="text-align:left">${[T('Runs {0}',G.tot.runs),T('Wins {0}',G.wins),T('Kills {0}',fmt(G.tot.kills)),T('Best chain {0}',G.bestChain),T('Bosses {0}',G.tot.bosses),T('Time played {0} min',Math.round(G.tot.time/60)),G.bestScore?T('Best score {0}',fmt(G.bestScore)):'',G.rushWins?T('Boss Rush clears {0}',G.rushWins)+(G.rushTime?' '+T('(best {0})',Math.floor(G.rushTime/60)+':'+String(G.rushTime%60).padStart(2,"0")):''):'',T('Perfect re-flicks {0}',fmt(G.tot.perfects||0))].filter(Boolean).join(' · ')}</div>
@@ -920,7 +927,7 @@ function wireMis(reopen){
     G.missions.splice(i,1);
     G.missions.push(newMission(G.missions.map(x=>x.k).concat(m.k)));
     save();
-    sfx('jackpot');
+    sfx('reward');
     reopen()
   });
 }
@@ -1044,7 +1051,7 @@ setInterval(()=>{if(state==='home'&&$('sheet').hidden&&$('dlg').hidden&&!documen
 
 /* ---------- touch feel: light haptic ticks for flicks, kills and presses (touch devices, when Vibration is on) ---------- */
 (function(){if(!COARSE)return;const W=window,pre=(n,fn)=>{const f=W[n];if(typeof f!=='function')return;W[n]=function(){try{fn.apply(this,arguments)}catch(e){}return f.apply(this,arguments)}};
-  let kt=0;pre('sfx',n=>{if(n==='deny'||n==='empty')hapticN('WARNING');else if(n==='levelup'||n==='buy'||n==='chest')haptic(26);else if(n==='jackpot'||n==='legend')haptic(45)});pre('killEnemy',()=>{const t=performance.now();if(t-kt>120){kt=t;haptic(8)}});pre('pickCard',()=>haptic(24));pre('pickDoor',()=>haptic(24));pre('waveCleared',()=>haptic(30));
+  let kt=0;pre('sfx',n=>{if(n==='deny'||n==='empty')hapticN('WARNING');else if(n==='levelup'||n==='buy'||n==='chest')haptic(26);else if(n==='reward'||n==='legend')haptic(45)});pre('killEnemy',()=>{const t=performance.now();if(t-kt>120){kt=t;haptic(8)}});pre('pickCard',()=>haptic(24));pre('pickDoor',()=>haptic(24));pre('waveCleared',()=>haptic(30));
   document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,.chip');if(b&&!b.disabled&&state!=='play')haptic(8)},true)})();
 
 /* ---------- play statistics hooks: the game's own functions are wrapped here, nothing inside them changes ---------- */

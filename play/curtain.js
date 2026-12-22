@@ -2,7 +2,7 @@
 /* Flickstorm 2.0q "Curtain Call" (lanes QH + QV, PLAN-2.0 7e "P9 extended to every death"). Words and drawing only.
    1. The rule line for every death: when a run ends to anything but a living boss (voice.js keeps those: its 'overRule' handler
       is registered first and wins), the run-over screen (ui.js 'overRule') names the rule of the enemy family or hazard that
-      dealt the final blow and its counterplay (CCR: 19 kinds + 9 hit sources: dark orbs, Storm Eye, Storm Sweep, Spiked and
+      dealt the final blow and its counterplay (CCR: 19 kinds, the Bricklayer (2.0.8) + 9 hit sources: dark orbs, Storm Eye, Storm Sweep, Spiked and
       Volatile elites, Chain Reaction, lava vents, Storm Front, Comet Shower). Always, not only in the first 25 runs. When the
       old kill tip says the same thing (CCR[k].d: 1 = any hit, or the hit sources that repeat it) only the rule line shows.
    2. The Curtain Call: between gameOver() and the run-over screen (ui.js 'overHold'; 2.2 s in all, the old 650 ms gap
@@ -43,6 +43,7 @@ const CCR={
   lurker:{s:N_('Sentries stand still while you are fast and rush you when you slow down or aim. Keep moving.'),d:1},
   bastion:{s:N_("A Bastion's dome shields every enemy inside it. Break the Bastion first."),d:1},
   mortar:{s:N_('Mortars lob shells at marked circles. Leave the circle, or be fast when it bursts.'),d:1},
+  mason:{s:N_('Bricklayers rebuild broken forts and hurt a slow comet that bumps them. Break the cart first, or knock the fort flat.'),d:1},
   dark:{s:N_('Purple dark orbs cannot be smashed and hurt even at full speed. Steer around them.'),d:1},
   eye:{s:N_('From Pressure 18, dark orbs bend toward you for a moment. Turn hard across their path.'),d:1},
   sweep:{s:N_("At Pressure 20, a Seer's beam stays lit and turns after you. Keep flying ahead of it."),d:1},

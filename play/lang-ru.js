@@ -44,7 +44,7 @@ FSL.ru={
 'Phantom':'Фантом',
 'Fades out every few seconds. While faded it cannot be hit or hurt you. Time your shot.':'Каждые несколько секунд исчезает. В это время его нельзя ударить, и он не может ранить тебя. Выбирай момент для броска.',
 'Bounty':'Беглец',
-'Rare and quick. Catch it before it escapes for a pile of gold.':'Появляется нечасто и движется быстро. Поймай его, пока не сбежал, и получишь кучу золота.',
+"Quick and shy. Catch it before it escapes for a pile of gold.":"Быстрый и робкий. Поймай его, пока не сбежал, и получишь кучу золота.",
 'Convoy':'Конвой',
 'A line of linked segments that follows its lead piece. Break it in the middle and the back part carries on by itself.':'Цепь сегментов, идущая за головным. Разбей её посередине, и задняя часть поедет дальше сама.',
 'Foundry':'Литейня',
@@ -744,7 +744,7 @@ FSL.ru={
 'Relics':'Реликвии',
 'Enemies · {0}/{1} met':'Враги · встречено {0}/{1}',
 'from wave {0}':'с волны {0}',
-'rare##seldom seen':'появляется нечасто',
+'seldom seen':'появляется нечасто',
 'Not met yet.':'Ещё не встречен.',
 'Bosses · {0}/{1} met':'Боссы · встречено {0}/{1}',
 'Below 25% health every boss enters a desperate final phase.':'Когда здоровья меньше 25%, каждый босс переходит в отчаянную последнюю фазу.',
@@ -1190,6 +1190,7 @@ FSL.ru={
 /* 1.2.6 pressure */
 "PRESSURE MAX":"ДАВЛЕНИЕ МАКС.",
 "PRESSURE {0}":"ДАВЛЕНИЕ {0}",
+"Starts at Pressure {0}":"Старт на Давлении {0}",
 "PRESSURE EASED TO {0}":"ДАВЛЕНИЕ СНИЖЕНО ДО {0}",
 "<b>Pressure</b> rises after every wave you clear without losing a heart: more enemies, faster, more score. Losing hearts eases it.":"<b>Давление</b> растёт после каждой волны без потери сердец: больше врагов, они быстрее, больше очков. Потеря сердец его снижает.",
 "peak pressure":"пик давления",
@@ -1463,6 +1464,43 @@ FSL.ru={
 "Get LEVELED! on 10 forts":"Снеси 10 крепостей до основания",
 "Maelstrom":"Смерч",
 "Set off a MAELSTROM RELEASE":"Выпусти РАЗРЯД уровня СМЕРЧ",
+/* 2.0.14 update log (Heroes with weight, arenas with intent) */
+"Heroes with weight, arenas with intent":"Герои с весом, арены с замыслом",
+"Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.":"Каждый герой бьёт по-своему: Titan — тяжёлые удары и сильная тряска, Volt — лёгкие быстрые щелчки, Rico отскакивает с резиновым «бойнг».",
+"Every hero plays the melody on its own instrument, an octave higher during a Super. Tap a hero on the Heroes sheet to hear it.":"Каждый герой играет мелодию на своём инструменте, на октаву выше во время Супера. Нажми на героя в списке героев, чтобы услышать.",
+"Arenas build up piece by piece in front of you, vents, ice and portals light the floor, and a fort bumper guards its nearest tower.":"Арены собираются у тебя на глазах по частям, жерла, лёд и порталы подсвечивают пол, а отбойник крепости прикрывает ближнюю башню.",
+/* 2.0.13 update log (Hits fly, two new ways to play) */
+"Hits fly, two new ways to play":"Игрушки летят, два новых способа играть",
+"Smash a toy at speed and it flies off your hit like a pool ball, popping where it meets the wall. Sparks follow your flick.":"Сбей игрушку на скорости, и она отлетит, как бильярдный шар, и лопнет у стенки. Искры летят вслед за броском.",
+"New omen, Bank First: hits before you bank off a wall deal half damage, banked hits +10%. Your comet rims up once it has banked.":"Новое знамение «Сначала от стенки»: до отскока от стены удары наносят половину урона, после отскока +10%. После отскока у кометы появляется обвод.",
+"Stock comet: after your first win, turn the Workshop off for a factory-fresh comet. Your best Stock wave is kept for each hero.":"Заводская комета: после первой победы отключи Мастерскую и играй новой кометой с завода. Лучшая волна сохраняется для каждого героя.",
+/* 2.0.12 update log (Bosses wind up, rematches bite back) */
+"Bosses wind up, rematches bite back":"Боссы замахиваются, реванши жёстче",
+"Bosses wind up before every attack: the Carrier lights its bays, Prism Warden and the Vortex coil toward you. The volleys hit harder.":"Боссы замахиваются перед каждой атакой: Носитель зажигает свои отсеки, Страж призмы и Воронка сжимаются в твою сторону. Залпы стали сильнее.",
+"During a phase warning a boss crouches low, then springs up as the new phase begins.":"Во время предупреждения о фазе босс приседает, а с началом новой фазы подпрыгивает.",
+"From wave 50, returning bosses bring their OVERDRIVE rule from the start: a REMATCH. From wave 90 it runs at full strength.":"С 50-й волны вернувшиеся боссы с самого начала включают правило ФОРСАЖА: это РЕВАНШ. С 90-й волны — в полную силу.",
+"Quick Start now starts at a higher Pressure if your record is high (up to 10), so wave 11 is no longer a breather.":"Быстрый старт теперь начинается с более высоким Давлением, если твой рекорд высок (до 10), так что 11-я волна больше не передышка.",
+/* 2.0.11 update log (Comets come apart, bosses build up) */
+"Comets come apart, bosses build up":"Комета разлетается, боссы набирают ход",
+"When a run ends, your comet cracks apart: its build pieces fly away from the hit and land around the toy that got you.":"Когда забег кончается, комета раскалывается: её детали разлетаются прочь от удара и падают вокруг игрушки, которая тебя сбила.",
+"In STORM and Supers your comet keeps its own colour instead of flashing. The rainbow rides on its flames, its trail and a slow ring.":"В STORM и во время суперударов комета сохраняет свой цвет и не мигает. Радуга теперь в её пламени, следе и медленном кольце.",
+"Boss music now follows the fight: it goes quiet at each warning, then turns bolder at ENRAGED, sparser at DESPERATION, higher at OVERDRIVE.":"Музыка босса следует за боем: затихает при каждом предупреждении, потом звучит смелее В ЯРОСТИ, скупее в ОТЧАЯНИИ и выше на ФОРСАЖЕ.",
+/* 2.0.10 update log (Bosses open up, toys squash) */
+"Bosses open up, toys squash":"Боссы раскрываются, игрушки сплющиваются",
+"Bosses shrug off most hits. After a boss moves, a bank shot or a falling tower, a white ring shrinks around it: hit it then for big damage.":"Боссы теперь держат почти любой удар. Сразу после хода босса, удара с отскоком или падения башни вокруг него сжимается белое кольцо: бей тогда, урон будет большим.",
+"Toys squash flat along the line of your hit and spring back. A knocked-out toy flashes white for a moment before it pops.":"Игрушки сплющиваются по линии удара и пружинят обратно. Выбитая игрушка на миг вспыхивает белым, а потом лопается.",
+"Your comet squashes against the walls, bumpers and toys it bounces off.":"Комета сплющивается о стены, бамперы и игрушки, от которых отскакивает.",
+"Rewards now sound like a warm toy knock and a chord.":"Награды теперь звучат как стук игрушки и тёплый аккорд.",
+/* 2.0.9 update log (Toys you can hear, and winter lights) */
+"Toys you can hear, and winter lights":"Игрушки со звуком и зимние огни",
+"Every toy now sounds like what it is made of: plastic clicks, rubber thumps, wood knocks, tin clanks, crystal rings and felt puffs.":"Каждая игрушка теперь звучит как свой материал: пластик, резина, дерево, жесть, хрусталь или фетр, у каждого свой звук.",
+"Hits and knockouts carry more weight, so they still land on a phone speaker.":"Удары и нокауты стали весомее, их слышно даже в динамике телефона.",
+"Winter lights: until 6 January a string of small lights glows around the arena and the forts wear snow. You can turn it off in Settings.":"Зимние огни: до 6 января вокруг арены мерцает гирлянда огоньков, а на крепостях лежит снег. Отключить можно в настройках.",
+/* 2.0.8 update log (A new toy: the Bricklayer) */
+"A new toy: the Bricklayer":"Новая игрушка: Каменщик",
+"New from wave 8: the Bricklayer, a little crane cart that puts broken bricks back into a fort, one every second and a half.":"Новое с волны 8: Каменщик, тележка с краном, ставит выбитые кирпичи обратно в крепость, по одному каждые полторы секунды.",
+"Break the cart first, or knock the whole fort flat in one flight so it has nothing left to build.":"Разбей тележку первой или снеси всю крепость за один полёт, чтобы ему нечего было строить.",
+"How to play lists it once you have met it.":"В «Как играть» он появится, как только ты его встретишь.",
 /* 2.0.7 update log (Every wave, a fresh arena) */
 "Every wave, a fresh arena":"Каждая волна, новая арена",
 "From wave 3, every wave gets a fresh bumper layout built from its land's own pieces, so no two waves play the same.":"С 3-й волны каждая волна получает новую расстановку бамперов из деталей своего края, и двух одинаковых волн не бывает.",
@@ -1831,4 +1869,35 @@ FSL.ru={
 "Lava vents glow before they erupt. Never stop on a glowing vent.":"Лавовые гейзеры светятся перед извержением. Никогда не останавливайся на светящемся.",
 "From Pressure 15, a stone falls where you are every few seconds. Keep moving, or be fast when it lands.":"С Давления 15 каждые несколько секунд туда, где ты, падает камень. Двигайся или лети быстро, когда он упадёт.",
 "In a Comet Shower, stones fall on the marks. Stay off the marks, or be fast when one lands.":"В Кометном дожде камни падают на метки. Держись от меток подальше или лети быстро, когда камень упадёт.",
+/* 2.0.8 mason */
+"Bricklayer":"Каменщик",
+"Rebuilds broken forts. Break it first, or knock the fort flat.":"Чинит разбитые крепости. Разбей его первым или снеси крепость целиком.",
+"Bricklayers rebuild broken forts and hurt a slow comet that bumps them. Break the cart first, or knock the fort flat.":"Каменщики отстраивают разбитые крепости и ранят медленную комету, которая в них врезается. Сначала разбей тележку или снеси крепость до основания.",
+"From wave 8 a little cart with a lifting arm may roll up to a broken fort and put its blocks back, one every second and a half. Break it first, or knock the whole fort flat: a fort that is down gives it nothing to build.":"С 8-й волны к разбитой крепости может подкатить тележка с подъёмной стрелой и ставить блоки обратно, по одному каждые полторы секунды. Разбей её первой или снеси всю крепость: от снесённой крепости ей строить нечего.",
+/* winter (flag winter) */
+"Winter lights":"Зимние огни",
+/* open (flag open): the Open Moment */
+"Bosses are tough most of the time. Right after a boss moves, after a bank shot off 2 bounces, or when a tower falls on it, a white ring shrinks around it: hit it then for big damage.":"Боссы почти всегда крепкие. Сразу после приёма босса, после удара с 2 отскоками или когда на него падает башня, вокруг него сжимается белое кольцо: бей в этот момент, чтобы нанести большой урон.",
+/* rematch (flag rematch): the Returning Boss Rule */
+"REMATCH":"РЕВАНШ",
+"<b>REMATCH.</b> In endless, from wave 50 a boss you meet again runs its OVERDRIVE rule from its entrance at half rate, and at full rate from its OVERDRIVE notch. From wave 90 it runs at full rate from the start.":"<b>РЕВАНШ.</b> В бесконечном режиме с волны 50 босс, которого вы встречаете снова, включает своё правило ФОРСАЖА с самого появления вполсилы, а в полную силу с отметки ФОРСАЖА. С волны 90 правило работает в полную силу с самого начала.",
+/* bankf (flag bankf): the Bank First omen */
+"Bank First":"Сначала от стенки",
+"Banked hits +10% damage":"Удары после отскока: +10% урона",
+"Hits before a bank deal half damage":"Удары до отскока наносят половину урона",
+"BANK IT!":"В СТЕНКУ!",
+/* stock (flag stock): the Stock comet switch */
+"Stock comet":"Заводская комета",
+"Workshop off: a factory-fresh comet. Your upgrades stay, they just sit this run out.":"Мастерская выключена: комета прямо с завода. Улучшения остаются, просто пропускают этот забег.",
+"STOCK":"ЗАВОД",
+"Stock":"Завод",
+"Best Stock run: wave {0}":"Лучший заводской забег: волна {0}",
+/* heft (flag heft): how each hero hits, on the Heroes sheet */
+"Even, steady hits":"Ровные, уверенные удары",
+"Hot, crackling hits":"Горячие, трескучие удары",
+"Light, quick hits":"Лёгкие, быстрые удары",
+"Heavy hits":"Тяжёлые удары",
+"Springy hits that love a bank":"Упругие удары, любят отскок",
+"Soft, clear hits":"Мягкие, звонкие удары",
+"Odd, clicky hits":"Странные, щёлкающие удары",
 };

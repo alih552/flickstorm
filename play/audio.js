@@ -20,6 +20,17 @@
  *                             From gear 5 the battle layers follow the gear too (1.2.44): up to +0.3 intensity for the
  *                             layers (bass, lead and 16th arp enter earlier), offbeat 16th hats, a brighter arp, and from
  *                             gear 16 a snare fill every 4 bars. Gear 0-4 sounds exactly as before. Boss: brighter arp.
+ *   music.setSection(n, id)   Boss phases change the music (2.0, flag bmus): 0 = as before, 1 ENRAGED (lead in, an octave
+ *                             up, 16th hats, boss id's one-bar figure every other bar), 2 DESPERATION (snare, pad and the
+ *                             2/4 kicks out, arp filter at 60%, straight 16th bass, the figure every bar), 3 OVERDRIVE (the
+ *                             key up a semitone, sfx Q.kr/Q.key with it, a 16th snare roll every second bar, a crash every
+ *                             4th, the figure an octave up). Lands on the next beat like setDrive; setMode resets it to 0.
+ *   music.setBreath(on)       While a boss tell plays: arp, lead, bass, sparkles and the echo return release over 60 ms on
+ *                             the next beat (kick, pad and the other drums keep playing); off brings them back in 30 ms.
+ *   music.setHero(id, pv)     Hero lead (2.0, flag hlead): the lead melody plays on hero id's instrument (HLEAD) from the
+ *                             next note; 'nova' or null = the land's own lead. pv (the hero sheet): the menu plays the lead
+ *                             in every bar for the next 8 bars, so the hero is heard at once.
+ *   music.setSuper(on)        While a Super runs: battle and boss music double the lead an octave up at -6 dB.
  *   setVolumes(sfx01, mus01)  0..1 each (squared for a perceptual curve). Nothing is persisted.
  *   ctx                       The AudioContext, or null before unlock().
  *
@@ -44,7 +55,7 @@
   var DRIVE_STEP = 0.01, DRIVE_MAX = 20;  // Pressure you can hear: +1% tempo per gear in battle/boss
 
   // Desired state, remembered before unlock() and applied when the engine is built.
-  var want = { music: false, mode: 'menu', I: 0, biome: 0, slow: false, low: false, drive: 0, sfxV: 1, musV: 1 };
+  var want = { music: false, mode: 'menu', I: 0, biome: 0, slow: false, low: false, drive: 0, sfxV: 1, musV: 1, sec: 0, fig: null, br: false, hero: null, sup: false };
   var E = null;            // realtime engine
   var listening = false;
   // iPhone and iPad (also an iPad that calls itself a Mac). Their web audio can stay silent after the app has been in the
@@ -115,6 +126,14 @@
       var u = (i / (n - 1)) * 4 - 2, a = Math.abs(u), y = a < 0.8 ? a : 0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2);
       c[i] = u < 0 ? -y : y;
     }
+    return c;
+  }
+  // Body bus curve (flag mat): soft and a little lopsided, so a 220-350 Hz body grows 2nd and 3rd harmonics (500-800 Hz).
+  // Small-signal gain 1, silence stays silence.
+  function bodyCurve() {
+    var n = 2049, c = new Float32Array(n), k = 2.2, b = 0.35, tb = Math.tanh(b), s = k * (1 - tb * tb);
+    for (var i = 0; i < n; i++) { var x = (i / (n - 1)) * 2 - 1; c[i] = (Math.tanh(k * x + b) - tb) / s; }
+    c[(n - 1) / 2] = 0;
     return c;
   }
   function driveCurve(k) {
@@ -190,6 +209,11 @@
     var vIn = e.vIn = gn(ac, 0.6), cv = ac.createConvolver(), vRet = gn(ac, 0.42);
     cv.buffer = irBuf(ac, e.sr, 1.3, 0.7);
     vIn.connect(cv); cv.connect(vRet); vRet.connect(vol);
+
+    // Body bus (flag mat): the impact body layer is saturated here, once, instead of per voice.
+    var bIn = e.bodyIn = gn(ac, BODY_DRIVE), bws = ac.createWaveShaper(), bOut = gn(ac, 1 / BODY_DRIVE);
+    bws.curve = bodyCurve(); bws.oversample = 'none';
+    bIn.connect(bws); bws.connect(bOut); bOut.connect(inp);
   }
 
   // Live sfx voices, counted by scheduled end time.
@@ -238,7 +262,8 @@
   }
 
   // Filtered noise voice from a shared looped buffer. f2: exponential filter sweep target.
-  function noise(t, v, a, d, type, f, f2, q, rate, out, buf) {
+  // off: start point in the buffer (s); the old voices leave it out and draw it from R()
+  function noise(t, v, a, d, type, f, f2, q, rate, out, buf, off) {
     if (!(v > 0.00001)) return;
     var ac = S.ac, s = ac.createBufferSource(), fl = flt(ac, type, fcl(f), q || 0.7), g = ac.createGain(), end = t + a + d + 0.02;
     s.buffer = buf || S.nb; s.loop = true; s.playbackRate.value = rate || 1;
@@ -246,7 +271,7 @@
     if (f2 > 0) fl.frequency.exponentialRampToValueAtTime(fcl(f2), t + a + d);
     env(g.gain, t, v, a, d);
     s.connect(fl); fl.connect(g); wire(g, out);
-    s.start(t, R() * 0.9); s.stop(end);
+    s.start(t, off != null ? off : R() * 0.9); s.stop(end);
     fin(s, [fl, g], end);
   }
 
@@ -336,7 +361,7 @@
     crit: [0.045, 0, 0.12, 6], bigkill: [0.06, 1, 0.1, 0], explode: [0.05, 1, 0.12, 0], zap: [0.05, 0, 0.15, 7],
     burn: [0.05, 0, 0.2, 7], xp: [0.02, 0, 0.12, 5], coin: [0.035, 0, 0.1, 7], levelup: [0.3, 1, 0, 8],
     card: [0.05, 1, 0.05, 8.5], pick: [0.15, 1, 0, 3], legend: [0.4, 1, 0, 0], tick: [0.018, 1, 0.02, 4],
-    jackpot: [0.5, 1, 0, 1.5], hurt: [0.12, 1, 0.05, 0], shield: [0.08, 1, 0.1, 1], heal: [0.15, 1, 0.1, 5.5],
+    reward: [0.5, 1, 0, 1.5], hurt: [0.12, 1, 0.05, 0], shield: [0.08, 1, 0.1, 1], heal: [0.15, 1, 0.1, 5.5],
     focusIn: [0.08, 1, 0.1, 3.5], focusOut: [0.06, 1, 0.1, 5.5], charge: [0.06, 1, 0.1, 5], empty: [0.08, 1, 0.1, 4],
     spawn: [0.06, 0, 0.15, 3.5], shot: [0.04, 0, 0.15, 3.5], parry: [0.04, 0, 0.12, 5], laserCharge: [0.2, 1, 0, 4],
     laser: [0.15, 1, 0.1, 0], bossIntro: [0.8, 1, 0, 0], bossDie: [0.8, 1, 0, 0], waveStart: [0.4, 1, 0, 0],
@@ -345,14 +370,132 @@
     portal: [0.1, 1, 0.06, 2], vent: [0.1, 1, 0.12, -3], ventWarn: [0.06, 1, 0.25, 3], inhale: [0.8, 1, 0, -3],
     relic: [0.5, 1, 0, 4], door: [0.25, 1, 0, -1], drain: [0.08, 1, 0.1, 6], shieldBreak: [0.06, 1, 0.1, 4],
     blink: [0.05, 0, 0.15, 7], fade: [0.05, 0, 0.2, 3],
+    pcClack: [0.05, 0, 0.06, 3],   // intent.js: a table piece lands (one per piece, quiet)
     chainStep: [0.05, 1, 0.05, 3], spark: [0.08, 1, 0.05, 3], tally: [0.03, 1, 0.04, 6], tallyEnd: [0.12, 1, 0, 3], riser: [0.3, 1, 0, 3],
     sp_shower: [0.8, 1, 0, 0], sp_still: [0.8, 1, 0, 0], sp_vault: [0.8, 1, 0, 0], sp_bumps: [0.8, 1, 0, 0], sp_flow: [0.8, 1, 0, 0],
-    bt_queen: [0.8, 1, 0, 1], bt_prism: [0.8, 1, 0, 3], bt_eclipse: [0.8, 1, 0, 2], bt_maw: [0.8, 1, 0, -1], echoRise: [0.07, 0, 0.15, 4],
+    bt_queen: [0.8, 1, 0, 1], bt_prism: [0.8, 1, 0, 3], bt_eclipse: [0.8, 1, 0, 2], bt_maw: [0.8, 1, 0, -1], echoRise: [0.07, 0, 0.15, 4], brIn: [0.2, 0, 0.1, -6],
     pullMax: [0.08, 1, 0.1, 4], fullPull: [0.05, 1, 0.08, 1], heartbeat: [0.3, 1, 0, 2], breathIn: [0.5, 1, 0, 3],
-    whiz: [0.12, 1, 0.12, 4], aww: [0.5, 1, 0, 3], flood: [1, 1, 0, 0]
+    whiz: [0.12, 1, 0.12, 4], aww: [0.5, 1, 0, 3], flood: [1, 1, 0, 0],
+    apThump: [0.3, 1, 0, 2], apCrack: [0.3, 1, 0, 13], apTick: [0.015, 1, 0.04, 3],
+    // Hero weight (heft.js, flag heft): one short layer under the hero comet's own contacts, droppable, never Nova's
+    hfThud: [0.04, 0, 0.12, 0], hfTick: [0.03, 0, 0.12, 0], hfHiss: [0.04, 0, 0.12, 0], hfBoing: [0.05, 0, 0.1, 0],
+    hfChime: [0.06, 0, 0.15, 0], hfClick: [0.03, 0, 0.12, 0]
   };
   (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
   var PENT = [0, 3, 5, 7, 10];   // minor pentatonic over the biome's tonic
+
+  /* 2.0q P7c (flag mat): every toy sounds like what it is made of. The game passes opts.mat (a MATS name), opts.mv (variant
+     0..3, picked by a counter so a material never plays the same variant twice in a row) and folds the toy's size into
+     opts.pitch. hit, kill and bigkill then play the material voice: k 0 a comet hit (instead of the plain hit), 1 a kill
+     (under the chain pop, instead of its click), 2 a big kill (under the big pop, a little lower). Without opts.mat every
+     voice is exactly as before. */
+  var MATS = { plastic: 1, rubber: 2, wood: 3, tin: 4, crystal: 5, felt: 6 };
+  var MTMP = [], MVN = {}, MVL = {};
+  // The variant is picked in play(), after the repeat and cap checks (a dropped sound picks nothing), per material and per sound
+  // (hit, kill, bigkill): the last one + 1..3 from a hash of a counter, so it never repeats and does not walk round in order.
+  function mvPick(mt, name) {
+    var key = mt * 3 + (name === 'hit' ? 0 : name === 'kill' ? 1 : 2), n = MVN[key] = (MVN[key] || 0) + 1, l = MVL[key];
+    var h = Math.imul(n ^ 0x5bd1e995, 0x85ebca6b) >>> 0;
+    h = (h ^ (h >>> 13)) >>> 0;
+    var v = l == null ? h % 4 : (l + 1 + h % 3) % 4;
+    MVL[key] = v;
+    return v;
+  }
+  // The new layers (materials and the body) draw their noise start points from this private generator (mulberry32), never
+  // from Math.random, so with sound on they leave the game's random stream exactly as before.
+  var MSEED = 0x2f6b1d35;
+  function mrnd() {
+    MSEED = MSEED + 0x6D2B79F5 | 0;
+    var t = Math.imul(MSEED ^ MSEED >>> 15, 1 | MSEED);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  function mnz(t, v, a, d, type, f, f2, q, rate, out) { noise(t, v, a, d, type, f, f2, q, rate, out, null, mrnd() * 0.9); }
+  // level of each material's layer for [hit, kill, bigkill], set so that through a phone-speaker model no material hit or kill
+  // is quieter than the plain voice it replaces, while the full-range level moves little (spkchk MAT_BARS)
+  var MG = [null, [1.45, 0.36, 0.8], [1.1, 0.18, 0.6], [1.35, 0.3, 0.8], [1.35, 0.31, 0.8], [1.25, 0.38, 0.8], [1.5, 0.28, 0.8]];
+  var MV = [[1, 1], [1.12, 0.92], [0.9, 1.1], [1.24, 1.04]];   // per variant: pitch, spread of the upper partial
+  function matV(t, q, o, k) {
+    // Only the attack counts against the voice caps, never more than the layers it replaces did, so a ringing tin or crystal
+    // tail cannot keep coin, xp or a pickup out: a hit counts its layers up to 0.1 s (the plain hit's longest), a kill one
+    // 0.05 s entry (the click it replaces), a big kill nothing extra (its own layers are counted).
+    var keep = S.cur || S.live, i;
+    S.cur = MTMP; MTMP.length = 0;
+    matL(t, q, o, k);
+    S.cur = keep;
+    if (k === 0) for (i = 0; i < MTMP.length; i++) keep.push(Math.min(MTMP[i], t + 0.1));
+    else if (k === 1) keep.push(t + 0.0485);
+    MTMP.length = 0;
+  }
+  function matL(t, q, o, k) {
+    // q.mp: the toy's size pitch (only this layer reads it, so the chain pop and the big kill's bell stay on the biome's key);
+    // q.P: the hit's own small pitch wobble, narrowed
+    var v = MV[q.mv & 3], P = q.mp * (1 + (q.P - 1) * 0.35) * v[0] * (k === 2 ? 0.8 : 1), w = v[1], L = k ? 1.25 : 1;
+    var g = q.g * MG[q.mt][k];
+    switch (q.mt) {
+      case 1:   // hard plastic: a bright click over a hollow knock
+        tone(t, 'triangle', 1300 * P, 0.07 * g, 0.001, 0.03 * L, 1100 * P, 0.03, o);
+        tone(t, 'sine', 620 * P * w, 0.08 * g, 0.001, 0.05 * L, 480 * P, 0.05, o);
+        mnz(t, 0.06 * g, 0.0005, 0.016, 'bandpass', 2900 * P, 0, 1.8, 1, o);
+        break;
+      case 2:   // rubber: a soft low boing that bends up, no click
+        tone(t, 'sine', 250 * P, 0.13 * g, 0.004, 0.09 * L, 380 * P * w, 0.05, o);
+        tone(t, 'triangle', 420 * P * w, 0.06 * g, 0.004, 0.06 * L, 640 * P, 0.05, o);
+        mnz(t, 0.04 * g, 0.002, 0.035, 'lowpass', 900 * P, 400 * P, 0.9, 1, o);
+        break;
+      case 3:   // wood: two damped modes of a block and a short dry tap
+        tone(t, 'sine', 540 * P, 0.1 * g, 0.001, 0.06 * L, 0, 0, o);
+        tone(t, 'triangle', 1296 * w * P, 0.04 * g, 0.001, 0.035 * L, 0, 0, o);
+        mnz(t, 0.06 * g, 0.0005, 0.014, 'bandpass', 1700 * P, 0, 1.4, 1, o);
+        break;
+      case 4:   // tin: an inharmonic ring that hangs on a little
+        fm(t, 1750 * P, 1.41 * w, 1.1, 0.045 * g, 0.001, 0.16 * L, o);
+        tone(t, 'triangle', 880 * P, 0.05 * g, 0.001, 0.05 * L, 700 * P, 0.05, o);
+        mnz(t, 0.04 * g, 0.0005, 0.012, 'highpass', 3500, 0, 0.7, 1.2, o);
+        break;
+      case 5:   // crystal: two glassy partials and a tiny glint
+        tone(t, 'sine', 2500 * P, 0.04 * g, 0.001, 0.22 * L, 0, 0, o);
+        tone(t, 'sine', 6900 * w * P, 0.014 * g, 0.001, 0.1 * L, 0, 0, o);
+        tone(t, 'triangle', 1250 * P, 0.035 * g, 0.001, 0.04, 0, 0, o);
+        mnz(t, 0.03 * g, 0.0005, 0.01, 'highpass', 5000, 0, 0.7, 1.2, o);
+        break;
+      default:  // felt: a muffled thud, no click
+        mnz(t, 0.1 * g, 0.002, 0.06 * L, 'lowpass', 1100 * P, 450 * P, 0.8, 0.9, o);
+        tone(t, 'sine', 250 * P * w, 0.1 * g, 0.003, 0.06 * L, 160 * P, 0.05, o);
+    }
+  }
+
+  /* Heavy hits on a phone speaker (flag mat; BACKLOG 20 Dec item 5 Part A). Each IMPACT voice gets one shared body:
+     band-passed noise plus a short tone, centre 220-350 Hz by size (towers and bosses 220, Motes and small hits 350), Q 1.2,
+     40-120 ms, through the body bus's soft saturation. IMPACT: name -> [size 0..1 (-1: the caller's opts.size), body gain, decay s, trim of the voice's own layers].
+     The body rides on its voice: it is not counted as extra live voices (so it cannot push another sound out), and it is
+     left out when the mix is already busy. Danger, UI, coin and pickup voices have no entry and are untouched. */
+  var IMPACT = {
+    hit: [-1, 0.35, 0.06, 0.85], kill: [-1, 0.11, 0.05, 0.9], crit: [0.2, 0.2, 0.04, 1], bigkill: [-1, 6, 0.1, 1],
+    explode: [-1, 4, 0.11, 0.7], bounce: [0.1, 0.5, 0.05, 0.7], bumper: [0.3, 0.5, 0.05, 0.7], shockwave: [0.8, 1, 0.1, 0.85],
+    bossDie: [1, 0.85, 0.12, 0.7], brick: [0.5, 0.1, 0.05, 0.85], topple: [1, 0.1, 0.12, 0.85], rubble: [0.4, 0.05, 0.04, 0.95],
+    bonk: [0.3, 0.35, 0.05, 0.85], blkThud: [1, 2, 0.1, 1], leveled: [0.9, 2, 0.1, 0.85], b2boom: [1, 1, 0.12, 1],
+    b2thud: [1, 0.5, 0.09, 1], b2smash: [1, 4, 0.12, 0.85], b2crush: [1, 0.05, 0.12, 1], supBoom: [1, 3, 0.12, 1],
+    supSlam: [1, 4, 0.12, 1]
+  };
+  var BODY = false, BODY_DRIVE = 4, BODY_BUSY = 30, NOCOUNT = [];
+  // heft.js layers: skipped under load (BODY_BUSY); like the body layer they never count against the voice caps (NOCOUNT), so
+  // they cannot keep a later sound out; no business heat
+  function hfL(t, q, f) {
+    var keep = S.cur || S.live;
+    S.busy = Math.max(0, S.busy - 1);
+    if (S.live.length + S.liveHi.length >= BODY_BUSY) return;
+    S.cur = NOCOUNT;
+    f(q.P, q.g, q.out || bus(0));
+    S.cur = keep; NOCOUNT.length = 0;
+  }
+  function body(e, b, t, q) {
+    var z = b[0] < 0 ? q.sz : b[0], fc = 350 - 130 * z, g = b[1] * q.g, d = b[2], out = e.bodyIn || e.inp, keep = e.cur;
+    e.cur = NOCOUNT;
+    mnz(t, 0.16 * g, 0.002, d, 'bandpass', fc, fc * 0.85, 1.2, 1, out);
+    tone(t, 'sine', fc * 1.06, 0.2 * g, 0.002, d * 0.8, fc * 0.9, d, out);
+    e.cur = keep; NOCOUNT.length = 0;
+  }
 
   // q: P pitch mult, g gain (vol * anti-fatigue), sz size, cb combo, out fixed pan bus or null,
   //    kr ratio that moves C-major jingles into the biome's key, key tonic Hz (330..660) for kill/xp scales.
@@ -373,6 +516,7 @@
     },
     hit: function (t, q) {
       var P = q.P, g = q.g, o = q.out || rpan();
+      if (q.mt) { matV(t, q, o, 0); return; }
       noise(t, 0.13 * g, 0.001, 0.07, 'lowpass', 3200 * P, 500 * P, 1.2, 0.9, o);
       tone(t, 'sine', 240 * P, 0.11 * g, 0.002, 0.08, 95 * P, 0.07, o);
       tone(t, 'square', 130 * P, 0.04 * g, 0.001, 0.05, 70 * P, 0.05, S.dirt);
@@ -389,7 +533,7 @@
         w *= w;
         if (w > 0.05) tone(t, k ? 'sine' : 'triangle', fk * 0.8, 0.055 * w * g, 0.0015, d * (1 - 0.15 * k), fk, 0.016, o);
       }
-      noise(t, 0.05 * g, 0.0005, 0.028, 'bandpass', 2200 * q.P, 700 * q.P, 1.1, 1, o);
+      if (q.mt) matV(t, q, o, 1); else noise(t, 0.05 * g, 0.0005, 0.028, 'bandpass', 2200 * q.P, 700 * q.P, 1.1, 1, o);
       if (tier && (n & 1) === 0) shard(t + 0.012, Math.min(9000, f * 8), (0.004 + 0.002 * tier) * g, 0.05 + 0.02 * tier, o);
     },
     crit: function (t, q) {
@@ -408,6 +552,7 @@
       noise(t, 0.04 * g, 0.001, 0.08, 'highpass', 4000, 0, 0.7, 1.2, o);
       for (var i = 0; i < 3; i++) shard(t + R() * 0.05, (1800 + R() * 2400) * P, 0.012 * g, 0.08 + R() * 0.06);
       bell(t + 0.05, q.key * 4 * q.P, 0.016 * g, 0.18, o);
+      if (q.mt) matV(t, q, o, 2);
     },
     explode: function (t, q) {
       var z = q.sz, P = q.P * (1.15 - 0.3 * z), k = (0.6 + 0.6 * z) * q.g;
@@ -516,6 +661,13 @@
       tone(t, 'sawtooth', 83 * P, 0.03 * g, 0.7, 0.25, 41.5 * P, 0.9, 0, 600);
       tone(t, 'sine', 60 * P, 0.1 * g, 0.75, 0.25, 32 * P, 0.95);
       tone(t + 0.92, 'sine', 110 * P, 0.08 * g, 0.004, 0.2, 45 * P, 0.18);
+    },
+    // Boss wind-up (cycle 76, flag breath): a short soft breath in, a sine and a softer triangle rising
+    // together over 0.3 s above 500 Hz (so a phone speaker carries it), then gone. Droppable (CFG c[1] 0) and far under the bt_* tells, so it never covers a warning. No random draws.
+    brIn: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || bus(0);
+      tone(t, 'sine', 560 * P, 0.022 * g, 0.26, 0.06, 980 * P, 0.3, o);
+      tone(t + 0.03, 'triangle', 840 * P, 0.008 * g, 0.22, 0.06, 1470 * P, 0.27, o);
     },
     // Echoes (1.2.29): a soft ghostly lift as a fallen enemy rises again.
     echoRise: function (t, q) {
@@ -663,27 +815,21 @@
       tone(t, 'triangle', f, 0.045 * g, 0.0008, 0.02, f * 0.6, 0.018, o);
       noise(t, 0.03 * g, 0.0004, 0.007, 'highpass', 4500, 0, 0.7, 1.2, o);
     },
-    jackpot: function (t, q) {
-      var K = q.kr * q.P, g = q.g, i, run = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568],
-        ch = [523, 659, 784, 1047, 1319], cs = [2637, 3136, 2349, 3520, 2637, 3136, 2349];
+    /* 2.1 (BACKLOG 21 Dec item 1): every reward moment (chain 50, a paid Contract or Daring, a Bounty caught, a star, a Coin
+       Flip win, a door with two rewards, a free hero, the Forge, a mission) plays a toy knock and a warm chord: a knock, two
+       plucked notes in the land key (root, then the fifth), a held major triad on the root. No run of more than 2 notes, no
+       bell, shard or choir, no noise above 4 kHz and no random timing (the noise starts at a fixed point): it replaces the old
+       payout voice, whose 9-note rising run and bell shower had the shape of a casino win. */
+    reward: function (t, q) {
+      var K = q.kr * q.P, g = q.g, r = 392 * K, n = [r, r * 1.5], c = [r, r * 1.26, r * 1.5], i;
+      tone(t, 'sine', 170, 0.12 * g, 0.002, 0.1, 80, 0.1);
+      noise(t, 0.05 * g, 0.001, 0.025, 'bandpass', 1100, 0, 2, 1, 0, null, 0.31);
+      for (i = 0; i < 2; i++) {
+        tone(t + 0.05 + i * 0.09, 'triangle', n[i], 0.02 * g, 0.003, 0.12, 0, 0, 0, 2400);
+        tone(t + 0.05 + i * 0.09, 'square', n[i], 0.02 * g, 0.003, 0.12, 0, 0, 0, 2400);
+      }
       SEND = true;
-      for (i = 0; i < 9; i++) {
-        var ti = t + i * 0.035;
-        tone(ti, 'square', run[i] * K, 0.016 * g, 0.002, 0.08, 0, 0, bus((i - 4) / 5), 3200);
-        bell(ti, run[i] * 2 * K, 0.016 * g, 0.08);
-      }
-      var tc = t + 0.33;
-      for (i = 0; i < 5; i++) {
-        tone(tc, 'sawtooth', ch[i] * K, 0.013 * g, 0.01, 0.75, 0, 0, bus((i - 2) / 2.5), 3000);
-        tone(tc, 'triangle', ch[i] * K * 1.003, 0.02 * g, 0.01, 0.8);
-      }
-      tone(tc, 'sine', 160, 0.14 * g, 0.002, 0.22, 50, 0.18);
-      noise(tc, 0.05 * g, 0.002, 0.6, 'highpass', 5000, 0, 0.7, 0.9);
-      for (i = 0; i < 7; i++) {
-        var tt = tc + 0.08 + i * 0.1 + R() * 0.03, o = rpan();
-        bell(tt, cs[i] * K, 0.02 * g, 0.06, o);
-        bell(tt + 0.04, cs[i] * 1.335 * K, 0.018 * g, 0.16, o);
-      }
+      for (i = 0; i < 3; i++) tone(t + 0.23, 'triangle', c[i], 0.016 * g, 0.015, 0.5);
       SEND = false;
     },
     hurt: function (t, q) {
@@ -936,6 +1082,15 @@
         tone(t + 0.04 + i * 0.09 + R() * 0.03, 'sine', f, 0.03 * g, 0.002, 0.045, f * 1.9, 0.04, o);
       }
     },
+    // pcClack (intent.js, flag intent): one soft clack as a table piece lands, a plastic toy set down on wood: a short damped
+    // knock, a small click on top and a dry tap; q.sz 0..1 is the land (Night Shallows .. Void Garden: a little brighter or
+    // duller), the game raises the pitch a step per piece. No random draws (the noise layer passes its own buffer offset).
+    pcClack: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || bus(0), B = 0.9 + 0.25 * q.sz;
+      tone(t, 'sine', 610 * P, 0.075 * g, 0.001, 0.05, 520 * P, 0.05, o);
+      tone(t, 'triangle', 1480 * P * B, 0.03 * g, 0.0008, 0.022, 1250 * P * B, 0.02, o, 3200);
+      noise(t, 0.035 * g, 0.0005, 0.014, 'bandpass', 2100 * P * B, 0, 1.6, 1, o, null, 0.31);
+    },
     inhale: function (t, q) {
       // Boss mouth inhaling: airy suck rising over ~1.4s, a rising detuned drone underneath, ends in a gulp.
       var P = q.P, g = q.g;
@@ -962,6 +1117,75 @@
       tone(t, 'sine', 31 * P, 0.11 * g, 1.2, 0.6, 56 * P, 1.7);
       tone(t + 1.62, 'sine', 92 * P, 0.09 * g, 0.004, 0.26, 41 * P, 0.24);
       noise(t + 1.62, 0.055 * g, 0.005, 0.3, 'lowpass', 900, 220, 0.8, 0.6);
+    },
+    // Comet Comes Apart (apart.js, flag apart): the run-ending break of the hero comet, a toy coming apart. No random draws
+    // (every noise layer passes its own buffer offset; panning comes from q.out or the centre bus).
+    // apThump: the body thump, a sine falling 120 -> 45 Hz over 0.3 s with a short low knock on top.
+    apThump: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || bus(0);
+      tone(t, 'sine', 120 * P, 0.2 * g, 0.004, 0.3, 45 * P, 0.3, o);
+      tone(t, 'triangle', 230 * P, 0.035 * g, 0.002, 0.07, 120 * P, 0.07, o, 900);
+      noise(t, 0.035 * g, 0.002, 0.05, 'lowpass', 650, 220, 0.8, 0.8, o, null, 0.13);
+    },
+    // apCrack: a plastic crack, band noise around 1.6 kHz for 45 ms over a tiny bright click.
+    apCrack: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || bus(0);
+      noise(t, 0.2 * g, 0.0015, 0.045, 'bandpass', 1600 * P, 1400 * P, 3, 1, o, null, 0.41);
+      noise(t, 0.018 * g, 0.0005, 0.01, 'highpass', 3800, 0, 0.7, 1.2, o, null, 0.67);
+      tone(t, 'square', 1250 * P, 0.012 * g, 0.0005, 0.02, 900 * P, 0.02, o, 2600);
+    },
+    // apTick: one dull falling tick as a piece lands on the table (pitch from the piece's size).
+    apTick: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || bus(0);
+      tone(t, 'triangle', 820 * P, 0.06 * g, 0.001, 0.05, 470 * P, 0.05, o, 1800);
+      noise(t, 0.03 * g, 0.0008, 0.02, 'lowpass', 1400 * P, 600, 0.8, 1, o, null, 0.22);
+    },
+    // Hero weight (heft.js, flag heft): the layer under the hit sound on the hero comet's own contacts (hits, kills, banks,
+    // bumpers, fort blocks, launch, landing). Short (<= 0.2 s), well under the hit, no random draws (fixed noise offsets, the
+    // hit's pan bus or the centre), dry (no echo send). hfL keeps the caps: skipped when 30+ voices sound; its nodes never
+    // hold a voice slot and it adds nothing to the business heat the other droppable sounds read.
+    hfThud: function (t, q) {   // Titan: a low body thud, a sine falling 92 -> 44 Hz with a felt knock on top
+      hfL(t, q, function (P, g, o) {
+        tone(t, 'sine', 92 * P, 0.035 * g, 0.003, 0.15, 44 * P, 0.14, o);
+        tone(t, 'triangle', 280 * P, 0.022 * g, 0.002, 0.05, 140 * P, 0.05, o, 1100);
+        noise(t, 0.022 * g, 0.002, 0.04, 'lowpass', 1200 * P, 300, 0.8, 0.7, o, null, 0.31);
+        tone(t, 'triangle', 620 * P, 0.05 * g, 0.001, 0.04, 320 * P, 0.04, o, 1600);   // the knock a phone speaker carries
+      });
+    },
+    hfTick: function (t, q) {   // Volt: a dry electric tick, two clipped square ticks 17 ms apart over a hiss of static
+      hfL(t, q, function (P, g, o) {
+        tone(t, 'square', 2300 * P, 0.05 * g, 0.0005, 0.012, 1700 * P, 0.012, o, 5200);
+        tone(t + 0.017, 'square', 3100 * P, 0.025 * g, 0.0005, 0.009, 2400 * P, 0.009, o, 6000);
+        noise(t, 0.06 * g, 0.0004, 0.022, 'highpass', 4200, 6500, 0.9, 1.4, o, null, 0.57);
+      });
+    },
+    hfHiss: function (t, q) {   // Ember: a hot crackle and hiss, three tiny pops in a fixed uneven rhythm over a falling hiss
+      hfL(t, q, function (P, g, o) {
+        noise(t, 0.035 * g, 0.004, 0.11, 'highpass', 3600 * P, 2200 * P, 0.8, 1.1, o, null, 0.19);
+        noise(t, 0.03 * g, 0.0005, 0.008, 'bandpass', 2600 * P, 0, 2.5, 1, o, null, 0.44);
+        noise(t + 0.023, 0.022 * g, 0.0005, 0.007, 'bandpass', 3400 * P, 0, 2.5, 1, o, null, 0.62);
+        noise(t + 0.051, 0.016 * g, 0.0005, 0.006, 'bandpass', 2200 * P, 0, 2.5, 1, o, null, 0.83);
+      });
+    },
+    hfBoing: function (t, q) {   // Rico: a rubber boing, a sine that bends up and settles with a slow wobble
+      hfL(t, q, function (P, g, o) {
+        fmv(t, 180 * P, 260 * P, 23, 40, 4, 0.04 * g, 0.004, 0.15, o);
+        tone(t, 'triangle', 360 * P, 0.012 * g, 0.002, 0.06, 520 * P, 0.05, o, 1400);
+      });
+    },
+    hfChime: function (t, q) {   // Sage: one soft glassy note (a sine and its twelfth, no bell partials, no run of notes)
+      hfL(t, q, function (P, g, o) {
+        var f = q.key * 2 * P;
+        tone(t, 'sine', f, 0.022 * g, 0.003, 0.17, 0, 0, o);
+        tone(t, 'sine', f * 3, 0.006 * g, 0.002, 0.07, 0, 0, o);
+      });
+    },
+    hfClick: function (t, q) {   // Jinx: a slightly detuned toy click, two triangles 3% apart, very short
+      hfL(t, q, function (P, g, o) {
+        tone(t, 'triangle', 1250 * P, 0.03 * g, 0.0006, 0.028, 1050 * P, 0.028, o, 4000);
+        tone(t, 'triangle', 1290 * P, 0.025 * g, 0.0006, 0.03, 1080 * P, 0.03, o, 4000);
+        noise(t, 0.016 * g, 0.0004, 0.006, 'bandpass', 3000 * P, 0, 1.4, 1, o, null, 0.71);
+      });
     },
     relic: function (t, q) {
       // Run-long relic: Lydian (#4) arpeggio of FM bells over a soft drone; mysterious rather than triumphant.
@@ -1055,9 +1279,18 @@
     Q.cb = Math.floor(num(o.combo, 0, 0, 1e6));
     Q.g = g;
     Q.out = typeof o.pan === 'number' && isFinite(o.pan) ? bus(clamp(o.pan, -1, 1)) : null;
-    Q.kr = semi(BIOMES[b].maj);
-    Q.key = keyHz(b);
-    try { SND[name](now, Q); } finally { SEND = false; }
+    Q.kr = semi(BIOMES[b].maj + e.M.ks);   // bmus OVERDRIVE: reward and key sounds follow the music a semitone up
+    Q.key = e.M.ks ? keyHz(b) * semi(e.M.ks) : keyHz(b);
+    Q.mt = typeof o.mat === 'string' && HAS.call(MATS, o.mat) ? MATS[o.mat] : 0;
+    Q.mp = num(o.mp, 1, 0.25, 4);
+    Q.mv = Q.mt ? (typeof o.mv === 'number' ? num(o.mv, 0, 0, 3) | 0 : mvPick(Q.mt, name)) : 0;
+    if (e.offline) { if (e.played) e.played[name] = (e.played[name] || 0) + 1; if (e.mvLog && Q.mt) e.mvLog.push(name + ':' + Q.mt + ':' + Q.mv); }
+    var imp = BODY && HAS.call(IMPACT, name) && nAll < BODY_BUSY ? IMPACT[name] : null;
+    if (imp) Q.g = g * imp[3];   // the voice's own layers trimmed so the body adds weight, not loudness
+    try {
+      SND[name](now, Q);
+      if (imp) { SEND = false; Q.g = g; body(e, imp, now, Q); }
+    } finally { SEND = false; }
   }
 
   /* ============================== music data ============================== */
@@ -1104,6 +1337,24 @@
     boss: { bpm: [140, 138, 144, 136], prog: 'boss', arpOct: -12, leadOct: -12, pats: [6, 7, 6, 2] },
     shop: { bpm: [80, 78, 82, 76], prog: 'calm', arpOct: 0, leadOct: 0, pats: [0, 5, 1, 5] }
   };
+  /* Hero lead (2.0, flag hlead; music.setHero): the land keeps its key, chords, arp, pad and bass, the LEAD is the hero's.
+     Nova has no row (the land's own lead, exactly as before). w: the two lead oscillators; det: their detune (+-cents);
+     oct: frequency x (Titan an octave down, Volt up); atk: attack s; vib: vibrato cents on long notes (0 none), vr its Hz;
+     gl: a glide into every note from the last one (Rico, s, from at most 5 semitones away); dr: through the shared drive
+     shaper (Ember); ech: the extra echo send (Sage); lv: level trim on top of the waveform-power match (each hero within
+     +-1.5 dB of Nova's lead in every land: hleadchk); dv: the Super double's trim (Ember's shaper squeezes it). The Super doubles the lead an octave up at -6 dB (music.setSuper). */
+  var HLEAD = {
+    titan: { w: ['sawtooth', 'sawtooth'], det: 9, oct: 0.5, atk: 0.04, vib: 0, vr: 0, lv: 1 },
+    volt: { w: ['square', 'square'], det: 3, oct: 2, atk: 0.008, vib: 10, vr: 7, lv: 1 },
+    ember: { w: ['square', 'sawtooth'], det: 14, oct: 1, atk: 0.01, vib: 10, vr: 5.4, dr: 1, lv: 1.135, dv: 1.3 },
+    rico: { w: ['triangle', 'square'], det: 6, oct: 1, atk: 0.012, vib: 12, vr: 5.4, gl: 0.04, lv: 1 },
+    sage: { w: ['sine', 'triangle'], det: 5, oct: 1, atk: 0.02, vib: 16, vr: 4.2, ech: 1, lv: 0.966 },
+    jinx: { w: ['triangle', 'triangle'], det: 22, oct: 1, atk: 0.012, vib: 14, vr: 3.2, lv: 1 }
+  };
+  // the power each waveform keeps through the lead's lowpass at amplitude 1 (sine, triangle: all of it; saw and square lose
+  // their upper harmonics: measured, so a hero's lead matches Nova's in every land)
+  var HL_PW = { sine: 0.5, triangle: 1 / 3, sawtooth: 0.23, square: 0.75 };
+  function hlPw(w) { return (HL_PW[w[0]] || 0.4) + (HL_PW[w[1]] || 0.4); }
   // 16-step arpeggio shapes. Index i -> tones[i % 5] + 12 * floor(i / 5).
   var PATS = [
     [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 2, 3, 1],
@@ -1168,6 +1419,26 @@
     }
   })();
 
+  // Boss phases change the music (2.0, flag bmus): each boss's one-bar signature figure, [step, length in 16ths, chord-tone
+  // degree] on the boss chord row (degree d -> tones[d % 5] + 12 * floor(d / 5)), in the lead synth with the waveform of the
+  // boss's tell voice (lv evens out the waveforms' loudness; vib in cents for Eclipse's wobble).
+  var FIG_SRC = {
+    queen: { w: 'square', lv: 0.5, vib: 0, n: [[0, 2, 0], [2, 2, 1], [4, 2, 2], [6, 2, 3], [8, 2, 4], [10, 6, 5]] },   // The Carrier: pulses that climb, like its launcher loading
+    prism: { w: 'triangle', lv: 0.33, vib: 0, n: [[0, 3, 5], [3, 3, 4], [6, 2, 2], [8, 4, 3], [12, 4, 4]] },          // Prism Warden: glassy, bells that step down and back
+    eclipse: { w: 'sine', lv: 0.4, vib: 28, n: [[0, 4, 4], [4, 4, 2], [8, 2, 0], [10, 6, 3]] },                     // Eclipse: a wobbling tone sinks, then swirls up
+    maw: { w: 'sawtooth', lv: 0.85, vib: 0, n: [[0, 4, 3], [4, 4, 2], [8, 4, 1], [12, 4, 0]] }                      // The Vortex: a pull down to the root
+  };
+  var FIGS = {};
+  (function () {
+    for (var id in FIG_SRC) {
+      if (!HAS.call(FIG_SRC, id)) continue;
+      var f = FIG_SRC[id], a = [], j;
+      for (j = 0; j < 16; j++) a.push(0);
+      for (j = 0; j < f.n.length; j++) a[f.n[j][0]] = [f.n[j][1], f.n[j][2]];
+      FIGS[id] = { id: id, w: f.w, lv: f.lv, vib: f.vib, a: a };
+    }
+  })();
+
   function keyHz(b) {
     var f = 440 * semi((BIOMES[b].root % 12) - 9);
     while (f < 330) f *= 2;
@@ -1195,7 +1466,9 @@
     var M = e.M = { on: false, fading: false, stopAt: 0, mode: want.mode, pMode: null, biome: want.biome, pBiome: -1,
       I: want.I, tI: want.I, bpm: 90, nextT: -1, step: 0, bar: 0, barIdx: 0, intro: 0, wall: Date.now(),
       chord: null, tones: null, next: null, pat: PATS[0], lv: layers(want.mode, want.I), crash: false, roll: false,
-      grp: null, lastF: 0, lastEnd: -1, pf: {}, drive: want.drive, pDrive: -1, lastBD: want.drive };
+      grp: null, lastF: 0, lastEnd: -1, pf: {}, drive: want.drive, pDrive: -1, lastBD: want.drive,
+      sec: 0, pSec: -1, ks: 0, sBar: 0, fig: FIGS.queen, pFig: null, catchK: false, br: false, pBr: -1, brB: null,
+      hero: want.hero, sup: want.sup, hpv: 0, lDr: null, lEch: null };   // hlead: the hero, the Super double, the sheet preview's bars
     var vol = e.musVol = gn(ac, volCurve(want.musV));
     vol.connect(e.master);
     var sg = M.slowG = gn(ac, want.slow ? SLOW_DIP : 1);
@@ -1222,7 +1495,7 @@
     try { merger = ac.createChannelMerger(2); } catch (er) { merger = null; }
     if (merger) { dLP.connect(merger, 0, 0); dB.connect(merger, 0, 1); merger.connect(wet); }
     else { dLP.connect(wet); dB.connect(wet); }
-    wet.connect(out);
+    wet.connect(out); M.dWet = wet;
     send(ac, wet, vIn, 0.25);
 
     // Pad (sidechain-ducked by the kick), arp, lead, sparkles, bass (optional drive), drums.
@@ -1339,7 +1612,7 @@
   }
   // Whole-bar chord in its own group gain, so a mode switch can release it early without cancelling ramps.
   function padChord(t, len, v, atk, rel) {
-    var M = S.M, B = BIOMES[M.biome], tn = M.chord.t, grp = gn(S.ac, 1), base = B.root - 12, first = null, i;
+    var M = S.M, B = BIOMES[M.biome], tn = M.chord.t, grp = gn(S.ac, 1), base = B.root - 12 + M.ks, first = null, i;
     grp.connect(M.padBus);
     M.grp = grp;
     if (base + tn[0] < 50) base += 12;
@@ -1360,7 +1633,7 @@
     var m = BIOMES[S.M.biome].root - 24 + b;
     while (m < 36) m += 12;
     while (m >= 48) m -= 12;
-    return m;
+    return m + S.M.ks;   // bmus OVERDRIVE: the key a semitone up (after the octave fold, so the bass never drops)
   }
   // Plucky bass: oscillator -> lowpass with a decaying envelope -> optional drive.
   function bassN(t, midi, len, v, bright) {
@@ -1380,39 +1653,68 @@
   function arpN(t, ix, v, dec, oct, bellish) {
     var M = S.M, B = BIOMES[M.biome], tn = M.tones;
     if (R() < 0.08) ix = Math.max(0, ix + (R() < 0.5 ? -1 : 1));
-    var m = B.root + oct + tn[ix % 5] + 12 * Math.floor(ix / 5);
+    var m = B.root + M.ks + oct + tn[ix % 5] + 12 * Math.floor(ix / 5);
     while (m > 98) m -= 12;
     var f = mtof(m), det = B.sour ? (R() * 2 - 1) * B.sour : 0;
     mPluck(M.arpBus, B.arpW, f, t + R() * 0.004, v, 0.004, dec, det);
     if ((B.bell || bellish) && f * 3 < 8000) mPluck(M.sparkBus, 'sine', f * (B.bell ? 3 : 2), t, v * 0.16, 0.003, dec * 0.4, 0);
   }
   // Lead: two detuned oscillators, legato glide from the previous note, delayed vibrato on long notes.
+  // hlead: a hero (M.hero, a HLEAD row) swaps the waveforms, detune, octave, attack and vibrato, and may glide into every
+  // note (Rico), play through the shared drive shaper (Ember) or the extra echo send (Sage). While a Super runs (M.sup, battle
+  // and boss music) a third oscillator doubles the lead an octave up at -6 dB. No hero and no Super: the lead as before.
   function leadN(t, f, len, v) {
     var M = S.M, B = BIOMES[M.biome], ac = S.ac, g = ac.createGain(), p = g.gain, end = t + len + 0.15, oscs = [], i;
+    var H = M.hero ? HLEAD[M.hero] : null, W = B.leadW, det = B.leadDet, vib = B.vib, vr = B.vib > 20 ? 4.2 : 5.4, atk = 0.012;
+    var dbl = M.sup && drives(M.mode), f0 = 0, gl = 0.045, dg = null;
+    if (H) { W = H.w; det = H.det; vib = H.vib; vr = H.vr; atk = H.atk; f *= H.oct; v *= H.lv * Math.sqrt(hlPw(B.leadW) / hlPw(W)); }
     var glide = M.lastF > 0 && Math.abs(t - M.lastEnd) < 0.05;
-    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v * 0.5, t + 0.012);
-    p.setTargetAtTime(v * 0.35, t + 0.012, 0.15);
+    if (glide) f0 = M.lastF;
+    if (H && H.gl && M.lastF > 0 && t - M.lastEnd < 1.5) {   // Rico: from the last note (at most 5 semitones away) in H.gl s
+      f0 = clamp(M.lastF, f / HL_G5, f * HL_G5); gl = H.gl;
+      if (Math.abs(f0 / f - 1) < 0.004) f0 = 0;
+    }
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v * 0.5, t + atk);
+    p.setTargetAtTime(v * 0.35, t + atk, 0.15);
     p.setTargetAtTime(0, t + len * 0.92, 0.03);
-    g.connect(M.leadBus);
-    for (i = 0; i < 2; i++) {
-      var o = ac.createOscillator();
-      o.type = B.leadW[i];
-      if (glide) { o.frequency.setValueAtTime(M.lastF, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.045); }
-      else o.frequency.setValueAtTime(f, t);
-      o.detune.setValueAtTime(i ? B.leadDet : -B.leadDet, t);
-      o.connect(g); o.start(t); o.stop(end);
+    g.connect(H && H.dr ? hlDr(M) : H && H.ech ? hlEch(M) : M.leadBus);
+    for (i = 0; i < (dbl ? 3 : 2); i++) {
+      var o = ac.createOscillator(), fi = i < 2 ? f : 2 * f;
+      o.type = W[i < 2 ? i : 0];
+      if (f0) { o.frequency.setValueAtTime(i < 2 ? f0 : 2 * f0, t); o.frequency.exponentialRampToValueAtTime(fi, t + gl); }
+      else o.frequency.setValueAtTime(fi, t);
+      o.detune.setValueAtTime(i > 1 ? 0 : i ? det : -det, t);
+      if (i < 2) o.connect(g);
+      else { dg = gn(ac, HL_DBL * (H && H.dv || 1) * Math.sqrt(hlPw(W) / (HL_PW[W[0]] || 0.4))); o.connect(dg); dg.connect(g); }
+      o.start(t); o.stop(end);
       oscs.push(o);
     }
     var lfo = null, lg = null;
-    if (len > 0.28 && B.vib) {
+    if (len > 0.28 && vib) {
       lfo = ac.createOscillator(); lg = ac.createGain();
-      lfo.frequency.value = B.vib > 20 ? 4.2 : 5.4;
-      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(B.vib, t + 0.25);
+      lfo.frequency.value = vr;
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(vib, t + 0.25);
       lfo.connect(lg); lg.connect(oscs[0].detune); lg.connect(oscs[1].detune);
+      if (dbl) lg.connect(oscs[2].detune);
       lfo.start(t); lfo.stop(end);
     }
-    oscs[0].onended = function () { oscs[0].onended = null; cut(oscs[0]); cut(oscs[1]); cut(lfo); cut(lg); cut(g); };
+    oscs[0].onended = function () { oscs[0].onended = null; cut(oscs[0]); cut(oscs[1]); cut(oscs[2]); cut(dg); cut(lfo); cut(lg); cut(g); };
+    if (HL_LOG && HL_LOG.length < 4000) HL_LOG.push({ t: t, f: f, f0: f0, gl: f0 ? gl : 0, w: W[0] + '+' + W[1], det: det, vib: vib, atk: atk, v: v,
+      to: H && H.dr ? 'drive' : H && H.ech ? 'echo' : 'bus', dbl: dbl ? 2 * f : 0, hero: M.hero || 'nova', mode: M.mode, live: !S.offline });
     M.lastF = f; M.lastEnd = t + len * 0.92;
+  }
+  var HL_G5 = Math.pow(2, 5 / 12), HL_DBL = 0.5, HL_DRIN = 10, HL_DROUT = 0.04, HL_ECH = 0.45, HL_LOG = null;
+  function hlDr(M) {   // Ember's drive: one soft-saturation shaper for the whole lead, built the first time Ember plays
+    if (!M.lDr) {
+      var ac = S.ac, a = gn(ac, HL_DRIN), sh = ac.createWaveShaper(), b = gn(ac, HL_DROUT);
+      sh.curve = driveCurve(2.5); sh.oversample = '2x';
+      a.connect(sh); sh.connect(b); b.connect(M.leadBus); M.lDr = a;
+    }
+    return M.lDr;
+  }
+  function hlEch(M) {   // Sage's echo: into the lead bus, plus a little more of the existing delay send (built once)
+    if (!M.lEch) { var ac = S.ac, a = gn(ac, 1); a.connect(M.leadBus); send(ac, a, M.dIn, HL_ECH); M.lEch = a; }
+    return M.lEch;
   }
   function leadAt(k, t, v) {
     var M = S.M, mot = MOTS[M.mode];
@@ -1420,14 +1722,14 @@
     var ev = mot[(M.barIdx >> 2) & 1][M.barIdx & 3][k];
     if (!ev) return;
     var B = BIOMES[M.biome], tn = M.tones, d = ev[1];
-    var m = B.root + MODES[M.mode].leadOct + tn[d % 5] + 12 * Math.floor(d / 5);
+    var m = B.root + M.ks + MODES[M.mode].leadOct + tn[d % 5] + 12 * Math.floor(d / 5);
     while (m > 93) m -= 12;
     leadN(t, mtof(m), ev[0] * 15 / M.bpm, v);
   }
   function sparkle(k, t, amt) {
     var M = S.M, B = BIOMES[M.biome];
     if ((k & 1) || R() >= B.spark * amt) return;
-    var m = B.root + M.tones[(R() * 5) | 0] + B.sparkOct;
+    var m = B.root + M.ks + M.tones[(R() * 5) | 0] + B.sparkOct;
     while (m > 100) m -= 12;
     mPluck(M.sparkBus, 'sine', mtof(m), t + (R() < 0.3 ? 30 / M.bpm : 0), 0.03 + R() * 0.02, 0.01, 0.8, 0);
   }
@@ -1463,6 +1765,7 @@
     var M = S.M, B = BIOMES[M.biome], I = M.I, md = M.mode, br = B.bright;
     var af = md === 'battle' ? 900 * Math.pow(2, 1.9 * I) : md === 'boss' ? 1100 * Math.pow(2, 1.5 * I) : md === 'menu' ? 2400 : 1700;
     af *= 1 + 0.45 * gearX(md, M.drive);   // a higher gear opens the arp filter
+    if (md === 'boss' && M.sec === 2) af *= 0.6;   // bmus DESPERATION: the arp filter closes to 60% (OVERDRIVE opens it again)
     var pf = md === 'battle' ? 700 + 1600 * I : md === 'boss' ? 800 + 1000 * I : md === 'menu' ? 1500 : 950;
     var lf = md === 'menu' ? 2000 : md === 'boss' ? 2800 : 3600;
     setF(M.arpLP, clamp(af * br, 300, 9000), 'a', t);
@@ -1488,12 +1791,15 @@
       (old.drums < 0.5 && M.mode === 'battle') || (old.lead < 0.5 && M.lv.lead >= 0.5 && M.mode !== 'menu'));
     M.roll = false;
     if (M.intro > 0) M.intro--;
+    if (M.hpv > 0) M.hpv--;
     M.bar++;
   }
   function switchMode(t) {
     var M = S.M, prevLv = M.lv;
     M.mode = M.pMode; M.pMode = null;
     releasePad(t);
+    secReset(t);   // bmus: a new mode starts at section 0 (a boss section asked for after the setMode is kept)
+    if (M.mode === 'boss' && !S.offline) secWant(M);
     M.step = 0; M.bar = 0; M.intro = M.mode === 'menu' ? 2 : 0;
     M.bpm = bpmNow(M);
     M.pf = {};
@@ -1521,7 +1827,7 @@
         if (k === 14 && (bi & 3) === 3) hat(t, 0.05, true);
       }
       if ((k & 1) === 0) arpN(t, M.pat[k], k === 0 ? 0.095 : 0.085, 0.35, mo.arpOct);
-      if ((bi & 15) >= 8) leadAt(k, t, 0.06);
+      if ((bi & 15) >= 8 || M.hpv > 0) leadAt(k, t, 0.06);   // hlead: the hero sheet's preview plays the lead in every bar
       sparkle(k, t, 0.6);
     } else if (md === 'battle') {
       var Ld = L.drums, Lb = L.bass, Ll = L.lead, gx = gearX(md, M.drive);
@@ -1551,6 +1857,8 @@
       }
       if (Ll > 0.02) leadAt(k, t, 0.065 * Ll);
       sparkle(k, t, 0.5 + I);
+    } else if (md === 'boss' && M.sec > 0) {
+      bossSec(k, t);
     } else if (md === 'boss') {
       if (k === 0) padChord(t, 16 * sd, 0.028, 0.08, 0.4);
       arpN(t, M.pat[k], (0.045 + 0.035 * I) * ((k & 3) === 0 ? 1.2 : 1), 0.12, mo.arpOct);
@@ -1578,6 +1886,110 @@
     }
   }
 
+  /* ---- Boss phases change the music (2.0, flag bmus): sections 1-3 and the breath. Section 0 never reaches this code. ---- */
+  var BR_BUS = ['arpBus', 'leadBus', 'bassIn', 'sparkBus', 'dWet'];   // what the breath releases (kick, pad, drums stay)
+  function breathTo(t, on) {
+    var M = S.M, i, p;
+    if (!M.brB) { M.brB = {}; for (i = 0; i < BR_BUS.length; i++) M.brB[BR_BUS[i]] = M[BR_BUS[i]].gain.value; }   // the resting levels
+    for (i = 0; i < BR_BUS.length; i++) {
+      p = M[BR_BUS[i]].gain; hold(p, t);   // breaths are a beat or more apart, so the last ramp is done: start from its end
+      p.setValueAtTime(on ? M.brB[BR_BUS[i]] : 0, t);
+      p.linearRampToValueAtTime(on ? 0 : M.brB[BR_BUS[i]], t + (on ? 0.06 : 0.03));
+    }
+  }
+  function secReset(t) {   // section 0, no breath, nothing pending (a mode change, Music Off)
+    var M = S.M;
+    M.sec = 0; M.ks = 0; M.pSec = -1; M.pFig = null; M.catchK = false; M.pBr = -1;
+    if (M.br) { M.br = false; breathTo(t, false); }
+  }
+  function secWant(M) {   // what the game asked for (want) as pending: an engine (re)started mid-fight picks it up on its first beat
+    if (want.sec > 0) { M.pSec = want.sec; M.pFig = want.fig && HAS.call(FIGS, want.fig) ? FIGS[want.fig] : FIGS.queen; }
+    if (want.br) M.pBr = 1;
+  }
+  function applySec(t) {   // on a beat: take the pending breath and section
+    var M = S.M, n, on;
+    if (M.mode !== 'boss') { M.pSec = -1; M.pFig = null; if (M.pBr === 1) M.pBr = -1; }   // sections and the breath are boss music only
+    if (M.pBr >= 0) { on = M.pBr === 1; M.pBr = -1; if (on !== M.br) { M.br = on; breathTo(t, on); } }
+    if (M.pSec >= 0) {
+      n = M.pSec; M.pSec = -1;
+      if (M.pFig) { M.fig = M.pFig; M.pFig = null; }
+      if (n !== M.sec) {
+        if (n >= 2 && M.sec < 2 && M.mode === 'boss') releasePad(t);
+        M.sec = n; M.ks = n >= 3 ? 1 : 0; M.pf = {};
+        M.sBar = M.step === 0 ? M.bar : M.barIdx;   // the bar the section starts in (beginBar has not run yet on step 0)
+        M.catchK = n > 0;   // the lead or figure note that would be sounding now starts at once
+      }
+    }
+  }
+  function musicSec(e, n, id) {
+    var M = e.M;
+    M.pFig = id && HAS.call(FIGS, id) ? FIGS[id] : id ? FIGS.queen : null;
+    M.pSec = n === M.sec && !M.pFig ? -1 : n;
+  }
+  function musicBreath(e, on) { var M = e.M; M.pBr = on === M.br ? -1 : on ? 1 : 0; }
+  // The figure: two oscillators of the boss's tell waveform into the lead bus, plucky so it sits under the warnings.
+  function figN(t, f, len, v, fg) {
+    var M = S.M, ac = S.ac, g = ac.createGain(), p = g.gain, end = t + len + 0.12, oscs = [], i, o;
+    v *= fg.lv;
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(v * 0.5, t + 0.008);
+    p.setTargetAtTime(v * 0.3, t + 0.008, 0.12);
+    p.setTargetAtTime(0, t + len * 0.85, 0.03);
+    g.connect(M.leadBus);
+    for (i = 0; i < 2; i++) {
+      o = ac.createOscillator(); o.type = fg.w;
+      o.frequency.setValueAtTime(f, t); o.detune.setValueAtTime(i ? 6 : -6, t);
+      o.connect(g); o.start(t); o.stop(end); oscs.push(o);
+    }
+    var lfo = null, lg = null;
+    if (fg.vib) {
+      lfo = ac.createOscillator(); lg = ac.createGain(); lfo.frequency.value = 5.2;
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(fg.vib, t + 0.1);
+      lfo.connect(lg); lg.connect(oscs[0].detune); lg.connect(oscs[1].detune);
+      lfo.start(t); lfo.stop(end);
+    }
+    oscs[0].onended = function () { oscs[0].onended = null; cut(oscs[0]); cut(oscs[1]); cut(lfo); cut(lg); cut(g); };
+  }
+  // Section 1: the lead motif (an octave up) with the figure every other bar; 2 and 3: the figure every bar (3 an octave up).
+  function secMel(k, t) {
+    var M = S.M, sc = M.sec, B = BIOMES[M.biome], fig = sc >= 2 || ((M.barIdx - M.sBar) & 1) === 1;
+    var arr = fig ? M.fig.a : MOTS.boss[(M.barIdx >> 2) & 1][M.barIdx & 3], ev = arr[k], j, ln, d, m;
+    ln = ev ? ev[0] : 0; d = ev ? ev[1] : 0;
+    if (!ev && M.catchK) for (j = k - 1; j >= 0; j--) if (arr[j]) { if (j + arr[j][0] > k) { ln = arr[j][0] - (k - j); d = arr[j][1]; } break; }
+    if (!ln) return;
+    m = B.root + M.ks + (fig && sc >= 3 ? 12 : 0) + M.tones[d % 5] + 12 * Math.floor(d / 5);
+    while (m > (fig ? 98 : 93)) m -= 12;
+    if (fig) { figN(t, mtof(m), ln * 15 / M.bpm, 0.05, M.fig); if (sc >= 3) figN(t, mtof(m - 12), ln * 15 / M.bpm, 0.035, M.fig); }   // OVERDRIVE: doubled an octave down
+    else leadN(t, mtof(m), ln * 15 / M.bpm, 0.06);
+  }
+  function bossSec(k, t) {
+    var M = S.M, I = M.I, sd = 15 / M.bpm, c = M.chord, bi = M.barIdx, sc = M.sec, gk = k & 3;
+    if (sc !== 2 && k === 0) padChord(t, 16 * sd, sc >= 3 ? 0.042 : 0.028, 0.08, 0.4);   // the pad sits out DESPERATION only
+    arpN(t, M.pat[k], (0.045 + 0.035 * I) * (gk === 0 ? 1.2 : 1), 0.12, MODES.boss.arpOct);
+    if (sc < 2) {
+      if (gk === 0) kick(t, 0.45, 0.45);
+      if (k === 10 || (k === 14 && I > 0.6)) kick(t, 0.3, 0.25);
+      if (k === 4 || k === 12) snare(t, 0.25);
+      if (k === 15 && (bi & 1)) snare(t, 0.08);
+      if (k === 0 && (bi & 3) === 0) crash(t, 0.1);
+      if ((bi & 7) === 7 && k >= 12) tom(t, 230 - 35 * (k - 12), 0.28);
+    } else {
+      if (k === 0 || k === 8 || (sc >= 3 && gk === 0)) kick(t, sc >= 3 ? 0.5 : 0.47, 0.45);   // DESPERATION: the kick on beats 1 and 3 only; OVERDRIVE: every beat again
+      if (sc >= 3) {
+        if ((bi & 1) && k >= 12) snare(t, 0.1 + 0.045 * (k - 12));   // OVERDRIVE: a 16th roll on the last beat of every second bar
+        if (k === 0 && (bi & 3) === 0) crash(t, 0.11);
+      }
+    }
+    hat(t, ((k & 1) ? 0.045 : 0.055) * (0.6 + 0.4 * I), gk === 2 && I > 0.7 && sc < 2);   // 16th hats
+    if (sc < 2) {
+      if (gk !== 1) {   // gallop: x . x x
+        var bn = k === 15 ? bassMidi(M.next.b) - 1 : bassMidi(c.b) + (k === 14 ? 12 : 0);
+        bassN(t, bn, (gk === 0 ? 1.6 : 0.85) * sd, gk === 0 ? 0.17 : 0.12, 0.5 + 0.4 * I);
+      }
+    } else bassN(t, bassMidi(c.b), 0.85 * sd, 0.12, 0.5 + 0.4 * I);   // straight 16ths
+    secMel(k, t);
+    sparkle(k, t, 0.4);
+  }
+
   // Schedule 16th steps until `until`. Mode switches land on a beat, biome switches on a bar.
   function pump(until) {
     var M = S.M, guard = 0;
@@ -1586,9 +1998,11 @@
       if (!M.on && (!M.fading || t >= M.stopAt)) break;
       if (M.pMode && (M.step & 3) === 0) switchMode(t);
       if (M.pDrive >= 0 && (M.step & 3) === 0) { try { applyDrive(t); } catch (er) {} }
+      if ((M.pSec >= 0 || M.pBr >= 0) && (M.step & 3) === 0) { try { applySec(t); } catch (er) {} }
       if (M.step === 0) beginBar(t);
       if ((M.step & 3) === 0) params(t);
       try { stepMusic(M.step, t); } catch (er) {}
+      M.catchK = false;
       if (M.low && M.on && (M.step === 0 || M.step === 8)) { try { heartM(t, 0.36); } catch (er) {} }
       M.nextT = t + 15 / M.bpm;
       M.step = (M.step + 1) & 15;
@@ -1640,6 +2054,7 @@
     if (M.on) return;
     if (M.fading) {   // restarted during the fade-out: just fade back up
       M.on = true; M.fading = false;
+      if (M.mode === 'boss' && !e.offline) secWant(M);   // bmus: back in the section the fight is in
       hold(p, t); p.linearRampToValueAtTime(MUS_OUT, t + 0.4);
       ensureTimer(e);
       return;
@@ -1648,6 +2063,7 @@
     M.I = M.tI = I; M.wall = Date.now();
     M.bpm = bpmNow(M); M.step = 0; M.bar = 0; M.intro = mode === 'menu' ? 2 : 0;
     M.lv = layers(mode, I); M.nextT = t + 0.06; M.lastF = 0; M.pf = {};
+    secReset(t); if (mode === 'boss' && !e.offline) secWant(M);   // bmus: a (re)built engine starts in the fight's section
     applyBiome(t); setDelay(t);
     hold(p, t); p.linearRampToValueAtTime(MUS_OUT, t + FADE_IN);
     ensureTimer(e);
@@ -1657,10 +2073,11 @@
     if (!M.on) return;
     M.on = false; M.fading = true; M.stopAt = t + FADE_OUT;
     hold(p, t); p.linearRampToValueAtTime(0, t + FADE_OUT);
+    S = e; secReset(t);   // bmus: no key lift or breath while the music is off (the sfx key goes back at once)
   }
   function musicMode(e, m) {
     var M = e.M;
-    if (!M.on && !M.fading) { M.mode = m; M.pMode = null; return; }
+    if (!M.on && !M.fading) { if (m !== M.mode) { S = e; secReset(e.ac.currentTime); } M.mode = m; M.pMode = null; return; }
     M.pMode = m === M.mode ? null : m;
   }
   function musicBiome(e, i, t) {
@@ -1760,6 +2177,7 @@
       setMode: function (m) {
         try {
           if (typeof m !== 'string' || !HAS.call(MODES, m)) return;
+          if (m !== want.mode) { want.sec = 0; want.fig = null; want.br = false; }   // bmus: only a real mode change resets the section
           want.mode = m;
           if (E) musicMode(E, m);
         } catch (er) {}
@@ -1807,6 +2225,36 @@
           if (E) { S = E; musicDrive(E, n); }
         } catch (er) {}
       },
+      setSection: function (n, id) {   // bmus: boss section 0..3 (boss music only), id = the boss whose figure plays
+        try {
+          n = +n;
+          if (n !== n || want.mode !== 'boss') return;
+          n = clamp(Math.round(n), 0, 3);
+          want.sec = n;
+          if (typeof id === 'string' && id) want.fig = id;
+          if (E) { S = E; musicSec(E, n, typeof id === 'string' ? id : null); }
+        } catch (er) {}
+      },
+      setBreath: function (on) {
+        try { on = !!on; if (on && want.mode !== 'boss') return; want.br = on; if (E) musicBreath(E, on); } catch (er) {}
+      },
+      setHero: function (id, pv) {   // hlead: the hero whose lead plays from the next note (Nova or unknown: the land's own lead);
+        try {                         // pv: the hero sheet's preview, the menu plays the lead in every bar for the next 8 bars
+          var h = typeof id === 'string' && HAS.call(HLEAD, id) ? id : null;
+          if (E) { if (h !== E.M.hero) E.M.lastF = 0; E.M.hero = h; E.M.hpv = pv ? 9 : 0; }   // a new hero: no legato glide from the old one's octave
+          want.hero = h;
+        } catch (er) {}
+      },
+      setSuper: function (on) {   // hlead: while a Super runs, battle and boss music double the lead an octave up
+        try { on = !!on; if (on === want.sup) return; want.sup = on; if (E) E.M.sup = on; } catch (er) {}
+      },
+      get hero() { return want.hero || 'nova'; },
+      get superOn() { return want.sup; },
+      get preview() { try { return E ? E.M.hpv : 0; } catch (er) { return 0; } },
+      get section() { return want.sec; },                                                   // the section the game asked for
+      get secNow() { try { return E ? E.M.sec : 0; } catch (er) { return 0; } },             // the one playing
+      get keyShift() { try { return E ? E.M.ks : 0; } catch (er) { return 0; } },            // semitones the music and sfx key are lifted
+      get breath() { return want.br; },
       get drive() { return want.drive; },
       get bpm() { try { return E ? E.M.bpm : 0; } catch (er) { return 0; } },
       get lastHeart() { return want.low; },
@@ -1855,14 +2303,25 @@
     biomeRow: function (i) { var b = BIOMES[i | 0], o = {}, k; if (!b) return null; for (k in b) if (HAS.call(b, k)) o[k] = b[k]; return o; },
     get biomes() { return BIOMES.length; },
     get ctx() { return E ? E.ac : null; },
+    /* 2.0q (flag mat): the impact body layer on or off (mat.js sets it from v2('mat'); off = the sound before 2.0q) */
+    get body() { return BODY; },
+    set body(v) { BODY = !!v; },
+    _impact: Object.keys(IMPACT),
+    _impactT: IMPACT,
+    _mats: Object.keys(MATS),
+    _mvPick: function (m, nm) { return mvPick(MATS[m] || 0, nm); },
     get rebuilds() { return rebuilds; },
+    _hlead: HLEAD,
+    get _leadLog() { return HL_LOG; },                                   // test: a list that every lead note is pushed to
+    set _leadLog(a) { HL_LOG = a && typeof a.push === 'function' ? a : null; },
 
     /* ---- debug / test helpers (not needed by the game) ---- */
     _names: NAMES.slice(),
     _gearMix: function (md, I, d) { var gx = gearX(md, d); return { gx: gx, lv: layers(md, layerI(md, I, d)), hat: md === 'battle' ? ghostHat(I, gx) : 0, fill: fillBars(gx) }; },
     get _voices() { try { return E ? load(E, E.ac.currentTime) : 0; } catch (er) { return 0; } },
     // Render offline: cfg {dur, sr, music: bool, mode, biome, intensity, noFade, events: [[t, kind, a, b]]}
-    // kinds: 'sfx' name opts | 'mode' m | 'intensity' v | 'biome' i | 'slowmo' on | 'lastHeart' on | 'drive' n | 'stop' | 'start'.
+    // kinds: 'sfx' name opts | 'mode' m | 'intensity' v | 'biome' i | 'slowmo' on | 'lastHeart' on | 'drive' n | 'stop' | 'start'
+    //   | 'section' n [boss id] | 'breath' on (bmus) | 'hero' id [pv] | 'super' on (hlead; cfg.hero / cfg.sup to start with).
     // Resolves to the rendered AudioBuffer.
     _offline: function (cfg) {
       try {
@@ -1871,6 +2330,8 @@
         var e = mkEngine(oac, oac.destination, true), M = e.M, evs = (cfg.events || []).slice(), i;
         evs.sort(function (a, b) { return a[0] - b[0]; });
         e.sfxVol.gain.value = 1; e.musVol.gain.value = 1;   // offline renders ignore the user volumes
+        if (cfg.stats) { cfg.stats.played = e.played = {}; cfg.stats.mvLog = e.mvLog = []; }   // test: sounds that played, variants
+        M.hero = typeof cfg.hero === 'string' && HAS.call(HLEAD, cfg.hero) ? cfg.hero : null; M.sup = !!cfg.sup;   // hlead: Nova unless asked
         if (cfg.mute) for (i = 0; i < cfg.mute.length; i++) if (M[cfg.mute[i]] && M[cfg.mute[i]].gain) M[cfg.mute[i]].gain.value = 0;
         if (cfg.music) {
           musicStart(e, 0, cfg.mode || 'battle', cfg.biome || 0, cfg.intensity || 0);
@@ -1890,6 +2351,10 @@
           else if (ev[1] === 'slowmo') applySlow(e, !!ev[2], t);
           else if (ev[1] === 'lastHeart') applyLow(e, !!ev[2], t);
           else if (ev[1] === 'drive') musicDrive(e, clamp(Math.round(+ev[2]), 0, DRIVE_MAX));
+          else if (ev[1] === 'section') musicSec(e, clamp(Math.round(+ev[2]), 0, 3), ev[3]);
+          else if (ev[1] === 'breath') musicBreath(e, !!ev[2]);
+          else if (ev[1] === 'hero') { var h = typeof ev[2] === 'string' && HAS.call(HLEAD, ev[2]) ? ev[2] : null; if (h !== M.hero) M.lastF = 0; M.hero = h; M.hpv = ev[3] ? 9 : 0; }
+          else if (ev[1] === 'super') M.sup = !!ev[2];
           else if (ev[1] === 'stop') musicStop(e, t);
           else if (ev[1] === 'start') musicStart(e, t, cfg.mode || 'battle', cfg.biome || 0, M.I);
         }

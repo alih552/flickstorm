@@ -261,7 +261,7 @@ function render(rdt){
   }
   else if(!inRun)cx.drawImage(pageC,0,0,cv.width,cv.height);
   else{
-    const W0=cv.width,H0=cv.height,fx=pageC.width/W0,fy=pageC.height/H0,m=Math.round(Math.min(wallW(),11)*SC*DPR)-Math.ceil(shakeA*SC*DPR)-2,
+    const W0=cv.width,H0=cv.height,fx=pageC.width/W0,fy=pageC.height/H0,m=Math.round(Math.min(wallW(),11)*SC*DPR)-Math.ceil((FSH.h.shakeM?Math.max(shakeA,FSH.claim('shakeM')):shakeA)*SC*DPR)-2,
       x0=Math.max(0,Math.floor(OX*DPR)-m),y0=Math.max(0,Math.floor(OY*DPR)-m),x1=Math.min(W0,Math.ceil((OX+AW*SC)*DPR)+m),y1=Math.min(H0,Math.ceil((OY+AH*SC)*DPR)+m),
       bl=(x,y,w,h)=>{if(w>0&&h>0)cx.drawImage(pageC,x*fx,y*fy,w*fx,h*fy,x,y,w,h)};
     if(x1<=x0||y1<=y0)cx.drawImage(pageC,0,0,W0,H0);else{
@@ -281,6 +281,7 @@ function render(rdt){
     sx=rr(-1,1)*shakeA;
     sy=rr(-1,1)*shakeA
   }
+  if(FSH.h.shakeD){const q=FSH.claim('shakeD',sx,sy,rdt);if(q){sx=q.x;sy=q.y}}/* hero weight (heft.js): the drawn shake per hero; master's two random draws above stay as they are */
   const k=SC*DPR,ox=(OX+sx*SC)*DPR,oy=(OY+sy*SC)*DPR;
   cx.setTransform(k,0,0,k,ox,oy);
   /* wave killcam: a slight zoom that eases in and out around the last kill (1 the rest of the time) */
@@ -477,7 +478,7 @@ function landBumpCell(bi,rk,hit){const R=rk+1,d=bi===3?3:6;return tSpr('bumpL'+b
     c.translate(.3*R,.36*R);O(c,.09*R);c.fillStyle='rgba(255,255,255,.55)';c.fill();c.translate(-.3*R,-.36*R);
     P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}})}
 function drawObs(){if(!OBS.length)return;const lb=v2('arena')?Math.max(0,R.biome)%4:-1;
-  for(const b of OBS){const s=Math.min(1,b.t/.35),h=Math.max(0,b.hit/.3),r=b.r*(s<1?s*(1.3-.3*s):1)*(1+.14*h);if(r<=0)continue;
+  for(const b of OBS){const s=Math.min(1,b.t/.35),h=Math.max(0,b.hit/.3),r=b.r*(b.pd!=null?inPop(b):s<1?s*(1.3-.3*s):1)*(1+.14*h);if(r<=0)continue;/* b.pd: intent.js's piece-by-piece pop (drawing only) */
     const rk=Math.max(4,Math.round(b.r));tStamp(lb<0?bumpCell(rk,h>0):landBumpCell(lb,rk,h>0),b.x,b.y,r/rk)}}
 
 function drawFire(){if(!FIRE.length)return;
@@ -596,12 +597,18 @@ function gws(r,ey,col){for(const q of ey)ge(q[0]*r,q[1]*r,eyeR(q,r),eyeR(q,r),co
    (at most 12; a cell too big for a page gets a canvas of its own): Chrome flushes a canvas mid-frame once the images one frame
    draws from pass about 32 MB, and two 2048 px pages (enemies + toy atlas) with the floor and page caches went over it. Each kind keeps a
    table from (size, frame, state, mode) to its cell; a cell is only as big as the drawing, measured once on a small probe */
-const ATS=1024,ATL=[],SPR={size:0},SLN=[{c:null,x:0,y:0,h:0},{c:null,x:0,y:0,h:0}];let prx=null;
-function sprFlush(){for(const c of ATL)c.width=c.height=0;ATL.length=0;for(const k in CR)CR[k].m=null;for(const k in PART)PART[k].m=null;SPR.size=0;for(const L of SLN){L.c=null;L.x=L.y=L.h=0}}
+const ATS=1024,ATL=[],SPR={size:0},SLN=[{c:null,x:0,y:0,h:0},{c:null,x:0,y:0,h:0},{c:null,x:0,y:0,h:0,pg:[]}];let prx=null;
+function sprFlush(){for(const c of ATL)c.width=c.height=0;ATL.length=0;for(const k in CR)CR[k].m=null;for(const k in PART)PART[k].m=null;SPR.size=0;for(const L of SLN){L.c=null;L.x=L.y=L.h=0;if(L.pg)L.pg.length=0}}
+/* lane 2 holds the shadowless squash cells (m&2, 2.0 squash): at most SQPG pages of its own; when full it drops only its own
+   cells and reuses its first page, so a burst of hit squashes never forces a full sprFlush of the body atlas */
+const SQPG=2;
+function sprSqRecycle(L){for(const T of [CR,PART])for(const k in T){const M=T[k].m;if(M)for(const key of [...M.keys()])if(key&2){M.delete(key);SPR.size--}}
+  for(let i=1;i<L.pg.length;i++){const j=ATL.indexOf(L.pg[i]);if(j>=0)ATL.splice(j,1);L.pg[i].width=L.pg[i].height=0}
+  L.pg.length=1;L.c=L.pg[0];L.c.getContext('2d').clearRect(0,0,ATS,ATS);L.x=L.y=L.h=0}
 /* two lanes, each on its own pages: bodies and live parts (0), hit-flash cells (1). The crowd then stamps from one page, so the
    y-sorted order does not swap textures between neighbours; only the few flashing enemies use the other page */
 function sprCell(w,h,ln){if(w>ATS||h>ATS){if(ATL.length>=12)sprFlush();const c=document.createElement('canvas');c.width=w;c.height=h;ATL.push(c);return{c,x:1,y:1,w:w-2,h:h-2,ox:0,oy:0,aw:0,ah:0}}
-  let L=SLN[ln|0];if(!L.c||L.x+w>ATS){L.x=0;L.y+=L.h;L.h=0}if(!L.c||L.y+h>ATS){if(ATL.length>=12){sprFlush();L=SLN[ln|0]}L.c=document.createElement('canvas');L.c.width=L.c.height=ATS;ATL.push(L.c);L.x=L.y=L.h=0}
+  let L=SLN[ln|0];if(!L.c||L.x+w>ATS){L.x=0;L.y+=L.h;L.h=0}if(!L.c||L.y+h>ATS){if(L.pg&&L.pg.length>=SQPG){sprSqRecycle(L)}else{if(ATL.length>=12){sprFlush();L=SLN[ln|0]}L.c=document.createElement('canvas');L.c.width=L.c.height=ATS;ATL.push(L.c);if(L.pg)L.pg.push(L.c);L.x=L.y=L.h=0}}
   const o={c:L.c,x:L.x+1,y:L.y+1,w:w-2,h:h-2,ox:0,oy:0,aw:0,ah:0};L.x+=w;L.h=Math.max(L.h,h);return o}
 /* the box a kind's drawing fills, over all its frames, in arena units [x0,y0,x1,y1]; angle kinds (C.a) get one box per angle
    (over that angle's frames), so a thin shape turned 45 degrees does not pay for the union of all 16 */
@@ -613,7 +620,7 @@ function sprBox(t,C,rq,v,f){const B=C.bb||(C.bb={}),af=C.a&&f!=null?f%C.a:-1,k=(
   for(let y=0,i=3;y<128;y++)for(let x=0;x<128;x++,i+=4)if(d[i]>6){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0){x0=y0=0;x1=y1=127}
   return B[k]=[(x0-64)/sc-1.2,(y0-64)/sc-1.2,(x1+1-64)/sc+1.2,(y1+1-64)/sc+1.2]}
-/* m: 0 body, 1 hit flash (every K() fill white, INK stays). The flash uses the same frame f as the body, so a flashing enemy keeps
+/* m: 0 body, 1 hit flash (every K() fill white, INK stays); +2 the same without the baked contact shadow (the hit squash, sqPre). The flash uses the same frame f as the body, so a flashing enemy keeps
    its tilt, spin or angle. The contact shadow (STYLE 3.5: the region's blob, same place, size and alpha) is stamped into the cell
    under the body (shB), so a crowd costs one drawImage per enemy, not two; the cells follow the region (a region change rebuilds
    them). Hovering kinds, the Gem's hop and a Lander in the air keep a live stamp in drawShadows: their shadow stays on the ground. */
@@ -621,14 +628,14 @@ const shB=(C,v)=>!!C.cs&&!C.hv&&!C.fs&&v!==C.fv,sprBi=()=>Math.max(0,(typeof R!=
 function spr(t,C,r,f,v,m){
   const q=SPZ||SC*DPR,bi=sprBi();if(q!==sprK||bi!==sprB){sprFlush();sprK=q;sprB=bi}
   const rq=Math.round(r*4),key=rq<<12|f<<6|v<<2|m,M=C.m||(C.m=new Map());let s=M.get(key);if(s)return s;
-  let bb=sprBox(t,C,rq,v,f);const sb=shB(C,v),k4=rq/4,srx=sb?C.cs[0]*k4:0,sry=sb?C.cs[1]*k4:0,scx=.1*k4,scy=(C.sy||.78)*k4+(C.dp||0)/2;
+  let bb=sprBox(t,C,rq,v,f);const sb=!(m&2)&&shB(C,v),k4=rq/4,srx=sb?C.cs[0]*k4:0,sry=sb?C.cs[1]*k4:0,scx=.1*k4,scy=(C.sy||.78)*k4+(C.dp||0)/2;
   if(sb)bb=[Math.min(bb[0],scx-srx-.5),Math.min(bb[1],scy-sry-.5),Math.max(bb[2],scx+srx+.5),Math.max(bb[3],scy+sry+.5)];
-  s=sprCell(Math.ceil((bb[2]-bb[0])*q)+2,Math.ceil((bb[3]-bb[1])*q)+2,m);
+  s=sprCell(Math.ceil((bb[2]-bb[0])*q)+2,Math.ceil((bb[3]-bb[1])*q)+2,m&2?2:m&1);
   s.ox=bb[0];s.oy=bb[1];s.aw=s.w/q;s.ah=s.h/q;
   const o=g;g=s.c.getContext('2d');g.save();g.beginPath();g.rect(s.x,s.y,s.w,s.h);g.clip();
   g.setTransform(q,0,0,q,s.x-bb[0]*q,s.y-bb[1]*q);g.lineJoin=g.lineCap='round';g.strokeStyle=INK;g.setLineDash([]);
   if(sb){if(!TBLOB||TBLOBI!==bi)blobBuild(bi);g.globalAlpha=.38;g.drawImage(TBLOB,scx-srx,scy-sry,2*srx,2*sry)}
-  g.globalAlpha=1;OLW=C.o||2.6;FLW=m===1;C.d(k4,f,v,C.c||EN[t].col);FLW=false;
+  g.globalAlpha=1;OLW=C.o||2.6;FLW=(m&1)===1;C.d(k4,f,v,C.c||EN[t].col);FLW=false;
   g.restore();g=o;(C.m||(C.m=new Map())).set(key,s);SPR.size++;return s;
 }
 /* a pose is worked out once a frame, by the shadow pass, and kept on the enemy for the body pass */
@@ -1031,7 +1038,7 @@ function allyCol(){const col=heroCol(),h=R&&R.hero,H=HEROES[h],P=typeof HPAL!=='
 /* every contact shadow (STYLE 3.5): one stamp of the region's soft blob per body, straight down the screen, never turning; and the
    always-on ally ring under the player's comet. Poses are worked out here once a frame */
 function drawShadows(){baseT();sprT++;
-  for(const b of OBS){if(b.t<.2)continue;const R0=b.r+1;shadowAt(cx,b.x+.1*R0,b.y+.62*R0+3,1.2*R0,.6*R0)}
+  for(const b of OBS){if(b.pd!=null?b.t-b.pd<IN_POP*.5:b.t<.2)continue;const R0=b.r+1;shadowAt(cx,b.x+.1*R0,b.y+.62*R0+3,1.2*R0,.6*R0)}
   for(const c of COM){if(c===hero&&hero.gone)continue;shadowAt(cx,c.x+.1*c.r,c.y+.62*c.r,1.15*c.r,.55*c.r,c.ghost?.16:.38)}
   if(!hero.gone)allyRing(cx,hero.x,hero.y,hero.r/13,allyCol(),hero.blaze?1:.6);
   for(const e of E){if(e.spawnT>0)continue;
@@ -1102,22 +1109,31 @@ function eyes(e,r,look){const a=look,ex=Math.cos(a)*r*.22,ey=Math.sin(a)*r*.22,p
 function shine(r){cx.fillStyle='rgba(255,255,255,.3)';cx.beginPath();cx.ellipse(-r*.36,-r*.42,r*.3,r*.16,-.7,0,TAU);cx.fill()}
 /* two-pass ring stroke of the current path: INK under at alpha ia, then the colour (alphas multiply the current one) */
 function ring2(lwI,ia,col,lw,a){const ga=cx.globalAlpha;cx.globalAlpha=ga*ia;cx.strokeStyle=INK;cx.lineWidth=lwI;cx.stroke();cx.globalAlpha=ga*(a==null?1:a);cx.strokeStyle=col;cx.lineWidth=lw;cx.stroke();cx.globalAlpha=ga}
+/* the hit squash (V2 squash, squash.js): with the body's transform set, stamp its contact shadow live and unsquashed (rot: an
+   angle kind's frame turn) and return 2, so the body takes its shadowless cell; then pre-multiply the squash q=[q11,q12,q22]
+   (symmetric, about the toy's centre on the hit circle) into the transform. Shadows, bars, rings and tells never squash. */
+function sqPre(C,r,q,rot){let sm=0;
+  if(shB(C,PV)){const bi=sprBi();if(!TBLOB||TBLOBI!==bi)blobBuild(bi);const k4=Math.round(r*4)/4,srx=C.cs[0]*k4,sry=C.cs[1]*k4,ga=cx.globalAlpha;
+    if(rot)cx.rotate(rot);cx.globalAlpha=ga*.38;cx.drawImage(TBLOB,.1*k4-srx,(C.sy||.78)*k4+(C.dp||0)/2-sry,2*srx,2*sry);cx.globalAlpha=ga;if(rot)cx.rotate(-rot);sm=2}
+  const m=cx.getTransform();cx.setTransform(q[0]*m.a+q[1]*m.b,q[1]*m.a+q[2]*m.b,q[0]*m.c+q[1]*m.d,q[1]*m.c+q[2]*m.d,m.e,m.f);return sm}
 function drawBody(e){
   const r=e.r,fl=e.flash>0,look=Math.atan2(hero.y-e.y,hero.x-e.x);
-  if(e.boss){cx.save();cx.translate(e.x,e.y);if(e.sq>0){const k=1+.05*Math.sin(e.sq*Math.PI);cx.scale(k,k)}cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle=INK;cx.fillStyle=fl?'#ffffff':e.col;drawBoss(e,look);
+  if(e.boss){cx.save();cx.translate(e.x,e.y);const bw=FSH.claim('bossPose',e),bwA=bw&&e.bid!=='prism';BPOSE=bw&&!bwA?bw:0;if(bwA){cx.save();cx.transform(bw[0],bw[1],bw[2],bw[3],bw[4],bw[5])}/* breath: the volley wind-up and the tell crouch on the hull (shadow, bars and rings unsquashed; Prism Warden poses only its hull, in drawPrism, so its crystals draw where they collide) */
+    const bq=e.sq>0&&FSH.claim('sqToy',e);if(bq){cx.save();cx.transform(bq[0],bq[1],bq[1],bq[2],0,0)}else if(e.sq>0){const k=1+.05*Math.sin(e.sq*Math.PI);cx.scale(k,k)}cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle=INK;cx.fillStyle=fl?'#ffffff':e.col;drawBoss(e,look);if(bw)FSH.emit('bossPoseFx',e,fl);if(bq)cx.restore();BPOSE=0;if(bwA)cx.restore();
     /* the boss tell ring (1 s before ENRAGED / DESPERATION): INK under, then rage pink or desperation red, blinking */
     if(e.wu>0){const p=1-e.wu/BT_T,s=Math.sin(gT*26);cx.globalAlpha=1;cx.setLineDash([]);disc(0,0,e.r+8+5*s);ring2(5+4*p,.6*(.55+.45*s),e.wuD&&!e.wuR?'#ff3d4a':'#ff5d8f',3+4*p,.55+.45*s)}cx.restore();
     /* the Eclipse's teleport marker, in world coordinates: where it will reappear */
     if(e.bid==='eclipse'&&e.tp>0){cx.save();cx.globalAlpha=1;cx.setLineDash([6,6]);cx.lineDashOffset=-gT*20;disc(e.tpx,e.tpy,e.r*(1.5-e.tp/.8*.5));ring2(4,.6,'#ff3d4a',2);cx.setLineDash([]);cx.restore()}
     return}
   const C=CR[e.type]||CR.mite;pose(e,C);
-  const x=BK*e.x+BX,y=BK*(e.y-PZ)+BY,eth=e.eth&&!e.air;let sx=PX,sy=PY;if(e.sq>0){const k=1+.2*Math.sin(e.sq*Math.PI);sx*=k;sy*=k}
+  const x=BK*e.x+BX,y=BK*(e.y-PZ)+BY,eth=e.eth&&!e.air;let sx=PX,sy=PY;const sqm=e.sq>0&&FSH.claim('sqToy',e);if(e.sq>0&&!sqm){const k=1+.2*Math.sin(e.sq*Math.PI);sx*=k;sy*=k}
   if(eth)cx.globalAlpha=.62+.12*Math.sin(gT*12);else if(e.echo)cx.globalAlpha=.55+.1*Math.sin(gT*8+e.seed);
   if(PA){const c=Math.cos(PA)*BK,sn=Math.sin(PA)*BK;cx.setTransform(c*sx,sn*sx,-sn*sy,c*sy,x,y)}else cx.setTransform(BK*sx,0,0,BK*sy,x,y);
+  const sm=sqm?sqPre(C,r,sqm,C.a?-(((Math.round(PA/A16)%16)+16)%16)*A16:0):0;
   if(C.a){/* angle kinds: the frame nearest the facing, turned back by its angle, so only the small residual turn is applied */
-    const af=((Math.round(PA/A16)%16)+16)%16,qa=af*A16;cx.rotate(-qa);const s=spr(e.type,C,r,af+16*PF,PV,fl?1:0);cx.drawImage(s.c,s.x,s.y,s.w,s.h,s.ox,s.oy,s.aw,s.ah);cx.rotate(qa);
+    const af=((Math.round(PA/A16)%16)+16)%16,qa=af*A16;cx.rotate(-qa);const s=spr(e.type,C,r,af+16*PF,PV,(fl?1:0)|sm);cx.drawImage(s.c,s.x,s.y,s.w,s.h,s.ox,s.oy,s.aw,s.ah);cx.rotate(qa);
     if(C.l)C.l(e,look,r,fl)}
-  else{if(C.u)C.u(e,r,fl);const s=spr(e.type,C,r,PF,PV,fl?1:0);cx.drawImage(s.c,s.x,s.y,s.w,s.h,s.ox,s.oy,s.aw,s.ah);if(C.l)C.l(e,look,r,fl)}
+  else{if(C.u)C.u(e,r,fl);const s=spr(e.type,C,r,PF,PV,(fl?1:0)|sm);cx.drawImage(s.c,s.x,s.y,s.w,s.h,s.ox,s.oy,s.aw,s.ah);if(C.l)C.l(e,look,r,fl)}
   cx.setTransform(BK,0,0,BK,x,y);cx.lineJoin='round';cx.lineCap='butt';
   if(e.echo){cx.globalAlpha=1;cx.setLineDash([3,3]);cx.lineDashOffset=-gT*14;disc(0,0,r+3.5);ring2(3,.5,'#8fe3ff',1.6);cx.setLineDash([])}
   if(WV&&WV.ev==='blast'&&e.type!=='bomber'&&e.type!=='golden'){cx.setLineDash([4,4]);cx.lineDashOffset=gT*16;disc(0,0,r+4);ring2(3.4,.5,'#ffa53c',1.9,.68+.2*Math.sin(gT*6+e.x*.05));cx.setLineDash([])}
@@ -1150,6 +1166,7 @@ function drawBody(e){
    stays); prism: e.spin and e.crys (the orbiting crystals are part of the fight: centre e.r+34, hit radius 15, drawn exactly
    there); maw: e.inh>0 while pulling; eclipse: e.tp>0 while it teleports (it fades; drawBody draws where it reappears).
    e.rage (below half health) warms the hub, core, moon or arms; e.desp (desperation) adds hull cracks. */
+let BPOSE=0;/* breath: the hull pose for a boss that applies it itself (drawPrism) */
 const BOSSDRAW={queen:drawQueen,prism:drawPrism,maw:drawMaw,eclipse:drawEclipse};
 function drawBoss(e,look){(BOSSDRAW[e.bid]||drawEclipse)(e,look,e.r,e.flash>0||(e.wu>0&&Math.sin(gT*26)>.35))}/* blinks white during a Boss Tell (1.2.17) */
 /* a lit disc (the old flat boss body), kept for anything outside render.js that still calls it; the toy bosses use bossHull */
@@ -1244,11 +1261,13 @@ function drawQueen(e,look,r,fl){
 function drawPrism(e,look,r,fl){
   const d=6,hy=-d/2,rg=e.rage;
   if(e.od)b2Ring(e,r,hy);/* 2.0 B: OVERDRIVE caution band */
+  const bp=BPOSE;if(bp){cx.save();cx.transform(bp[0],bp[1],bp[2],bp[3],bp[4],bp[5])}/* breath: the hull's pose (never the crystals or REFRACT) */
   gemFacets(ngonV(0,hy,r,6,e.t*.6),0,hy,['#8f95d6','#c9cfff','#eef0ff'],'#6f74b8',3.4,d,fl);
   gemFacets(ngonV(0,hy-1,r*.62,3,-e.t*1.2),0,hy-1,rg?['#c42a4a','#ff5a7a','#ff9ab0']:['#4a3cc8','#6b5cff','#8f80ff'],rg?'#7a1430':'#2e2290',2.6,2.5,fl);
   if(e.desp)bossCracks(r*.9,hy);/* over the core, so they read at 1x */
+  if(bp)cx.restore();
   const R0=e.r+34,dk=e.desp?'#ff9ab0':'#a9b0e6';
-  if(e.odc){b2Refract(e,fl);return}/* 2.0 B: REFRACT puts the crystals in a laser triangle */
+  if(e.odc){b2Refract(e,fl);if(!e.crys.length)return}/* 2.0 B: REFRACT puts the crystals in a laser triangle (a REMATCH keeps its orbit shields too) */
   for(const k of e.ibc||e.crys){/* 2.0 B: e.ibc while the entrance flies them in */
     const a=e.spin+k.a,x=Math.cos(a)*R0,y=Math.sin(a)*R0,ca=Math.cos(a),sa=Math.sin(a);
     gemFacets([[x+ca*18,y+sa*18],[x-sa*11,y+ca*11],[x-ca*18,y-sa*18],[x+sa*11,y-ca*11]],x,y,[dk,'#dfe3ff','#f4f2ff'],'#7f86c8',2.4,2,fl)
@@ -1278,7 +1297,7 @@ function drawMaw(e,look,r,fl){
   }
   if(e.od)b2Ring(e,r,hy);/* 2.0 B: OVERDRIVE caution band, and the arms turn faster */
   bossHull(e,r,d,fl);
-  const s=e.t*(op?2.6:e.od?1.4:.5),R=r*.9;
+  const s=e.t*(op?2.6:e.od?1.4:.5)+(e.brA||0),R=r*.9;/* breath: e.brA turns the arms backwards before PULL */
   cx.beginPath();
   for(let i=0;i<5;i++){
     const a=s+i*TAU/5;
@@ -1400,7 +1419,7 @@ const HPAL={nova:{ball:'#c8faff',side:'#1aa0d8',deep:'#1f8bff',mid:'#5feaff',cor
   jinx:{ball:'#ecdcff',side:'#6a2bd0',deep:'#8a3cff',mid:'#c58bff',core:'#f5ecff',mark:'#6a2bd0'}};
 const HPC=new Map();
 function heroPal(col){const id=typeof R!=='undefined'&&R?R.hero:'',h=HEROES[id];if(h&&col===h.col&&HPAL[id])return HPAL[id];
-  let p=HPC.get(col);if(!p){if(HPC.size>=32)HPC.clear();p={ball:toneH(col,.6),side:toneS(col,'s'),deep:toneS(col,'b'),mid:col,core:toneH(col,.75),mark:toneS(col,'s')};HPC.set(col,p)}return p}
+  let p=HPC.get(col);if(!p){if(HPC.size>=(v2('smooth')?48:32))HPC.clear();p={ball:toneH(col,.6),side:toneS(col,'s'),deep:toneS(col,'b'),mid:col,core:toneH(col,.75),mark:toneS(col,'s')};HPC.set(col,p)}return p}
 /* each hero's small mark on its ball, upright, in the hero's mark colour with an INK outline (Nova, the plain comet, has none) */
 function heroMark(id,r,col){const m=r*.34,P=heroPal(col);cx.beginPath();
   switch(id){
@@ -1410,12 +1429,14 @@ function heroMark(id,r,col){const m=r*.34,P=heroPal(col);cx.beginPath();
     case 'rico':{/* one ricochet zigzag up to the top-right (three dots plus the ball's rim arc read as a face) */
       const Z=[[-1.25,.55],[-.5,-.2],[-.05,.55],[.75,-.55]];cx.lineJoin=cx.lineCap='round';Z.forEach(([x,y],i)=>i?cx.lineTo(x*m,y*m):cx.moveTo(x*m,y*m));
       cx.strokeStyle=INK;cx.lineWidth=m*.62+2.4;cx.stroke();cx.strokeStyle=P.mark;cx.lineWidth=m*.62;cx.stroke();
-      cx.beginPath();cx.moveTo(m*1.3,-m*1.15);cx.lineTo(m*.3,-m*.95);cx.lineTo(m*1.05,-m*.15);cx.closePath();cx.strokeStyle=INK;cx.lineWidth=2.4;cx.stroke();cx.fillStyle=P.mark;cx.fill();cx.lineCap='butt';return}
+      cx.beginPath();cx.moveTo(m*1.3,-m*1.15);cx.lineTo(m*.3,-m*.95);cx.lineTo(m*1.05,-m*.15);cx.closePath();mkA();cx.strokeStyle=INK;cx.lineWidth=2.4;cx.stroke();cx.fillStyle=P.mark;cx.fill();mkB();cx.lineCap='butt';return}
     case 'sage':cx.moveTo(0,-m*1.25);cx.lineTo(m*.85,0);cx.lineTo(0,m*1.25);cx.lineTo(-m*.85,0);cx.closePath();break;
     case 'jinx':star(0,0,4,m*1.35,m*.4);break;
     default:return;
   }
-  cx.lineJoin='round';cx.strokeStyle=INK;cx.lineWidth=2.4;cx.stroke();cx.fillStyle=P.mark||P.side;cx.fill()}/* 2.4 under the fill = 1.2 shows */
+  mkA();cx.lineJoin='round';cx.strokeStyle=INK;cx.lineWidth=2.4;cx.stroke();cx.fillStyle=P.mark||P.side;cx.fill();mkB()}/* 2.4 under the fill = 1.2 shows */
+/* MKT (squash's steady mark): the undeformed transform the outline is stroked in, so it stays 1.2 u under the mark's 30% squash */
+let MKT=null,MKD=null;const mkA=()=>{if(MKT){MKD=cx.getTransform();cx.setTransform(MKT)}},mkB=()=>{if(MKD){cx.setTransform(MKD);MKD=null}};
 /* one toon flame tongue (the sampler's): a round front of radius r facing ang, a tail len long tapering to a point behind it
    with wavy licks (wob, phase ph). Adds to the current path */
 function flameT(x,y,r,ang,len,wob,ph){const bx=-Math.cos(ang),by=-Math.sin(ang),nx=-by,ny=bx,N=8;
@@ -1438,13 +1459,15 @@ function drawComets(){
     if(tr.length>=6){if(c.ghost)ribbon(tr,c.r*.6,P.mid,.16);
       else if(c.blaze){
     ribbon(tr,c.r*.98,drain(P.deep,lhK),.88);
-    ribbon(tr,c.r*.6,drain(P.mid,lhK),.9);
-    const fl=fusList();
-    ribbon(tr,c.r*.28,drain(fl.length?fuseCol(fl[fl.length-1]):P.core,lhK),.95)
+    const fl=fusList(),smb=storm&&v2('smooth');/* smooth: the rainbow trails behind the comet, on the core (.45 r), or on the mid ribbon when a fusion colours the core */
+    if(smb&&fl.length)smCore(tr,c.r*.6,.9,lhK);else ribbon(tr,c.r*.6,drain(P.mid,lhK),.9);
+    if(smb&&!fl.length)smCore(tr,c.r*.45,.95,lhK);
+    else ribbon(tr,c.r*.28,drain(fl.length?fuseCol(fl[fl.length-1]):P.core,lhK),.95)
   }
       else ribbon(tr,c.r*.6,drain(P.mid,lhK),.3)}
     if(!show)continue;
-    const s=c.r/13,f=c.face,st=Math.min(.32,sp/S.vmax*.32);
+    const s=c.r/13,f=c.face,cs=FSH.claim('sqBall',c,Math.min(.32,sp/S.vmax*.32)),st=cs?cs.st:Math.min(.32,sp/S.vmax*.32);/* cs: the contact squash (squash.js) */
+    const cfl=cs&&cs.sq>0;if(cfl){cx.save();cx.translate(cs.x,cs.y);cx.transform(cs.ba,cs.bb,cs.bb,cs.bd,0,0);cx.translate(-c.x,-c.y)}/* the flame flattens with the ball at a contact */
     if(fast){/* toon flame: three tongues, one INK outline under all of them, then the deep, mid and core bands; its round front
       moves forward with the ball's stretch so a rim of flame always shows ahead of the ball */
       const nT=lf?1:3,ph=gT*14,bx=-Math.cos(f),by=-Math.sin(f),fx=c.x-bx*c.r*st,fy=c.y-by*c.r*st;
@@ -1457,7 +1480,8 @@ function drawComets(){
     }
     cx.fillStyle=INK;
     cx.fill();
-      for(const [fr,fl2,o,fc] of [[19,76,0,P.deep],[15,58,2,P.mid],[10.5,40,4,P.core]]){
+      if(storm&&v2('smooth'))smFlame(fx,fy,s,f,bx,by,nT,ph,P);/* smooth: each tongue drifts through STORMC */
+      else for(const [fr,fl2,o,fc] of [[19,76,0,P.deep],[15,58,2,P.mid],[10.5,40,4,P.core]]){
       cx.beginPath();
       for(let i=0;i<nT;i++){
         const T=FLT[i];
@@ -1480,17 +1504,22 @@ function drawComets(){
       cx.fillStyle=c.tint||P.mid;
       cx.fill()
     }
+    if(cfl)cx.restore();
+    if(storm&&!c.ghost&&v2('smooth'))smHalo(cs?cs.x:c.x,cs?cs.y:c.y,c.r);/* smooth: the steady STORM halo, at any speed, over the flame */
+    if(cs){cx.save();cx.translate(cs.x-c.x,cs.y-c.y)}/* the parts follow the ball's drawn centre */
     if(c===hero)FSH.emit('drawHero',c,st,lf);/* 2.0q: parts on the hero comet (QB), over the flame and under the ball */
+    if(cs)cx.restore();
     /* the ball: one baked toy ball per colour at TREF, stamped at the comet's radius, squashed along its flight */
     cx.save();
+  if(cs){cx.translate(cs.x,cs.y);cx.transform(cs.a,cs.b,cs.c,cs.d,0,0)}else{
   cx.translate(c.x,c.y);
   cx.rotate(f);
   cx.scale(1+st,1-st*.6);
-  cx.rotate(-f);
+  cx.rotate(-f)}
     if(c.ghost)cx.globalAlpha*=.42;
     const ti=R&&R.hero==='titan';
   tStamp(ballCell({ball:P.ball,side:P.side,deep:P.deep,lw:ti?3.2:2.8,r:ti?19:14}),0,0,c.r/TREF);
-    if(!c.ghost&&R)heroMark(R.hero,c.r,col);
+    if(!c.ghost&&R&&!cs)heroMark(R.hero,c.r,col);
     else if(c.ghost){
     cx.globalAlpha/=.42;
     disc(0,0,c.r*.98);
@@ -1498,7 +1527,10 @@ function drawComets(){
     cx.lineWidth=1.6;
     cx.stroke()
   }/* a crisp INK ring keeps the faded twin from going muddy */
+    {const bw=c===hero?bkfW(c):0;if(bw){disc(0,0,c.r+1);cx.strokeStyle=INK;cx.lineWidth=bw+2.4;cx.stroke();cx.strokeStyle=col;cx.lineWidth=bw;cx.stroke()}}/* Bank First (flag bankf): banked this flight, a bw u outline in the hero colour on an INK edge */
     cx.restore();
+    /* steady mark (squash): drawn after the ball, deformed 30% of the ball's squash and stretch, its outline kept at 1.2 u */
+    if(cs&&!c.ghost&&R){cx.save();cx.translate(cs.x,cs.y);MKT=cx.getTransform();cx.transform(cs.ma,cs.mb,cs.mc,cs.md,0,0);heroMark(R.hero,c.r,col);MKT=null;cx.restore()}
     /* sparkles (pure white belongs to the comet): fast, or any time in STORM */
     if(!c.ghost&&!lf&&(fast||storm)){
     const a=gT*1.5,ca=Math.cos(a),sa=Math.sin(a);
@@ -1744,7 +1776,7 @@ function drawVault(){cx.setLineDash([6,6]);cx.lineDashOffset=-gT*20;for(const p 
   cx.globalAlpha=ga*a*.5/.75;cx.strokeStyle=INK;cx.lineWidth=4.4;cx.stroke();cx.globalAlpha=ga*a;cx.strokeStyle='#c9a7ff';cx.lineWidth=2.4;cx.stroke();cx.globalAlpha=ga}cx.setLineDash([])}
 function drawRings(){for(const r of RING){if(r.t<0)continue;const p=r.t/r.life,rad=lerp(r.r0,r.r1,1-Math.pow(1-p,3)),w=r.w*(1-p)+1,ga=cx.globalAlpha;disc(r.x,r.y,rad);
   cx.globalAlpha=ga*(1-p)*.6;cx.strokeStyle=INK;cx.lineWidth=w+2.4;cx.stroke();cx.globalAlpha=ga;cx.strokeStyle=hexA(r.col,1-p);cx.lineWidth=w;cx.stroke()}}
-function drawBolts(){if(!BOLT.length)return;cx.lineJoin='round';cx.lineCap='round';for(const b of BOLT){const a=1-b.t/b.life;
+function drawBolts(){if(!BOLT.length)return;if(v2('smooth')){smBolts();return}/* smooth.js: hashed, steady zigzags */cx.lineJoin='round';cx.lineCap='round';for(const b of BOLT){const a=1-b.t/b.life;
     if(b.heal){cx.setLineDash([5,5]);cx.lineDashOffset=-b.t*90;cx.beginPath();cx.moveTo(b.ax,b.ay);cx.lineTo(b.bx,b.by);cx.globalAlpha=a*.5;cx.strokeStyle=INK;cx.lineWidth=4.4;cx.stroke();cx.globalAlpha=a;cx.strokeStyle='#2ee6b0';cx.lineWidth=2.4;cx.stroke();cx.setLineDash([]);continue}
     cx.beginPath();cx.moveTo(b.ax,b.ay);const n=5;for(let i=1;i<n;i++){const f=i/n;cx.lineTo(lerp(b.ax,b.bx,f)+rr(-8,8),lerp(b.ay,b.by,f)+rr(-8,8))}cx.lineTo(b.bx,b.by);cx.globalAlpha=a;cx.strokeStyle=INK;cx.lineWidth=5.5;cx.stroke();cx.strokeStyle='#fff27a';cx.lineWidth=2.4;cx.stroke()}cx.lineCap='butt';cx.globalAlpha=1}
 
@@ -1756,7 +1788,7 @@ function drawParticles(){const lf=lowFx();
   /* each toy bit carries its own INK, drawn right under it at its alpha: square bits an INK square 1.6 larger, shards an INK
      triangle about 1.2 larger (their outline). Per bit on purpose: one batched path over the whole arena rasterises far slower
      in a full frame (perf 9.3). Bits under 2.2 u get none (an outline would turn them into INK dots); lowFx: shards only */
-  for(const p of PT){const a=clamp(p.life/p.max,0,1);cx.globalAlpha=a;
+  for(const p of PT){if(p.hid)continue;/* fly.js: a sent kill's pieces wait for its pop (drawn there) */const a=clamp(p.life/p.max,0,1);cx.globalAlpha=a;
     if(p.k===0){cx.strokeStyle=p.col;cx.lineWidth=p.sz;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*.03,p.y-p.vy*.03);cx.stroke()}
     else if(p.k===2){const ol=p.sz>=2.2;let g=ol?1+1.3/p.sz:1,c=Math.cos(p.rot)*p.sz,d=Math.sin(p.rot)*p.sz;
       if(ol){cx.beginPath();cx.moveTo(p.x+c*g,p.y+d*g);cx.lineTo(p.x-d*.6*g,p.y+c*.6*g);cx.lineTo(p.x-c*.7*g,p.y-d*.7*g);cx.closePath();cx.fillStyle=INK;cx.fill()}
@@ -1871,7 +1903,7 @@ function drawBossBar(){
 
 /* chain number fill per tier (STYLE 6.2): white, yellow, orange, then the STORM colours cycling */
 function chainFill(n,sp){if(sp||(n>=10&&n<25))return glossFill('#fff27a','#ffc21a','#ff8a1e',44);if(n<10)return'#ffffff';if(n<50)return glossFill('#ffd08a','#ff8a1e','#ff4a1a',44);
-  const c=STORMC[Math.floor(gT*10)%8];return glossFill(c,c,c,44)}
+  const c=v2('smooth')?smDrift(gT):STORMC[Math.floor(gT*10)%8];return glossFill(c,c,c,44)}
 /* a comic burst behind the Flight Tally total: INK outline and drop, a cached unit radial fill */
 function tallyBurst(n,ro,ri){cx.save();cx.translate(0,3);star(0,0,n,ro,ri);cx.fillStyle=INK;cx.fill();cx.restore();star(0,0,n,ro,ri);cx.strokeStyle=INK;cx.lineWidth=4;cx.lineJoin='round';cx.stroke();
   cx.save();cx.scale(ro,ro);cx.fillStyle=tGrad('tally',c=>{const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#fff6a0');g.addColorStop(.55,'#ffd84a');g.addColorStop(1,'#ffc21a');return g});cx.fill();cx.restore()}
@@ -1895,7 +1927,7 @@ function drawChain(){
     gtext(s,.5,.5,'#ffffff',3,1.2);cx.letterSpacing='0px';cx.restore()}
 }
 function drawCallout(){if(!callout)return;const t=callout.t,a=t<.92?1:Math.max(0,1-(t-.92)/.16),sc=(t<.12?.6+t/.12*.6:1.2-Math.min(.2,(t-.12)*.4))*(.8+.2*a);const cy=((R&&R.chain>=3&&hero&&hero.blaze)||chainPop?AH*.29:AH*.22)+(WV&&WV.boss0&&!WV.boss0.dead?16:0);cx.save();/* never over the comet: the text fades while the comet is behind it */cx.globalAlpha=a*(hero&&Math.abs(hero.y-cy)<40&&Math.abs(hero.x-AW/2)<150?.35:1);/* below the chain counter and its gold line, so the three never overlap */cx.translate(AW/2,cy);const lz=1+.05*Math.min(Math.max((callout.lv|0)-1,0),4);cx.scale(sc*lz,sc*lz);cx.textAlign='center';cx.textBaseline='middle';cx.font='400 34px '+FT;cx.letterSpacing='.5px';const ct=String(T(callout.txt)).toUpperCase(),cw=cx.measureText(ct).width*1.2;if(cw>AW-20)cx.scale((AW-20)/cw,(AW-20)/cw);/* a long translation is scaled to fit the arena */
-  const col=callout.col==='#ffffff'?STORMC[Math.floor(gT*10)%8]:callout.col;gtext(ct,0,0,/^#[0-9a-f]{6}$/i.test(col)?glossFill(col,col,col,34):col,6,3);cx.letterSpacing='0px';cx.restore()}
+  const col=callout.col==='#ffffff'?(v2('smooth')?smDrift(gT):STORMC[Math.floor(gT*10)%8]):callout.col;gtext(ct,0,0,/^#[0-9a-f]{6}$/i.test(col)?glossFill(col,col,col,34):col,6,3);cx.letterSpacing='0px';cx.restore()}
 function drawBanner(){
   if(!banner)return;
   const L=banner.life||2.3,t=banner.t,a=t<.25?t/.25:t>L-.5?Math.max(0,1-(t-(L-.5))/.5):1,sc=t<.25?1.4-.4*(t/.25):1;

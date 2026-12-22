@@ -44,7 +44,7 @@ FSL.pt={
 'Phantom':'Espectro',
 'Fades out every few seconds. While faded it cannot be hit or hurt you. Time your shot.':'Some a cada poucos segundos. Enquanto está sumido, não pode ser atingido nem ferir você. Lance na hora certa.',
 'Bounty':'Prêmio',
-'Rare and quick. Catch it before it escapes for a pile of gold.':'Aparece pouco e é veloz. Pegue-o antes que fuja e ganhe um monte de ouro.',
+"Quick and shy. Catch it before it escapes for a pile of gold.":"Veloz e esquivo. Pegue-o antes que fuja e ganhe um monte de ouro.",
 'Convoy':'Comboio',
 'A line of linked segments that follows its lead piece. Break it in the middle and the back part carries on by itself.':'Uma fila de segmentos ligados que segue a peça da frente. Quebre-a no meio e a parte de trás continua sozinha.',
 'Foundry':'Fundição',
@@ -744,7 +744,7 @@ FSL.pt={
 'Relics':'Relíquias',
 'Enemies · {0}/{1} met':'Inimigos · {0}/{1} encontrados',
 'from wave {0}':'a partir da onda {0}',
-'rare##seldom seen':'aparece pouco',
+'seldom seen':'aparece pouco',
 'Not met yet.':'Ainda não encontrado.',
 'Bosses · {0}/{1} met':'Chefes · {0}/{1} encontrados',
 'Below 25% health every boss enters a desperate final phase.':'Abaixo de 25% de vida, todo chefe entra em uma fase final desesperada.',
@@ -1190,6 +1190,7 @@ FSL.pt={
 /* 1.2.6 pressure */
 "PRESSURE MAX":"PRESSÃO MÁXIMA",
 "PRESSURE {0}":"PRESSÃO {0}",
+"Starts at Pressure {0}":"Começa na Pressão {0}",
 "PRESSURE EASED TO {0}":"PRESSÃO CAIU PARA {0}",
 "<b>Pressure</b> rises after every wave you clear without losing a heart: more enemies, faster, more score. Losing hearts eases it.":"A <b>Pressão</b> sobe a cada onda que você vence sem perder um coração: mais inimigos, mais rápidos, mais pontos. Perder corações a alivia.",
 "peak pressure":"pressão máxima",
@@ -1463,6 +1464,43 @@ FSL.pt={
 "Get LEVELED! on 10 forts":"Consiga ARRASADO! em 10 fortes",
 "Maelstrom":"Turbilhão",
 "Set off a MAELSTROM RELEASE":"Solte uma DESCARGA TURBILHÃO",
+/* 2.0.14 update log (Heroes with weight, arenas with intent) */
+"Heroes with weight, arenas with intent":"Heróis com peso, arenas com intenção",
+"Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.":"Cada herói bate do seu jeito: Titan dá baques pesados e tremores fortes, Volt toques rápidos e leves, Rico quica com um boing de borracha.",
+"Every hero plays the melody on its own instrument, an octave higher during a Super. Tap a hero on the Heroes sheet to hear it.":"Cada herói toca a melodia no seu próprio instrumento, uma oitava acima durante o Super. Toque num herói na tela de Heróis para ouvir.",
+"Arenas build up piece by piece in front of you, vents, ice and portals light the floor, and a fort bumper guards its nearest tower.":"As arenas se montam peça por peça na sua frente, respiros, gelo e portais iluminam o chão, e um para-choque protege a torre mais próxima.",
+/* 2.0.13 update log (Hits fly, two new ways to play) */
+"Hits fly, two new ways to play":"Golpes que voam, dois jeitos novos de jogar",
+"Smash a toy at speed and it flies off your hit like a pool ball, popping where it meets the wall. Sparks follow your flick.":"Acerte um brinquedo em alta velocidade e ele voa como uma bola de sinuca, estourando onde bate na parede. As faíscas seguem seu lançamento.",
+"New omen, Bank First: hits before you bank off a wall deal half damage, banked hits +10%. Your comet rims up once it has banked.":"Novo presságio, Tabela Primeiro: golpes antes de tabelar na parede causam metade do dano, golpes após tabelar +10%. O cometa ganha um aro ao tabelar.",
+"Stock comet: after your first win, turn the Workshop off for a factory-fresh comet. Your best Stock wave is kept for each hero.":"Cometa de fábrica: depois da primeira vitória, desligue a Oficina e jogue com um cometa novo de fábrica. Sua melhor onda fica salva por herói.",
+/* 2.0.12 update log (Bosses wind up, rematches bite back) */
+"Bosses wind up, rematches bite back":"Chefes se preparam, revanches apertam",
+"Bosses wind up before every attack: the Carrier lights its bays, Prism Warden and the Vortex coil toward you. The volleys hit harder.":"Os chefes se preparam antes de cada ataque: a Nave-Mãe acende suas baias, o Guardião Prisma e o Vórtice se encolhem na sua direção. As rajadas batem mais forte.",
+"During a phase warning a boss crouches low, then springs up as the new phase begins.":"Durante o aviso de fase, o chefe se agacha e salta quando a nova fase começa.",
+"From wave 50, returning bosses bring their OVERDRIVE rule from the start: a REMATCH. From wave 90 it runs at full strength.":"A partir da onda 50, os chefes que voltam trazem a regra da SOBRECARGA desde o início: uma REVANCHE. A partir da onda 90, com força total.",
+"Quick Start now starts at a higher Pressure if your record is high (up to 10), so wave 11 is no longer a breather.":"O Início rápido agora começa com mais Pressão se o seu recorde for alto (até 10), então a onda 11 não é mais um descanso.",
+/* 2.0.11 update log (Comets come apart, bosses build up) */
+"Comets come apart, bosses build up":"Cometas se partem, chefes crescem",
+"When a run ends, your comet cracks apart: its build pieces fly away from the hit and land around the toy that got you.":"Quando uma partida acaba, seu cometa se quebra: as peças dele voam para longe do golpe e caem em volta do brinquedo que te pegou.",
+"In STORM and Supers your comet keeps its own colour instead of flashing. The rainbow rides on its flames, its trail and a slow ring.":"No STORM e nos Supers seu cometa mantém a própria cor em vez de piscar. O arco-íris fica nas chamas, no rastro e num anel lento.",
+"Boss music now follows the fight: it goes quiet at each warning, then turns bolder at ENRAGED, sparser at DESPERATION, higher at OVERDRIVE.":"A música dos chefes acompanha a luta: fica quieta a cada aviso, depois mais forte EM FÚRIA, mais seca em DESPERAÇÃO e mais alta em SOBRECARGA.",
+/* 2.0.10 update log (Bosses open up, toys squash) */
+"Bosses open up, toys squash":"Chefes se abrem, brinquedos amassam",
+"Bosses shrug off most hits. After a boss moves, a bank shot or a falling tower, a white ring shrinks around it: hit it then for big damage.":"Os chefes aguentam quase todos os golpes. Depois que um chefe se move, de uma tabela ou de uma torre que cai, um anel branco encolhe em volta dele: acerte nessa hora para causar muito dano.",
+"Toys squash flat along the line of your hit and spring back. A knocked-out toy flashes white for a moment before it pops.":"Os brinquedos achatam na direção do golpe e voltam com um pulo. Um brinquedo nocauteado pisca em branco por um instante antes de estourar.",
+"Your comet squashes against the walls, bumpers and toys it bounces off.":"Seu cometa amassa contra as paredes, os bumpers e os brinquedos em que quica.",
+"Rewards now sound like a warm toy knock and a chord.":"As recompensas agora soam como uma batida de brinquedo e um acorde suave.",
+/* 2.0.9 update log (Toys you can hear, and winter lights) */
+"Toys you can hear, and winter lights":"Brinquedos que soam, e luzes de inverno",
+"Every toy now sounds like what it is made of: plastic clicks, rubber thumps, wood knocks, tin clanks, crystal rings and felt puffs.":"Cada brinquedo agora soa como o seu material: plástico, borracha, madeira, lata, cristal ou feltro, cada um com seu próprio som.",
+"Hits and knockouts carry more weight, so they still land on a phone speaker.":"Golpes e nocautes têm mais peso, então ainda se sentem no alto-falante do celular.",
+"Winter lights: until 6 January a string of small lights glows around the arena and the forts wear snow. You can turn it off in Settings.":"Luzes de inverno: até 6 de janeiro, uma fileira de luzinhas brilha em volta da arena e os fortes ganham neve. Dá para desligar em Ajustes.",
+/* 2.0.8 update log (A new toy: the Bricklayer) */
+"A new toy: the Bricklayer":"Brinquedo novo: o Pedreiro",
+"New from wave 8: the Bricklayer, a little crane cart that puts broken bricks back into a fort, one every second and a half.":"Novo a partir da onda 8: o Pedreiro, um carrinho com guindaste que repõe os tijolos quebrados no forte, um a cada segundo e meio.",
+"Break the cart first, or knock the whole fort flat in one flight so it has nothing left to build.":"Quebre o carrinho primeiro, ou derrube o forte inteiro num só voo para ele não ter o que construir.",
+"How to play lists it once you have met it.":"Como jogar mostra o Pedreiro depois que você o encontrar.",
 /* 2.0.7 update log (Every wave, a fresh arena) */
 "Every wave, a fresh arena":"Cada onda, uma arena nova",
 "From wave 3, every wave gets a fresh bumper layout built from its land's own pieces, so no two waves play the same.":"A partir da onda 3, cada onda ganha um arranjo novo de bumpers, feito com peças da própria terra, e nenhuma onda se joga igual.",
@@ -1831,4 +1869,35 @@ FSL.pt={
 "Lava vents glow before they erupt. Never stop on a glowing vent.":"Gêiseres de lava brilham antes de entrar em erupção. Nunca pare num gêiser brilhando.",
 "From Pressure 15, a stone falls where you are every few seconds. Keep moving, or be fast when it lands.":"A partir da Pressão 15, uma pedra cai onde você está a cada poucos segundos. Não pare, ou esteja rápido quando ela cair.",
 "In a Comet Shower, stones fall on the marks. Stay off the marks, or be fast when one lands.":"Numa Chuva de Cometas, pedras caem nas marcas. Fique fora das marcas ou esteja rápido quando uma cair.",
+/* 2.0.8 mason */
+"Bricklayer":"Pedreiro",
+"Rebuilds broken forts. Break it first, or knock the fort flat.":"Reconstrói fortes quebrados. Quebre-o primeiro ou ponha o forte abaixo.",
+"Bricklayers rebuild broken forts and hurt a slow comet that bumps them. Break the cart first, or knock the fort flat.":"Pedreiros reerguem fortes quebrados e machucam um cometa lento que esbarra neles. Quebre o carrinho primeiro ou derrube o forte de vez.",
+"From wave 8 a little cart with a lifting arm may roll up to a broken fort and put its blocks back, one every second and a half. Break it first, or knock the whole fort flat: a fort that is down gives it nothing to build.":"A partir da onda 8, um carrinho com braço de carga pode encostar num forte quebrado e devolver os blocos ao lugar, um a cada segundo e meio. Quebre-o primeiro ou derrube o forte inteiro: forte no chão não lhe dá nada para construir.",
+/* winter (flag winter) */
+"Winter lights":"Luzes de inverno",
+/* open (flag open): the Open Moment */
+"Bosses are tough most of the time. Right after a boss moves, after a bank shot off 2 bounces, or when a tower falls on it, a white ring shrinks around it: hit it then for big damage.":"Os chefes são duros quase sempre. Logo depois de um movimento do chefe, de uma tacada com 2 ricochetes ou de uma torre caindo nele, um anel branco encolhe em volta dele: acerte nessa hora para causar muito dano.",
+/* rematch (flag rematch): the Returning Boss Rule */
+"REMATCH":"REVANCHE",
+"<b>REMATCH.</b> In endless, from wave 50 a boss you meet again runs its OVERDRIVE rule from its entrance at half rate, and at full rate from its OVERDRIVE notch. From wave 90 it runs at full rate from the start.":"<b>REVANCHE.</b> No modo infinito, a partir da onda 50, um chefe que você enfrenta de novo usa a regra da SOBRECARGA desde a entrada em meio ritmo, e em ritmo total a partir da marca da SOBRECARGA. A partir da onda 90, usa em ritmo total desde o início.",
+/* bankf (flag bankf): the Bank First omen */
+"Bank First":"Tabela Primeiro",
+"Banked hits +10% damage":"Acertos depois da tabela: +10% de dano",
+"Hits before a bank deal half damage":"Acertos antes da tabela causam metade do dano",
+"BANK IT!":"NA PAREDE!",
+/* stock (flag stock): the Stock comet switch */
+"Stock comet":"Cometa de fábrica",
+"Workshop off: a factory-fresh comet. Your upgrades stay, they just sit this run out.":"Oficina desligada: um cometa novinho de fábrica. Suas melhorias ficam, só não entram nesta partida.",
+"STOCK":"FÁBRICA",
+"Stock":"Fábrica",
+"Best Stock run: wave {0}":"Melhor partida de fábrica: onda {0}",
+/* heft (flag heft): how each hero hits, on the Heroes sheet */
+"Even, steady hits":"Golpes firmes e constantes",
+"Hot, crackling hits":"Golpes quentes que crepitam",
+"Light, quick hits":"Golpes leves e rápidos",
+"Heavy hits":"Golpes pesados",
+"Springy hits that love a bank":"Golpes elásticos, adoram uma tabela",
+"Soft, clear hits":"Golpes suaves e cristalinos",
+"Odd, clicky hits":"Golpes estranhos, com estalo",
 };

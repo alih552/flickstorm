@@ -27,7 +27,7 @@ const hgMMSS=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const MODE_ROWS=[
   {id:'normal',icon:'comet',name:()=>T('Normal'),
     line:()=>G.best?T('best wave {0}',G.best):T('normal difficulty'),
-    chip:()=>G.heatMax>0?'Heat '+G.heat:''/* Heat stays English, like the HEAT row */,lock:()=>'',ready:()=>0,go:()=>startRun(1)},
+    chip:()=>{const h=G.heatMax>0?'Heat '+G.heat:''/* Heat stays English, like the HEAT row */;return typeof stockOn==='function'&&stockOn()?(h?h+' · ':'')+T('Stock'):h},lock:()=>'',ready:()=>0,go:()=>startRun(1)},
   {id:'daily',icon:'sun',name:()=>'Daily Rift',own:1,
     line:()=>{const d=dailySpec(),best=(G.dailyBest||{})[d.key],used=G.dtry===d.key;return HEROES[d.hero].name+' · '+(used?(best?T('wave {0}',best):T('counted run: in progress')):T('counted run ready'))},
     chip:()=>{const d=dailySpec(),best=(G.dailyBest||{})[d.key];return G.dtry===d.key?(best?T('wave {0}',best):T('practice')):T('ready')},
@@ -101,7 +101,7 @@ function homeV2(){
 }
 /* the hero arrows: the next unlocked hero, with a 1 s Super preview in the diorama */
 function hgHero(d){const own=Object.keys(HEROES).filter(id=>G.heroes[id]);if(own.length<2)return;let i=own.indexOf(G.hero);if(i<0)i=0;
-  G.hero=own[(i+d+own.length)%own.length];save();HG.prev={t:0,hero:G.hero};sfx('pick');renderHome2()}
+  G.hero=own[(i+d+own.length)%own.length];save();HG.prev={t:0,hero:G.hero};sfx('pick');renderHome2();hlHero(G.hero,1)}
 
 /* ---------- the mode sheet ---------- */
 function openModes(){
@@ -109,7 +109,8 @@ function openModes(){
   const rows=MODE_ROWS.map(r=>{const lk=r.lock(),on=r.id===sel;
     let x=`<div class="mrw${on?' on':''}${lk?' lock':''}" data-m="${r.id}"><button class="mpick" id="mo_${r.id}"${lk?' disabled':''}${on?' aria-current="true"':''}><span class="mic">${ico(lk?'lock':r.icon)}</span><span class="mtx"><b>${r.name()}</b><span>${lk?esc(lk):r.line()}</span></span><span class="mck">${on?ico('check'):''}</span>${!lk&&r.ready()?'<span class="dot">!</span>':''}</button>`;
     if(r.id==='normal'&&!lk&&G.heatMax>0)x+=`<div class="heatrow"><button id="hMinus" aria-label="${T('Lower Heat')}">−</button><button class="hmid" id="hRules">${ico('heat')} HEAT ${G.heat}<span class="hd">${G.heat?esc(T(HEAT_RULES[G.heat].n))+(G.heat>1?' '+TN('+ {n} more',G.heat-1):''):T('normal difficulty')} ${ico('info')}</span></button><button id="hPlus" aria-label="${T('Raise Heat')}">+</button></div>`;
-    if(r.id==='normal'&&!lk&&quickOpen())x+=`<button class="qsw${G.qs?' on':''}" id="mQuick" role="switch" aria-checked="${G.qs?'true':'false'}"><span class="ic">${ico('next')}</span><span class="tx"><b>${T('Quick Start')}</b><small>${T('Begin at wave 11 with a burst draft')}</small></span><i></i></button>`;
+    if(r.id==='normal'&&!lk&&quickOpen())x+=`<button class="qsw${G.qs?' on':''}" id="mQuick" role="switch" aria-checked="${G.qs?'true':'false'}"><span class="ic">${ico('next')}</span><span class="tx"><b>${T('Quick Start')}</b><small>${T('Begin at wave 11 with a burst draft')}</small>${qsPrLine()}</span><i></i></button>`;
+    if(r.id==='normal'&&!lk&&typeof stockOpen==='function'&&stockOpen())x+=stockSw('mStock');
     return x+'</div>'}).join('');
   openSheet('Modes',`<div class="ovS mhint">${T('Choose a mode')}${n?' · '+T('Runs ready: {0}',n):''}</div><div class="mlist">${rows}</div>`);
   document.querySelectorAll('#shB .mpick').forEach(b=>b.onclick=()=>{const r=modeRow(b.parentNode.dataset.m);if(r.lock()){sfx('deny');return}G.set.mode=r.id;save();sfx('pick');closeSheet()});
@@ -118,6 +119,7 @@ function openModes(){
   hb('hPlus',()=>{G.heat=Math.min(G.heatMax,G.heat+1);save();openModes()});
   hb('hRules',()=>{hubBack=openModes;openHeat()});
   hb('mQuick',()=>{G.qs=G.qs?0:1;save();const b=$('mQuick');if(b){b.classList.toggle('on',!!G.qs);b.setAttribute('aria-checked',G.qs?'true':'false')}});
+  if(typeof stockBind==='function')stockBind('mStock');
 }
 
 /* ---------- Today: the Daily Cache and the Missions in one sheet ---------- */
@@ -435,7 +437,7 @@ function hgFloorCell(bi){const z=HG.z,f=FLOOR[bi],W2=316,H2=58;return tSpr('hgF'
   c.restore()})}
 const hgSh=()=>tGrad('decoSh',c=>{const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(6,16,60,.42)');g.addColorStop(.6,'rgba(6,16,60,.3)');g.addColorStop(1,'rgba(6,16,60,0)');return g});
 function hgShadow(x,y,rx,ry,a){if(rx<.5||ry<.5)return;cx.save();cx.globalAlpha*=a;cx.translate(x,y);cx.scale(rx,ry);cx.fillStyle=hgSh();cx.beginPath();cx.arc(0,0,1,0,TAU);cx.fill();cx.restore()}
-function hgPal(){const id=G.hero,sk=skinOf(),col=sk?(sk.col==='rainbow'?STORMC[Math.floor(gT*3)%8]:sk.col):(HEROES[id]||HEROES.nova).col;
+function hgPal(){const id=G.hero,sk=skinOf(),col=sk?(sk.col==='rainbow'?(v2('smooth')?smCol(gT):STORMC[Math.floor(gT*3)%8]):sk.col):(HEROES[id]||HEROES.nova).col;
   return{id,col,P:!sk&&HPAL[id]?HPAL[id]:heroPal(col)}}
 function hgDraw(){
   if(!hgLayout())return;

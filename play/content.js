@@ -25,7 +25,7 @@ const EN={
   orbiter: {name:'Orbiter',  r:12,hp:22, spd:95, cost:4,   xp:4,  gold:1.2,col:'#ff6f1a',w0:16,wt:.8, ai:'orbit',dmg:1,mass:1.4,d:'Circles you and fires bursts inward. Cut across its orbit.'},
   leech:   {name:'Drain',    r:9, hp:9,  spd:138,cost:2,   xp:2,  gold:.5, col:'#4a5270',w0:17,wt:1.1,ai:'chase',dmg:0,mass:.8, leech:1,d:'Fast. If it touches you while you are slow, it steals a flick charge.'},
   phantom: {name:'Phantom',  r:13,hp:26, spd:62, cost:4,   xp:4,  gold:1.3,col:'#a9b8ff',w0:19,wt:.8, ai:'chase',dmg:1,mass:1.6,d:'Fades out every few seconds. While faded it cannot be hit or hurt you. Time your shot.'},
-  golden:  {name:'Bounty',   r:10,hp:22, spd:150,cost:0,   xp:8,  gold:22, col:'#ffd030',w0:2, wt:0,  ai:'flee', dmg:0,mass:1,  d:'Rare and quick. Catch it before it escapes for a pile of gold.'},
+  golden:  {name:'Bounty',   r:10,hp:22, spd:150,cost:0,   xp:8,  gold:22, col:'#ffd030',w0:2, wt:0,  ai:'flee', dmg:0,mass:1,  d:'Quick and shy. Catch it before it escapes for a pile of gold.'},
 };
 /* six more kinds. intro: the first meeting shows the description as a toast. mx: the most that arrive in one group. A crawler's cost is for its whole chain (see crawlLen in game.js) */
 Object.assign(EN,{
@@ -211,14 +211,14 @@ const ECHO_MAX=24,echoOk=n=>n>=6&&!(R&&(R.daily||R.rush));
 const DARE_N=3,dareOk=()=>!!R&&!R.daily&&!R.rush&&!om('doors');
 const DOOR_LO=['purse','spring','fate','insight'],DOOR_HI=['chest','card','mystery','hoard','storm'];
 const DOOR_REW={
-  purse:  {n:'Purse',     i:'purse',d:w=>T('+{0} gold',Math.round((12+w*2.5)*(S?S.gold:1)*(1+.15*(G.ws.path||0))))},
+  purse:  {n:'Purse',     i:'purse',d:w=>T('+{0} gold',Math.round((12+w*2.5)*(S?S.gold:1)*(1+.15*(wsR().path||0))))},
   spring: {n:'Spring',    i:'heart',d:()=>T('Heal 2 hearts')},
   fate:   {n:'Fate',      i:'reroll',d:()=>T('+2 card rerolls')},
   insight:{n:'Insight',   i:'xp',d:()=>T('Half a level of XP')},
   chest:  {n:'Chest',     i:'chest',d:()=>T('A chest to open')},
   card:   {n:'Bonus card',i:'card',d:()=>T('An extra card pick')},
   mystery:{n:'Mystery',   i:'mystery',d:()=>T('A mystery card')},
-  hoard:  {n:'Hoard',     i:'greed',d:w=>T('+{0} gold',Math.round((35+w*6)*(S?S.gold:1)*(1+.15*(G.ws.path||0))))},
+  hoard:  {n:'Hoard',     i:'greed',d:w=>T('+{0} gold',Math.round((35+w*6)*(S?S.gold:1)*(1+.15*(wsR().path||0))))},
   storm:  {n:'Storm',     i:'bolt',d:()=>T('A full STORM meter')},
   /* paid by a surprise wave only (no door offers it) */
   lvl:    {n:'Level up',  i:'xp',d:()=>T('One full level')},

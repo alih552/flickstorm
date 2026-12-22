@@ -122,7 +122,7 @@ function supAutoTarget(){/* the densest 150 u cluster: the live enemy with the m
   SU.ax=clamp(bx,TITAN_R*.5,AW-TITAN_R*.5);SU.ay=clamp(by,TITAN_R*.5,AH-TITAN_R*.5)}
 function supAimGo(){if(SU.ph!=='aim')return;SU.ph='slam';SU.t=0;SU.sx=hero.x;SU.sy=hero.y;SU.drag=null;hero.gone=true;hero.vx=hero.vy=0;sfx('flick',{size:1,pitch:.7})}
 function supSlamHit(){
-  const x=SU.tx,y=SU.ty;hero.gone=false;hero.x=x;hero.y=y;hero.vx=hero.vy=0;hero.trail.length=0;
+  const x=SU.tx,y=SU.ty;hero.gone=false;hero.x=x;hero.y=y;hero.vx=hero.vy=0;hero.trail.length=0;hero.bk=0;/* Bank First: the slam's relaunch is a new flight */
   sfx('supSlam',{vol:1});shake(16);haptic(60);hitstop=Math.max(hitstop,.09);flash('255,226,90',.3);
   RING.push({x,y,r0:20,r1:TITAN_R,t:0,life:.45,col:'#ffc21a',w:14},{x,y,r0:10,r1:TITAN_R*.6,t:-.06,life:.3,col:'#ff8ccc',w:8});
   shatter(x,y,'#c9a066',18,420);burst(x,y,'#ffc21a',22,380);
@@ -177,7 +177,7 @@ function supFlick(){
   if(!SU.row.free&&hero.charges>0){hero.charges--;hero.chargeT=0}
   if(SU.h==='jinx'){const P=[[AW-hero.x,hero.y,-1,1],[hero.x,AH-hero.y,1,-1],[AW-hero.x,AH-hero.y,-1,-1]];
     for(let i=0;i<3;i++){let g=SU.mir[i];if(!g||g.dead){g=mkFGhost(P[i][0],P[i][1]);SU.mir[i]=g;if(!g)continue}
-      g.x=P[i][0];g.y=P[i][1];g.vx=hero.vx*P[i][2];g.vy=hero.vy*P[i][3];g.blaze=true;g.life=3;g.bounces=0;g.trail.length=0;
+      g.x=P[i][0];g.y=P[i][1];g.vx=hero.vx*P[i][2];g.vy=hero.vy*P[i][3];g.blaze=true;g.life=3;g.bounces=0;g.bk=0;g.trail.length=0;
       g.dmgMul=JINX_K*SU.row.mul/1.5;g.tint='#c58bff';g.supM=1}
     RING.push({x:AW/2,y:AH/2,r0:6,r1:40,t:0,life:.2,col:'#c58bff',w:3})}
 }

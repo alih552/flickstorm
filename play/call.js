@@ -93,18 +93,23 @@ function cMoves(q){const e=q.e;
   if((e.wuR||e.wuD)&&e.wu>0&&e.wu<=C_LEAD){
     if(e.wuD&&!q.tl.desp){q.tl.desp=1;q.tl.rage=1;const s=C_MV.desp[e.bid];if(s)cChip(e,s,e.wu)}
     else if(e.wuR&&!q.tl.rage){q.tl.rage=1;if(!(R&&R.rush))cChip(e,C_MV.ring12,e.wu)}}
-  if(!e.od||typeof B2!=='object')return;
+  if(!(e.od||e.rm)||typeof B2!=='object')return;/* e.rm: a REMATCH rule from the entrance (rematch.js), half rate while b2half(e) */
+  const hf=typeof b2half==='function'&&b2half(e);
   const od=typeof B2OD==='object'&&B2OD[e.bid]?B2OD[e.bid].n:'';if(!od)return;
   if(e.bid==='queen'){/* HANGAR DROP: a new volley of marks; the first brick lands d.T after it was marked */
     let mx=q.dr,first=null;for(const d of B2.drops)if(d.s>q.dr){if(d.s>mx)mx=d.s;if(!first||d.s<first.s)first=d}
     if(first){q.dr=mx;const lead=first.T-Math.max(0,first.t);if(lead>.1)cChip(e,od,lead)}}
   else if(e.bid==='maw'&&typeof B2_CP==='number'){/* CRUSHERS: each slab's red rail line (the first 0.8 s of its cycle) */
-    for(const s of B2.crush){const u=(B2.cT||0)+s.o,c=u%B2_CP,cy=Math.floor(u/B2_CP);if(c<C_LEAD&&q.cr[s.s]!==cy){q.cr[s.s]=cy;cChip(e,od,C_LEAD-c)}}}
+    for(const s of B2.crush){if(s.dl&&(B2.cT||0)<s.dl)continue;const P=s.P||B2_CP,u=(B2.cT||0)+s.o,c=u%P,cy=Math.floor(u/P);/* s.P / s.dl: a REMATCH pair (rematch.js) */if(c<C_LEAD&&q.cr[s.s]!==cy){q.cr[s.s]=cy;cChip(e,od,C_LEAD-c)}}}
   else if(e.bid==='prism'&&e.odc&&typeof B2_RW==='number'){/* REFRACT: the beams go live at odw = B2_RW + 0.6; a broken crystal grows back after k.br */
-    const live=B2_RW+.6;if(!q.rf&&e.odw>=live-C_LEAD){q.rf=1;if(e.odw<live)cChip(e,od,live-e.odw)}
+    const live=B2_RW+.6;if(q.rw!=null&&e.odw<q.rw){q.rf=0;q.rc=-1}q.rw=e.odw;/* the notch re-arms a REMATCH triangle */
+    if(!q.rf&&e.odw>=live-C_LEAD){q.rf=1;if(e.odw<live)cChip(e,od,live-e.odw)}
+    if(hf){const w=e.odw-live;if(w>0){const m=w%4,cy=Math.floor(w/4);if(m>=4-C_LEAD&&q.rc!==cy){q.rc=cy;cChip(e,od,4-m)}}}/* half rate: the beams come back every 4 s */
     for(let i=0;i<e.odc.length;i++){const k=e.odc[i];if(k.hp<=0&&k.br>0&&k.br<=C_LEAD&&q.rk[i]!==k.lh){q.rk[i]=k.lh;cChip(e,od,k.br)}}}
   else if(e.bid==='eclipse'&&typeof B2_TOT==='object'){/* TOTAL: dark for B2_TOT[0] s, light for B2_TOT[1] s, from the start of OVERDRIVE */
-    const P=B2_TOT[0]+B2_TOT[1],m=e.odT%P,cy=Math.floor(e.odT/P)+1;if(m>=P-C_LEAD&&q.tc<cy){q.tc=cy;cChip(e,od,P-m)}}}
+    if(q.ot!=null&&e.odT<q.ot)q.tc=0;q.ot=e.odT;/* the notch restarts the clock */
+    const P=B2_TOT[0]+B2_TOT[1],m=e.odT%P,cy=Math.floor(e.odT/P)+1,D=hf?B2_TOT[0]:P;/* half rate (REMATCH): the dark starts 8 s into each 12 s */
+    if(m>=D-C_LEAD&&m<D&&q.tc<cy){q.tc=cy;cChip(e,od,D-m)}}}
 
 /* ---------- the frame (boss state is only read) ---------- */
 const cGone=e=>!e||e.dead||E.indexOf(e)<0;

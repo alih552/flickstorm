@@ -1,7 +1,7 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=144;
-const VERSION='2.0.7';
+const BUILD=151;
+const VERSION='2.0.14';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
 const FSD=window.fsDesktop||null;
@@ -43,6 +43,13 @@ const FSL={},N_=s=>s;
    Newest first. Every release adds one entry at the top: v = VERSION, at = when it was made (ISO with offset), t = a short
    title, b = 1-4 short bullets in player words. Titles and bullets are N_ keys: add them to the four language tables. */
 const UPDLOG=[
+{v:'2.0.14',at:'2026-12-22T01:14:37+03:00',t:N_('Heroes with weight, arenas with intent'),b:[N_('Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.'),N_('Every hero plays the melody on its own instrument, an octave higher during a Super. Tap a hero on the Heroes sheet to hear it.'),N_('Arenas build up piece by piece in front of you, vents, ice and portals light the floor, and a fort bumper guards its nearest tower.')]},
+{v:'2.0.13',at:'2026-12-21T21:33:00+03:00',t:N_('Hits fly, two new ways to play'),b:[N_('Smash a toy at speed and it flies off your hit like a pool ball, popping where it meets the wall. Sparks follow your flick.'),N_('New omen, Bank First: hits before you bank off a wall deal half damage, banked hits +10%. Your comet rims up once it has banked.'),N_('Stock comet: after your first win, turn the Workshop off for a factory-fresh comet. Your best Stock wave is kept for each hero.')]},
+{v:'2.0.12',at:'2026-12-21T19:05:45+03:00',t:N_('Bosses wind up, rematches bite back'),b:[N_('Bosses wind up before every attack: the Carrier lights its bays, Prism Warden and the Vortex coil toward you. The volleys hit harder.'),N_('During a phase warning a boss crouches low, then springs up as the new phase begins.'),N_('From wave 50, returning bosses bring their OVERDRIVE rule from the start: a REMATCH. From wave 90 it runs at full strength.'),N_('Quick Start now starts at a higher Pressure if your record is high (up to 10), so wave 11 is no longer a breather.')]},
+{v:'2.0.11',at:'2026-12-21T15:44:52+03:00',t:N_('Comets come apart, bosses build up'),b:[N_('When a run ends, your comet cracks apart: its build pieces fly away from the hit and land around the toy that got you.'),N_('In STORM and Supers your comet keeps its own colour instead of flashing. The rainbow rides on its flames, its trail and a slow ring.'),N_('Boss music now follows the fight: it goes quiet at each warning, then turns bolder at ENRAGED, sparser at DESPERATION, higher at OVERDRIVE.')]},
+{v:'2.0.10',at:'2026-12-21T12:40:57+03:00',t:N_('Bosses open up, toys squash'),b:[N_('Bosses shrug off most hits. After a boss moves, a bank shot or a falling tower, a white ring shrinks around it: hit it then for big damage.'),N_('Toys squash flat along the line of your hit and spring back. A knocked-out toy flashes white for a moment before it pops.'),N_('Your comet squashes against the walls, bumpers and toys it bounces off.'),N_('Rewards now sound like a warm toy knock and a chord.')]},
+{v:'2.0.9',at:'2026-12-21T09:43:16+03:00',t:N_('Toys you can hear, and winter lights'),b:[N_('Every toy now sounds like what it is made of: plastic clicks, rubber thumps, wood knocks, tin clanks, crystal rings and felt puffs.'),N_('Hits and knockouts carry more weight, so they still land on a phone speaker.'),N_('Winter lights: until 6 January a string of small lights glows around the arena and the forts wear snow. You can turn it off in Settings.')]},
+{v:'2.0.8',at:'2026-12-21T07:23:27+03:00',t:N_('A new toy: the Bricklayer'),b:[N_('New from wave 8: the Bricklayer, a little crane cart that puts broken bricks back into a fort, one every second and a half.'),N_('Break the cart first, or knock the whole fort flat in one flight so it has nothing left to build.'),N_('How to play lists it once you have met it.')]},
 {v:'2.0.7',at:'2026-12-21T00:41:56+03:00',t:N_('Every wave, a fresh arena'),b:[N_('From wave 3, every wave gets a fresh bumper layout built from its land\'s own pieces, so no two waves play the same.'),N_('There is always a clear lane for your first flick, and no corner where your comet can sit safe.'),N_('The fight leaves its marks: broken toys leave flecks in their colour, fast bounces scuff the floor and forts leave dust.'),N_('Rubble at rest goes dark, so the toys that can still hit you stand out. The arena wipes clean at each clear.')]},
 {v:'2.0.6',at:'2026-12-20T21:35:15+03:00',t:N_('Every knockout tells you why'),b:[N_('When a run ends, the toy that knocked you out glides in under a lamp, with your toys smashed, forts toppled and best chain. Tap to skip.'),N_('The run-over screen now names the rule of whatever knocked you out, for every enemy and hazard, and how to beat it next time.'),N_('The first time a boss starts a new phase, a short call tells you what to do, like STAY FAST! or BREAK A CRYSTAL!'),N_('Before a boss lands a big move, its name slides in over the boss bar, every time.')]},
 {v:'2.0.5',at:'2026-12-20T18:30:05+03:00',t:N_('Enemies now come in squads'),b:[N_('From wave 12, some enemies arrive as a squad: a named team that works together, like a Mender behind two Wardens.'),N_('Each squad has one answer, shown the first time you meet it. Break the whole team for bonus score.'),N_('Six squads to find. How to play lists the ones you have met.')]},
@@ -137,7 +144,7 @@ function setLang(){let l=langWant();if(l!=='en'&&!FSL[l])l='en';LANG=l;LT=l==='e
 /* ---------- save ---------- */
 const SKEY='flickstorm-v1';
 function defG(){return{v:1,gold:0,best:0,runs:0,wins:0,bestChain:0,bestLevel:0,hero:'nova',heroes:{nova:1},ws:{},forge:{lvl:0,t:Date.now()},heat:0,heatMax:0,missions:[],mdone:0,
-  set:{sfx:1,music:.7,aim:'pull',shake:1,nums:1,haptics:1,storm:'R',gfx:'auto',flash:1,stats:1,remind:0,lang:'auto',supI:'auto',mode:'normal'},run:null,hints:{},tot:{kills:0,bounces:0,crits:0,gold:0,chests:0,bosses:0,time:0,runs:0,fusions:0,relics:0,risky:0,perfects:0,rt:0,blk:0,lvl:0},ach:{},skins:{hero:1},skin:'hero',seen:{},
+  set:{sfx:1,music:.7,aim:'pull',shake:1,nums:1,haptics:1,storm:'R',gfx:'auto',flash:1,stats:1,remind:0,lang:'auto',supI:'auto',mode:'normal',wlights:1},run:null,hints:{},tot:{kills:0,bounces:0,crits:0,gold:0,chests:0,bosses:0,time:0,runs:0,fusions:0,relics:0,risky:0,perfects:0,rt:0,blk:0,lvl:0},ach:{},skins:{hero:1},skin:'hero',seen:{},
   /* depth update: save schema 2 (records per hero and Heat, marks, titles, badges, Daily Rift history) */
   sv:2,wb:{},bw:{},rec:{},mk:{},titles:{},title:'',bdg:{},rh:[],dtry:''}}
 let G=defG(),LOADED=false;
@@ -254,7 +261,7 @@ function telInit(){if(!telAvail())return;try{const s=JSON.parse(localStorage.get
    Dev host = file:, localhost/127.0.0.1/[::1], a LAN address or a trycloudflare tunnel (ui.js devHost without ?dev=1). On the
    public web and in the apps ?test does not switch 2.0 off. */
 /* 2.0a integration (Ia): drop a ships wreck, super, boss and home; lands, trials and climb are drop b stubs (no-ops) */
-const V2={wreck:1,super:1,boss:1,lands:1,trials:1,climb:1,home:1,quirk:1,flood:1,voice:1,arena:1,squads:1,call:1,curtain:1,marks:1};
+const V2={wreck:1,super:1,boss:1,lands:1,trials:1,climb:1,home:1,quirk:1,flood:1,voice:1,arena:1,squads:1,call:1,curtain:1,marks:1,mason:1,mat:1,winter:1,open:1,squash:1,apart:1,smooth:1,bmus:1,breath:1,rematch:1,qspr:1,fly:1,bankf:1,stock:1,heft:1,hlead:1,intent:1};
 const V2T=TEST&&(location.protocol==='file:'||/(^|\.)trycloudflare\.com$/.test(location.hostname)||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(location.hostname));
 const V2OFF=(()=>{if(!V2T&&location.protocol!=='file:')return '';const m=location.search.match(/[?&]v2off=([a-z0-9,]*)/);return m?','+m[1]+',':''})();
 const V2URL={};

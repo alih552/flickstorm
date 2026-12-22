@@ -44,7 +44,7 @@ FSL.id={
 'Phantom':'Siluman',
 'Fades out every few seconds. While faded it cannot be hit or hurt you. Time your shot.':'Menghilang setiap beberapa detik. Saat menghilang, dia tidak bisa dihantam dan tidak bisa melukaimu. Atur waktu lontaranmu.',
 'Bounty':'Buronan',
-'Rare and quick. Catch it before it escapes for a pile of gold.':'Jarang muncul dan cepat. Tangkap sebelum kabur untuk dapat setumpuk emas.',
+"Quick and shy. Catch it before it escapes for a pile of gold.":"Cepat dan pemalu. Tangkap sebelum kabur untuk dapat setumpuk emas.",
 'Convoy':'Konvoi',
 'A line of linked segments that follows its lead piece. Break it in the middle and the back part carries on by itself.':'Barisan segmen tersambung yang mengikuti bagian depannya. Putuskan di tengah, dan bagian belakangnya jalan sendiri.',
 'Foundry':'Pabrik',
@@ -744,7 +744,7 @@ FSL.id={
 'Relics':'Relik',
 'Enemies · {0}/{1} met':'Musuh · {0}/{1} sudah ditemui',
 'from wave {0}':'mulai gelombang {0}',
-'rare##seldom seen':'jarang muncul',
+'seldom seen':'jarang muncul',
 'Not met yet.':'Belum ditemui.',
 'Bosses · {0}/{1} met':'Bos · {0}/{1} sudah ditemui',
 'Below 25% health every boss enters a desperate final phase.':'Di bawah 25% HP, setiap bos masuk ke fase akhir yang nekat.',
@@ -1190,6 +1190,7 @@ FSL.id={
 /* 1.2.6 pressure */
 "PRESSURE MAX":"TEKANAN MAKS",
 "PRESSURE {0}":"TEKANAN {0}",
+"Starts at Pressure {0}":"Mulai di Tekanan {0}",
 "PRESSURE EASED TO {0}":"TEKANAN TURUN KE {0}",
 "<b>Pressure</b> rises after every wave you clear without losing a heart: more enemies, faster, more score. Losing hearts eases it.":"<b>Tekanan</b> naik setiap kali kamu menuntaskan gelombang tanpa kehilangan hati: lebih banyak musuh, lebih cepat, skor lebih besar. Kehilangan hati menurunkannya.",
 "peak pressure":"tekanan puncak",
@@ -1463,6 +1464,43 @@ FSL.id={
 "Get LEVELED! on 10 forts":"Raih RATA TANAH! di 10 benteng",
 "Maelstrom":"Pusaran",
 "Set off a MAELSTROM RELEASE":"Picu PELEPASAN tingkat PUSARAN",
+/* 2.0.14 update log (Heroes with weight, arenas with intent) */
+"Heroes with weight, arenas with intent":"Pahlawan berbobot, arena penuh maksud",
+"Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.":"Tiap pahlawan memukul dengan gayanya: Titan berdentum berat dan mengguncang, Volt berdetik ringan dan cepat, Rico memantul dengan boing karet.",
+"Every hero plays the melody on its own instrument, an octave higher during a Super. Tap a hero on the Heroes sheet to hear it.":"Tiap pahlawan memainkan melodi dengan alat musiknya sendiri, satu oktaf lebih tinggi saat Super. Ketuk pahlawan di lembar Pahlawan untuk mendengarnya.",
+"Arenas build up piece by piece in front of you, vents, ice and portals light the floor, and a fort bumper guards its nearest tower.":"Arena tersusun sepotong demi sepotong di depanmu, ventilasi, es, dan portal menerangi lantai, dan bumper benteng menjaga menara terdekat.",
+/* 2.0.13 update log (Hits fly, two new ways to play) */
+"Hits fly, two new ways to play":"Pukulan melayang, dua cara main baru",
+"Smash a toy at speed and it flies off your hit like a pool ball, popping where it meets the wall. Sparks follow your flick.":"Hantam mainan dengan cepat dan ia terlempar seperti bola biliar, lalu pecah saat kena dinding. Percikannya mengikuti lemparanmu.",
+"New omen, Bank First: hits before you bank off a wall deal half damage, banked hits +10%. Your comet rims up once it has banked.":"Pertanda baru, Pantul Dulu: serangan sebelum memantul dari dinding hanya setengah damage, setelah memantul +10%. Komet bergaris tebal setelah memantul.",
+"Stock comet: after your first win, turn the Workshop off for a factory-fresh comet. Your best Stock wave is kept for each hero.":"Komet pabrik: setelah menang pertama kali, matikan Bengkel dan main dengan komet baru dari pabrik. Gelombang terbaikmu disimpan per pahlawan.",
+/* 2.0.12 update log (Bosses wind up, rematches bite back) */
+"Bosses wind up, rematches bite back":"Bos ancang-ancang, tanding ulang makin keras",
+"Bosses wind up before every attack: the Carrier lights its bays, Prism Warden and the Vortex coil toward you. The volleys hit harder.":"Bos kini ancang-ancang sebelum tiap serangan: Kapal Induk menyalakan lambungnya, Penjaga Prisma dan Pusaran meringkuk ke arahmu. Tembakannya lebih keras.",
+"During a phase warning a boss crouches low, then springs up as the new phase begins.":"Saat peringatan fase, bos merunduk lalu melonjak ketika fase baru dimulai.",
+"From wave 50, returning bosses bring their OVERDRIVE rule from the start: a REMATCH. From wave 90 it runs at full strength.":"Mulai gelombang 50, bos yang kembali membawa aturan PACU PENUH sejak awal: TANDING ULANG. Mulai gelombang 90 dengan kekuatan penuh.",
+"Quick Start now starts at a higher Pressure if your record is high (up to 10), so wave 11 is no longer a breather.":"Mulai Cepat kini dimulai dengan Tekanan lebih tinggi jika rekormu tinggi (sampai 10), jadi gelombang 11 bukan lagi waktu santai.",
+/* 2.0.11 update log (Comets come apart, bosses build up) */
+"Comets come apart, bosses build up":"Komet pecah, bos makin seru",
+"When a run ends, your comet cracks apart: its build pieces fly away from the hit and land around the toy that got you.":"Saat run berakhir, komet kamu retak: kepingannya terlempar menjauh dari pukulan dan jatuh di sekitar mainan yang mengenaimu.",
+"In STORM and Supers your comet keeps its own colour instead of flashing. The rainbow rides on its flames, its trail and a slow ring.":"Saat STORM dan Jurus Super, komet kamu tetap berwarna aslinya, tidak berkedip. Pelanginya ada di api, jejak, dan cincin yang bergerak pelan.",
+"Boss music now follows the fight: it goes quiet at each warning, then turns bolder at ENRAGED, sparser at DESPERATION, higher at OVERDRIVE.":"Musik bos kini mengikuti pertarungan: hening di setiap peringatan, lalu makin berani saat MURKA, makin sepi saat PUTUS ASA, makin tinggi saat PACU PENUH.",
+/* 2.0.10 update log (Bosses open up, toys squash) */
+"Bosses open up, toys squash":"Bos terbuka, mainan gepeng",
+"Bosses shrug off most hits. After a boss moves, a bank shot or a falling tower, a white ring shrinks around it: hit it then for big damage.":"Bos kini menahan sebagian besar serangan. Setelah bos bergerak, setelah tembakan pantul, atau saat menara jatuh, cincin putih mengecil di sekitarnya: pukul saat itu untuk kerusakan besar.",
+"Toys squash flat along the line of your hit and spring back. A knocked-out toy flashes white for a moment before it pops.":"Mainan gepeng searah pukulanmu lalu memantul kembali. Mainan yang KO berkedip putih sesaat sebelum pecah.",
+"Your comet squashes against the walls, bumpers and toys it bounces off.":"Komet kamu gepeng saat memantul dari dinding, bumper, dan mainan.",
+"Rewards now sound like a warm toy knock and a chord.":"Hadiah kini berbunyi seperti ketukan mainan dan akor yang hangat.",
+/* 2.0.9 update log (Toys you can hear, and winter lights) */
+"Toys you can hear, and winter lights":"Mainan yang bersuara, dan lampu musim dingin",
+"Every toy now sounds like what it is made of: plastic clicks, rubber thumps, wood knocks, tin clanks, crystal rings and felt puffs.":"Setiap mainan kini berbunyi sesuai bahannya: plastik, karet, kayu, kaleng, kristal, atau kain flanel, masing-masing dengan suaranya sendiri.",
+"Hits and knockouts carry more weight, so they still land on a phone speaker.":"Pukulan dan KO terasa lebih berat, jadi tetap terdengar di speaker ponsel.",
+"Winter lights: until 6 January a string of small lights glows around the arena and the forts wear snow. You can turn it off in Settings.":"Lampu musim dingin: sampai 6 Januari, untaian lampu kecil menyala di sekeliling arena dan benteng tertutup salju. Bisa dimatikan di Pengaturan.",
+/* 2.0.8 update log (A new toy: the Bricklayer) */
+"A new toy: the Bricklayer":"Mainan baru: Tukang Bata",
+"New from wave 8: the Bricklayer, a little crane cart that puts broken bricks back into a fort, one every second and a half.":"Baru mulai gelombang 8: Tukang Bata, kereta derek kecil yang memasang lagi bata yang hancur ke benteng, satu tiap satu setengah detik.",
+"Break the cart first, or knock the whole fort flat in one flight so it has nothing left to build.":"Hancurkan keretanya duluan, atau ratakan seluruh benteng dalam satu luncuran supaya tak ada lagi yang bisa dibangun.",
+"How to play lists it once you have met it.":"Cara bermain mencatatnya setelah kamu menemuinya.",
 /* 2.0.7 update log (Every wave, a fresh arena) */
 "Every wave, a fresh arena":"Tiap gelombang, arena baru",
 "From wave 3, every wave gets a fresh bumper layout built from its land's own pieces, so no two waves play the same.":"Mulai gelombang 3, tiap gelombang punya susunan bumper baru dari kepingan negerinya sendiri, jadi tak ada dua gelombang yang sama.",
@@ -1831,4 +1869,35 @@ FSL.id={
 "Lava vents glow before they erupt. Never stop on a glowing vent.":"Semburan lava menyala sebelum meletus. Jangan pernah berhenti di semburan yang menyala.",
 "From Pressure 15, a stone falls where you are every few seconds. Keep moving, or be fast when it lands.":"Mulai Tekanan 15, setiap beberapa detik sebuah batu jatuh di tempatmu. Terus bergerak, atau cepatlah saat batu mendarat.",
 "In a Comet Shower, stones fall on the marks. Stay off the marks, or be fast when one lands.":"Dalam Hujan Komet, batu jatuh di tanda. Jauhi tanda, atau cepatlah saat batu mendarat.",
+/* 2.0.8 mason */
+"Bricklayer":"Tukang Bata",
+"Rebuilds broken forts. Break it first, or knock the fort flat.":"Membangun ulang benteng yang rusak. Hancurkan dulu, atau ratakan bentengnya.",
+"Bricklayers rebuild broken forts and hurt a slow comet that bumps them. Break the cart first, or knock the fort flat.":"Tukang Bata membangun lagi benteng yang rusak dan melukai komet lambat yang menabraknya. Hancurkan keretanya dulu, atau ratakan bentengnya sekalian.",
+"From wave 8 a little cart with a lifting arm may roll up to a broken fort and put its blocks back, one every second and a half. Break it first, or knock the whole fort flat: a fort that is down gives it nothing to build.":"Mulai gelombang 8, kereta kecil berlengan angkat bisa datang ke benteng yang rusak dan memasang lagi baloknya, satu tiap satu setengah detik. Hancurkan dulu, atau ratakan seluruh bentengnya: benteng yang sudah rata tak memberinya apa pun untuk dibangun.",
+/* winter (flag winter) */
+"Winter lights":"Lampu musim dingin",
+/* open (flag open): the Open Moment */
+"Bosses are tough most of the time. Right after a boss moves, after a bank shot off 2 bounces, or when a tower falls on it, a white ring shrinks around it: hit it then for big damage.":"Bos biasanya tangguh. Tepat setelah bos bergerak, setelah tembakan dengan 2 pantulan, atau saat menara jatuh menimpanya, cincin putih mengecil di sekitarnya: pukul saat itu untuk kerusakan besar.",
+/* rematch (flag rematch): the Returning Boss Rule */
+"REMATCH":"TANDING ULANG",
+"<b>REMATCH.</b> In endless, from wave 50 a boss you meet again runs its OVERDRIVE rule from its entrance at half rate, and at full rate from its OVERDRIVE notch. From wave 90 it runs at full rate from the start.":"<b>TANDING ULANG.</b> Di mode tanpa akhir, mulai gelombang 50, bos yang kamu temui lagi memakai aturan PACU PENUH sejak masuk dengan kecepatan setengah, dan kecepatan penuh sejak tanda PACU PENUH. Mulai gelombang 90, kecepatan penuh sejak awal.",
+/* bankf (flag bankf): the Bank First omen */
+"Bank First":"Pantul Dulu",
+"Banked hits +10% damage":"Kena setelah memantul: +10% damage",
+"Hits before a bank deal half damage":"Kena sebelum memantul cuma separuh damage",
+"BANK IT!":"PANTULKAN!",
+/* stock (flag stock): the Stock comet switch */
+"Stock comet":"Komet pabrik",
+"Workshop off: a factory-fresh comet. Your upgrades stay, they just sit this run out.":"Bengkel mati: komet baru dari pabrik. Peningkatanmu tetap ada, hanya absen di run ini.",
+"STOCK":"PABRIK",
+"Stock":"Pabrik",
+"Best Stock run: wave {0}":"Run pabrik terbaik: gelombang {0}",
+/* heft (flag heft): how each hero hits, on the Heroes sheet */
+"Even, steady hits":"Pukulan stabil dan rata",
+"Hot, crackling hits":"Pukulan panas yang berderak",
+"Light, quick hits":"Pukulan ringan dan cepat",
+"Heavy hits":"Pukulan berat",
+"Springy hits that love a bank":"Pukulan lentur, suka memantul",
+"Soft, clear hits":"Pukulan lembut dan jernih",
+"Odd, clicky hits":"Pukulan aneh yang berdetak",
 };

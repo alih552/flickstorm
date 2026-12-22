@@ -146,7 +146,8 @@ function stamp(x,y,s,col,size,pts,sub){
 function blkGone(b,ux,uy,sp,why){
   if(b.dead)return;b.dead=1;
   const P=BLKPAL[b.pk]||BLKPAL.def,K0=BLKK[b.k]||BLKK.brick,sz=b.k==='slab'?1.15:b.k==='pane'?.8:1;
-  debrisBurst(b.x,b.y,why==='clear'?2:K0.ch,P,sz,ux,uy,sp);
+  const nD=debrisBurst(b.x,b.y,why==='clear'?2:K0.ch,P,sz,ux,uy,sp);
+  if(b.rb)for(let i=DEB.length-nD;i<DEB.length;i++)if(DEB[i])DEB[i].nb=1;/* a block a Bricklayer put back: its chunks never BONK (no free kills) */
   if(why==='clear')return;
   sfx('brick',{pitch:b.k==='slab'?.8:b.k==='pane'?1.5:b.k==='ice'?1.25:1,vol:.8});
   if(!lowFx())burst(b.x,b.y,P.dust||'#ffffff',4,150);
@@ -156,13 +157,13 @@ function blkGone(b,ux,uy,sp,why){
 /* a non-OVERDRIVE block is gone (broken or toppled): run and lifetime counts, the fort, the flight's WRECK / DEMOLITION and
    LEVELED! (only breaks made while the hero comet is fast count for the flight) */
 function brkCount(b,why){
-  if(b.od||!R)return;R.blkN=(R.blkN|0)+1;G.tot.blk=(G.tot.blk|0)+1;
+  if(b.od||!R)return;if(!b.rb){R.blkN=(R.blkN|0)+1;G.tot.blk=(G.tot.blk|0)+1}
   /* only breaks the comet made (directly, or by what it set falling or sliding, or a Super's blast) count for its flight: never
      an enemy's orb or laser, even while the comet happens to be fast */
   const fly=flying()&&!enCause&&why!=='orb'&&why!=='laser';
   const fb=FORT&&b.fid===FORT.id;
   if(fb){FORT.alive--;if(fly)FORT.flB++}
-  if(fly){FL.n++;
+  if(fly){if(!b.rb)FL.n++;/* a block a Bricklayer put back (mason.js, b.rb) counts for the fort, not for the flight's stamps */
     if(FL.n>=10&&!FL.demo){FL.demo=1;stamp(hero.x,hero.y-48,T('DEMOLITION'),'#ff8a3c',19,SC_DEMO,ptsSub(SC_DEMO));sfx('bigkill',{size:.7});haptic(30)}
     else if(FL.n>=5&&!FL.wreck){FL.wreck=1;stamp(hero.x,hero.y-44,T('WRECK'),'#ffd030',17,SC_WRECK,ptsSub(SC_WRECK));sfx('tally',{pitch:1.2,vol:.6});haptic(20)}
     if(fb&&FORT.alive<=0&&!FORT.done&&FORT.flB>=FORT.n)leveled()}
@@ -262,7 +263,7 @@ function blocks(c){
     const ux=sp>1?c.vx/sp:-nx,uy=sp>1?c.vy/sp:-ny,cost=blkCost(b.k,sp),keep=1-cost;
     if(!c.ghost&&FORT&&b.fid===FORT.id&&hero.blaze&&!(FORT.spd0>0))FORT.spd0=sp;
     const res=blkHit(b,ux,uy,clamp(sp/S.vmax,0,1.2),'hit',sp);
-    if(!c.ghost)haptic(res==='break'||res==='topple'?14:8);
+    if(!c.ghost){const hm=res==='break'||res==='topple'?14:8;haptic(FSH.claim('heftHap',c,hm)||hm);FSH.emit('heft','blk',c,0)}/* hero weight (heft.js) */
     if(res==='break'||res==='topple'){c.vx*=keep;c.vy*=keep;gone=true;if(!c.ghost)hitstop=Math.max(hitstop,res==='topple'?.03:.012)}
     else{out();if(vn<0){c.vx-=2*vn*nx;c.vy-=2*vn*ny}c.vx*=keep;c.vy*=keep}}
   if(gone)blkSweep()}
