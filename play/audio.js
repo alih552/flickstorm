@@ -379,7 +379,11 @@
     apThump: [0.3, 1, 0, 2], apCrack: [0.3, 1, 0, 13], apTick: [0.015, 1, 0.04, 3],
     // Hero weight (heft.js, flag heft): one short layer under the hero comet's own contacts, droppable, never Nova's
     hfThud: [0.04, 0, 0.12, 0], hfTick: [0.03, 0, 0.12, 0], hfHiss: [0.04, 0, 0.12, 0], hfBoing: [0.05, 0, 0.1, 0],
-    hfChime: [0.06, 0, 0.15, 0], hfClick: [0.03, 0, 0.12, 0]
+    hfChime: [0.06, 0, 0.15, 0], hfClick: [0.03, 0, 0.12, 0],
+    // Trials (trials.js, flag trials): the "Trial chorus" light, soft pad notes in the land's key (never bells or a coin run)
+    trStep: [0.05, 1, 0.05, 0], trMet: [0.5, 1, 0, 0], trMiss: [0.5, 1, 0, 0],
+    // Trial POCKETS (trpock.js): a pocketed enemy drops into its hole (quiet, low, wooden)
+    pkPlunk: [0.05, 1, 0.08, -3]
   };
   (function () { for (var k in CFG) if (HAS.call(CFG, k)) CFG[k][4] = Math.pow(10, CFG[k][3] / 20); })();
   var PENT = [0, 3, 5, 7, 10];   // minor pentatonic over the biome's tonic
@@ -1250,6 +1254,38 @@
       noise(t, 0.014 * g, 0.07, 0.2, 'bandpass', 1500 * P, 3600 * P, 1.8, 0.9, o);
       tone(t, 'sine', f, 0.006 * g, 0.06, 0.2, f * 1.06, 0.26, o);
       tone(t, 'sine', f * 1.5 + 7, 0.004 * g, 0.07, 0.18, 0, 0, o);
+    },
+    // Trials (trials.js): one soft pad note per objective step, climbing the land's minor pentatonic (opts.combo = step 0, 1, 2 ..),
+    // folded into 350-1400 Hz; a triangle with a soft attack under a low-pass, a quiet octave above and below. No noise, no R().
+    trStep: function (t, q) {
+      var g = q.g, o = q.out || S.inp, n = q.cb, f = q.key * semi(PENT[n % 5] + 12 * Math.floor(n / 5));
+      while (f > 1400) f /= 2;
+      while (f < 350) f *= 2;
+      tone(t, 'triangle', f, 0.05 * g, 0.022, 0.42, 0, 0, o, 2600);
+      tone(t, 'sine', f * 2, 0.01 * g, 0.03, 0.26, 0, 0, o);
+      tone(t, 'sine', f / 2, 0.022 * g, 0.035, 0.36, 0, 0, o);
+    },
+    // Trial met: the land's major chord (the C-major jingle notes moved into the key by q.kr) resolving on a soft pad, 0.1 s late
+    trMet: function (t, q) {
+      var g = q.g, o = q.out || S.inp, k = q.kr, N = [329.63, 392, 523.25, 659.26], i;
+      for (i = 0; i < 4; i++) tone(t + 0.1 + i * 0.012, 'triangle', N[i] * k, 0.032 * g, 0.06, 0.85, 0, 0, o, 2200);
+      tone(t + 0.1, 'sine', 261.63 * k / 2, 0.03 * g, 0.08, 0.8, 0, 0, o);
+    },
+    // Trial missed: two held notes (root and fifth) that bend down 2 semitones over 0.4 s and fade
+    trMiss: function (t, q) {
+      var g = q.g, o = q.out || S.inp, f = q.key, d = semi(-2);
+      while (f < 350) f *= 2;
+      tone(t, 'triangle', f, 0.04 * g, 0.03, 0.55, f * d, 0.4, o, 1800);
+      tone(t, 'triangle', f * 1.5, 0.026 * g, 0.03, 0.5, f * 1.5 * d, 0.4, o, 1800);
+    },
+    // Trial POCKETS (trpock.js): the plunk of a toy dropping into a corner hole: a short low knock, a hollow sine that falls
+    // into the hole, a faint wooden tock on top. q.P folds the size (small enemies higher). No R().
+    pkPlunk: function (t, q) {
+      var P = q.P, g = q.g, o = q.out || rpan();
+      noise(t, 0.03 * g, 0.001, 0.035, 'lowpass', 1100 * P, 500 * P, 0.9, 1, o);
+      tone(t, 'sine', 330 * P, 0.075 * g, 0.002, 0.17, 105 * P, 0.13, o);
+      tone(t + 0.008, 'triangle', 760 * P, 0.016 * g, 0.001, 0.05, 420 * P, 0.04, o, 2400);
+      tone(t + 0.06, 'sine', 140 * P, 0.03 * g, 0.01, 0.14, 70 * P, 0.12, o);
     }
   };
 

@@ -1464,6 +1464,11 @@ FSL.es={
 "Get LEVELED! on 10 forts":"Consigue ¡ARRASADO! en 10 fuertes",
 "Maelstrom":"Torbellino",
 "Set off a MAELSTROM RELEASE":"Desata una DESCARGA TORBELLINO",
+/* 2.0.15 update log (Trials: waves with a goal) */
+"Trials: waves with a goal":"Pruebas: oleadas con un objetivo",
+"New: Trials. Now and then a wave comes with a goal. Meet it for a prize in place of the door; miss it and you get nothing.":"Nuevo: Pruebas. De vez en cuando una oleada trae un objetivo. Cúmplelo y ganas un premio en lugar de la puerta; si fallas, nada.",
+"POCKETS: knock toys into the four corner holes for a chest. Roll into a hole slowly yourself and it costs a heart.":"HOYOS: manda los juguetes a los cuatro hoyos de las esquinas y gana un cofre. Si caes despacio en un hoyo, pierdes un corazón.",
+"GATES: fly fast through six rings in order before the clock runs out, and gain a full level.":"ARCOS: vuela rápido por los seis anillos en orden antes de que se acabe el tiempo y gana un nivel entero.",
 /* 2.0.14 update log (Heroes with weight, arenas with intent) */
 "Heroes with weight, arenas with intent":"Héroes con peso, arenas con intención",
 "Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.":"Cada héroe golpea a su manera: Titan da golpes sordos y sacudidas fuertes, Volt toques rápidos y ligeros, Rico rebota con un boing de goma.",
@@ -1731,6 +1736,27 @@ FSL.es={
 
 /* == 2.0 T begin == */
 /* (T entries go here) */
+'TRIAL':'DESAFÍO',
+'{0} MET!':'{0}: ¡CUMPLIDO!',
+'{0} MISSED':'{0}: FALLADO',
+'{0} MET · {1}':'{0}: CUMPLIDO · {1}',
+'{0} s':'{0} seg',
+'Trials':'Desafíos',
+'Trials met':'Desafíos cumplidos',
+'From your second run, a wave may be a Trial: the normal wave plus a goal. Meet it for a prize. A miss pays nothing.':'Desde tu segunda partida, una oleada puede ser un Desafío: la oleada normal más un objetivo. Cúmplelo y gana un premio. Si fallas, no ganas nada.',
+/* T pockets (trpock.js) */
+'POCKETS':'HOYOS',
+'Knock enemies into the corner pockets':'Empuja enemigos a los hoyos de las esquinas',
+'Knock enemies into the corner holes, but never stop in one yourself.':'Empuja enemigos a los hoyos de las esquinas, pero nunca te detengas en uno.',
+'Knock enemies into the four corner pockets: they drop in at once, an elite bounces out hurt. A slow comet that rolls into one gets hurt and comes back in the middle.':'Empuja enemigos a los cuatro hoyos de las esquinas: caen al instante, un élite rebota herido. Un cometa lento que cae en uno se hace daño y vuelve al centro.',
+'POCKETS {0}/{1}':'HOYOS {0}/{1}',
+/* T kind GATES (trgate.js) */
+'GATES':'ARCOS',
+'Fly through the 6 gates in order at high speed':'Atraviesa los 6 arcos en orden a gran velocidad',
+'Flick hard through the glowing gate. The faint one comes next. 20 s from the wave start.':'Lanza fuerte a través del arco que brilla. El tenue es el siguiente. 20 seg desde el inicio de la oleada.',
+'6 numbered gates, one at a time: fly through them in order at high speed (half the comet\'s top speed or more), within 20 s of the wave start. Slower passes do not count. Two in one flick: THREADED. Prize: a full level.':'6 arcos numerados, uno a la vez: atraviésalos en orden a gran velocidad (la mitad de la velocidad máxima del cometa o más), en 20 seg desde el inicio de la oleada. Las pasadas más lentas no cuentan. Dos en un lanzamiento: ENHEBRADO. Premio: un nivel completo.',
+'GATE {0}/{1}':'ARCO {0}/{1}',
+'THREADED!':'¡ENHEBRADO!',
 /* == 2.0 T end == */
 
 /* == 2.0 C begin == */

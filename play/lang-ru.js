@@ -1464,6 +1464,11 @@ FSL.ru={
 "Get LEVELED! on 10 forts":"Снеси 10 крепостей до основания",
 "Maelstrom":"Смерч",
 "Set off a MAELSTROM RELEASE":"Выпусти РАЗРЯД уровня СМЕРЧ",
+/* 2.0.15 update log (Trials: waves with a goal) */
+"Trials: waves with a goal":"Испытания: волны с целью",
+"New: Trials. Now and then a wave comes with a goal. Meet it for a prize in place of the door; miss it and you get nothing.":"Новое: Испытания. Иногда волна приходит с целью. Выполни её и получи награду вместо двери; не выполнишь — ничего.",
+"POCKETS: knock toys into the four corner holes for a chest. Roll into a hole slowly yourself and it costs a heart.":"ЛУЗЫ: загоняй игрушки в четыре угловые лузы и получи сундук. Закатишься в лузу медленно сам — потеряешь сердце.",
+"GATES: fly fast through six rings in order before the clock runs out, and gain a full level.":"КОЛЬЦА: пролети быстро через шесть колец по порядку, пока не вышло время, и получи целый уровень.",
 /* 2.0.14 update log (Heroes with weight, arenas with intent) */
 "Heroes with weight, arenas with intent":"Герои с весом, арены с замыслом",
 "Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.":"Каждый герой бьёт по-своему: Titan — тяжёлые удары и сильная тряска, Volt — лёгкие быстрые щелчки, Rico отскакивает с резиновым «бойнг».",
@@ -1731,6 +1736,27 @@ FSL.ru={
 
 /* == 2.0 T begin == */
 /* (T entries go here) */
+'TRIAL':'ИСПЫТАНИЕ',
+'{0} MET!':'{0}: ВЫПОЛНЕНО!',
+'{0} MISSED':'{0}: НЕ ВЫШЛО',
+'{0} MET · {1}':'{0}: ВЫПОЛНЕНО · {1}',
+'{0} s':'{0} с',
+'Trials':'Испытания',
+'Trials met':'Испытаний пройдено',
+'From your second run, a wave may be a Trial: the normal wave plus a goal. Meet it for a prize. A miss pays nothing.':'Со второго забега волна может стать Испытанием: обычная волна плюс цель. Выполни её и получи награду. Промах не даёт ничего.',
+/* T pockets (trpock.js) */
+'POCKETS':'ЛУЗЫ',
+'Knock enemies into the corner pockets':'Загоняй врагов в лузы по углам',
+'Knock enemies into the corner holes, but never stop in one yourself.':'Загоняй врагов в угловые лузы, но сам в них не останавливайся.',
+'Knock enemies into the four corner pockets: they drop in at once, an elite bounces out hurt. A slow comet that rolls into one gets hurt and comes back in the middle.':'Загоняй врагов в четыре угловые лузы: они падают сразу, элитный враг отскакивает раненым. Медленная комета, попав в лузу, получает урон и возвращается в центр.',
+'POCKETS {0}/{1}':'ЛУЗЫ {0}/{1}',
+/* T kind GATES (trgate.js) */
+'GATES':'КОЛЬЦА',
+'Fly through the 6 gates in order at high speed':'Пролети через 6 колец по порядку на большой скорости',
+'Flick hard through the glowing gate. The faint one comes next. 20 s from the wave start.':'Бросай сильно через светящееся кольцо. Бледное — следующее. 20 с от начала волны.',
+'6 numbered gates, one at a time: fly through them in order at high speed (half the comet\'s top speed or more), within 20 s of the wave start. Slower passes do not count. Two in one flick: THREADED. Prize: a full level.':'6 пронумерованных колец, по одному: пролети их по порядку на большой скорости (половина максимальной скорости кометы или больше), за 20 с от начала волны. Более медленный пролёт не считается. Двое за один бросок: СЕРИЯ. Награда: целый уровень.',
+'GATE {0}/{1}':'КОЛЬЦО {0}/{1}',
+'THREADED!':'СЕРИЯ!',
 /* == 2.0 T end == */
 
 /* == 2.0 C begin == */

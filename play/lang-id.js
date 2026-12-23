@@ -1464,6 +1464,11 @@ FSL.id={
 "Get LEVELED! on 10 forts":"Raih RATA TANAH! di 10 benteng",
 "Maelstrom":"Pusaran",
 "Set off a MAELSTROM RELEASE":"Picu PELEPASAN tingkat PUSARAN",
+/* 2.0.15 update log (Trials: waves with a goal) */
+"Trials: waves with a goal":"Ujian: gelombang dengan tujuan",
+"New: Trials. Now and then a wave comes with a goal. Meet it for a prize in place of the door; miss it and you get nothing.":"Baru: Ujian. Sesekali sebuah gelombang membawa tujuan. Penuhi untuk hadiah pengganti pintu; gagal, kamu tak dapat apa-apa.",
+"POCKETS: knock toys into the four corner holes for a chest. Roll into a hole slowly yourself and it costs a heart.":"LUBANG: pukul mainan ke empat lubang di sudut untuk sebuah peti. Jika kamu sendiri masuk lubang pelan-pelan, satu hati hilang.",
+"GATES: fly fast through six rings in order before the clock runs out, and gain a full level.":"GERBANG: melesat cepat melewati enam cincin berurutan sebelum waktu habis, dan dapatkan satu level penuh.",
 /* 2.0.14 update log (Heroes with weight, arenas with intent) */
 "Heroes with weight, arenas with intent":"Pahlawan berbobot, arena penuh maksud",
 "Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.":"Tiap pahlawan memukul dengan gayanya: Titan berdentum berat dan mengguncang, Volt berdetik ringan dan cepat, Rico memantul dengan boing karet.",
@@ -1731,6 +1736,27 @@ FSL.id={
 
 /* == 2.0 T begin == */
 /* (T entries go here) */
+'TRIAL':'TANTANGAN',
+'{0} MET!':'{0} BERHASIL!',
+'{0} MISSED':'{0} GAGAL',
+'{0} MET · {1}':'{0} BERHASIL · {1}',
+'{0} s':'{0} dtk',
+'Trials':'Tantangan',
+'Trials met':'Tantangan berhasil',
+'From your second run, a wave may be a Trial: the normal wave plus a goal. Meet it for a prize. A miss pays nothing.':'Mulai run keduamu, sebuah gelombang bisa menjadi Tantangan: gelombang biasa ditambah satu tujuan. Capai tujuannya untuk hadiah. Jika gagal, tidak ada hadiah.',
+/* T pockets (trpock.js) */
+'POCKETS':'LUBANG',
+'Knock enemies into the corner pockets':'Pukul musuh masuk ke lubang di sudut',
+'Knock enemies into the corner holes, but never stop in one yourself.':'Pukul musuh masuk ke lubang sudut, tapi jangan pernah berhenti di dalamnya.',
+'Knock enemies into the four corner pockets: they drop in at once, an elite bounces out hurt. A slow comet that rolls into one gets hurt and comes back in the middle.':'Pukul musuh masuk ke empat lubang sudut: mereka langsung jatuh, elite memantul keluar terluka. Komet lambat yang masuk ke lubang terluka dan muncul lagi di tengah.',
+'POCKETS {0}/{1}':'LUBANG {0}/{1}',
+/* T kind GATES (trgate.js) */
+'GATES':'GERBANG',
+'Fly through the 6 gates in order at high speed':'Lewati 6 gerbang secara berurutan dengan kecepatan tinggi',
+'Flick hard through the glowing gate. The faint one comes next. 20 s from the wave start.':'Lontar kuat melewati gerbang yang bersinar. Yang samar berikutnya. 20 dtk sejak gelombang dimulai.',
+'6 numbered gates, one at a time: fly through them in order at high speed (half the comet\'s top speed or more), within 20 s of the wave start. Slower passes do not count. Two in one flick: THREADED. Prize: a full level.':'6 gerbang bernomor, satu per satu: lewati berurutan dengan kecepatan tinggi (setengah kecepatan maksimum komet atau lebih), dalam 20 dtk sejak gelombang dimulai. Lewat lebih pelan tidak dihitung. Dua dalam satu lontaran: BERUNTUN. Hadiah: satu level penuh.',
+'GATE {0}/{1}':'GERBANG {0}/{1}',
+'THREADED!':'BERUNTUN!',
 /* == 2.0 T end == */
 
 /* == 2.0 C begin == */

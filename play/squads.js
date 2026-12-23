@@ -38,7 +38,7 @@ const sqDef=id=>SQD.find(s=>s.id===id)||null;
 const sqW0=s=>Math.max(SQ_W,...s.m.map(k=>EN[k]?EN[k].w0:99));
 const sqCost=(s,w)=>s.m.reduce((a,k)=>a+enCost(k,w)*(FOD[k]?fodCost(w):1),0);
 /* every test reads state only: no rnd(), no side effects */
-function sqOk(v){return !!v&&!!R&&v.w>=SQ_W&&!v.boss&&!v.sp&&!v.lap&&v.ev!=='hunt'&&typeof v2r==='function'&&v2r('squads')&&!R.rush&&!R.daily&&!R.prac&&rMode()!=='rush'}
+function sqOk(v){return !!v&&!!R&&v.w>=SQ_W&&!v.boss&&!v.sp&&!v.tr&&!v.lap&&v.ev!=='hunt'&&typeof v2r==='function'&&v2r('squads')&&!R.rush&&!R.daily&&!R.prac&&rMode()!=='rush'}
 /* the decision: a hash of the wave and the first spawned enemy's seed (already drawn by mkEnemy), through mulberry */
 function sqDecide(v,seed){
   SQ.w=v.w;SQ.pick='';SQ.done=0;SQ.at=0;
@@ -89,7 +89,7 @@ FSH.on('update',(wdt)=>{
   const v=WV;if(!v||v.phase!=='fight'||state!=='play')return;
   for(const a of SQ.act)a.t+=wdt>0?wdt:0;
   if(SQ.w!==v.w){
-    if(v.w<SQ_W||v.boss||v.sp||v.lap)return;/* reads state only */
+    if(v.w<SQ_W||v.boss||v.sp||v.tr||v.lap)return;/* reads state only */
     let e0=null;for(const e of E)if(!e.sq0&&!e.boss&&!e.sqd&&!e.flood&&e.type!=='golden'){e0=e;break}
     if(!e0)return;
     sqDecide(v,e0.seed)}

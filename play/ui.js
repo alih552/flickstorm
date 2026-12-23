@@ -22,7 +22,7 @@ function updHUD(force){
   const boss=WV&&WV.boss;
   const ev=WV&&WV.phase==='fight'?(WV.sp?SURP[WV.sp]:WV.ev?EVT[WV.ev]:null):null;
   const rwI=WV&&WV.phase==='fight'?[WV.rew,WV.rew2].filter(Boolean).map(id=>ico(DOOR_REW[id].i)).join(''):'';
-  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):'',rwS=!boss&&rwI?' · '+rwI:'',htS=(!boss&&R.heat?' · '+ico('heat')+R.heat:'')+(!R.rush&&R.pr?' · <span class="prc">'+ico('up')+(R.pr|0)+(R.pr>=PR_THIN&&PR_ON&&!hr(4)?'<span class="prth">'+ico('heart')+'½</span>':'')+'</span>':''),label=pre+base+evS+rwS+htS,stk=R.stock&&typeof stockChip==='function'?stockChip(1):'';
+  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):!boss&&WV&&WV.tr&&WV.phase==='fight'&&typeof trHud==='function'?' · '+trHud(WV):'',rwS=!boss&&rwI?' · '+rwI:'',htS=(!boss&&R.heat?' · '+ico('heat')+R.heat:'')+(!R.rush&&R.pr?' · <span class="prc">'+ico('up')+(R.pr|0)+(R.pr>=PR_THIN&&PR_ON&&!hr(4)?'<span class="prth">'+ico('heart')+'½</span>':'')+'</span>':''),label=pre+base+evS+rwS+htS,stk=R.stock&&typeof stockChip==='function'?stockChip(1):'';
   if(wt.dataset.l!==label+stk){
     wt.dataset.l=label+stk;
     wt.innerHTML=label;
@@ -38,8 +38,16 @@ function updHUD(force){
       fs-=.5;
       wt.style.fontSize=fs+'px'
     }
-    if(over()&&evS)wt.innerHTML=pre+base+rwS+htS;
-    if(over()&&rwS)wt.innerHTML=pre+base+htS;
+    /* lane T (Trials, cycle 80): on a Trial wave the counter (and its countdown) is the objective, so it is the last thing to
+       go: the wave number goes first, then the door chips, then Heat/Pressure, then the omen/contract icons; then the font may
+       shrink to 10 px; the counter itself is never dropped. Other waves keep the old order (the event, then the rewards). */
+    const trS=evS&&!ev&&WV&&WV.tr?evS.slice(3):'';
+    if(trS){
+      for(const h of [pre+trS+rwS+htS,pre+trS+htS,pre+trS,trS]){if(!over())break;wt.innerHTML=h}
+      while(over()&&fs>10){fs-=.5;wt.style.fontSize=fs+'px'}
+    }
+    if(!trS&&over()&&evS)wt.innerHTML=pre+base+rwS+htS;
+    if(!trS&&over()&&rwS)wt.innerHTML=pre+base+htS;
     /* stock (stock.js): the STOCK chip goes in last, on what already fits; icon-only, or left out, so it never cuts the label */
     if(stk&&!over()){const h=wt.innerHTML;wt.innerHTML=stk+h;if(over()){wt.innerHTML=stockChip(2)+h;if(over())wt.innerHTML=h}}
   }

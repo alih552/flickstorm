@@ -1,7 +1,7 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=151;
-const VERSION='2.0.14';
+const BUILD=152;
+const VERSION='2.0.15';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
 const FSD=window.fsDesktop||null;
@@ -43,6 +43,7 @@ const FSL={},N_=s=>s;
    Newest first. Every release adds one entry at the top: v = VERSION, at = when it was made (ISO with offset), t = a short
    title, b = 1-4 short bullets in player words. Titles and bullets are N_ keys: add them to the four language tables. */
 const UPDLOG=[
+{v:'2.0.15',at:'2026-12-22T07:18:04+03:00',t:N_('Trials: waves with a goal'),b:[N_('New: Trials. Now and then a wave comes with a goal. Meet it for a prize in place of the door; miss it and you get nothing.'),N_('POCKETS: knock toys into the four corner holes for a chest. Roll into a hole slowly yourself and it costs a heart.'),N_('GATES: fly fast through six rings in order before the clock runs out, and gain a full level.')]},
 {v:'2.0.14',at:'2026-12-22T01:14:37+03:00',t:N_('Heroes with weight, arenas with intent'),b:[N_('Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.'),N_('Every hero plays the melody on its own instrument, an octave higher during a Super. Tap a hero on the Heroes sheet to hear it.'),N_('Arenas build up piece by piece in front of you, vents, ice and portals light the floor, and a fort bumper guards its nearest tower.')]},
 {v:'2.0.13',at:'2026-12-21T21:33:00+03:00',t:N_('Hits fly, two new ways to play'),b:[N_('Smash a toy at speed and it flies off your hit like a pool ball, popping where it meets the wall. Sparks follow your flick.'),N_('New omen, Bank First: hits before you bank off a wall deal half damage, banked hits +10%. Your comet rims up once it has banked.'),N_('Stock comet: after your first win, turn the Workshop off for a factory-fresh comet. Your best Stock wave is kept for each hero.')]},
 {v:'2.0.12',at:'2026-12-21T19:05:45+03:00',t:N_('Bosses wind up, rematches bite back'),b:[N_('Bosses wind up before every attack: the Carrier lights its bays, Prism Warden and the Vortex coil toward you. The volleys hit harder.'),N_('During a phase warning a boss crouches low, then springs up as the new phase begins.'),N_('From wave 50, returning bosses bring their OVERDRIVE rule from the start: a REMATCH. From wave 90 it runs at full strength.'),N_('Quick Start now starts at a higher Pressure if your record is high (up to 10), so wave 11 is no longer a breather.')]},
@@ -288,6 +289,12 @@ let zoomReq=null;
    BLK blocks (lane W; cleared in resetArena), BMOVE[bid](e,dt,sm) a boss's own update (replaces the generic tells),
    INTRO[bid] boss entrances (B, P), SUPERS[hero] (S), TRIAL[id] (T, drop b) */
 const BLK=[],BMOVE={},INTRO={},SUPERS={},TRIAL={};
+/* lane T (trials.js): the running Trial's wall claims, null on every other wave (set in trArena, cleared at the clear and in
+   resetArena): trEE(e) an enemy touching a wall after its clamp in updEnemy; trEC(c) a comet past a wall in updComet, truthy
+   = the Trial took over that bounce (the wall code is skipped for that step) */
+let trEE=null,trEC=null;
+/* lane T kinds: the running Trial's comet knockback multiplier (its row's kb, e.g. POCKETS 1.8), 1 on every other wave */
+let trKB=1;
 /* feature ghosts (Supers, TRIPLE COMET, Twin Flip): their own cap, apart from Splitter/split/echo's 6 */
 const FG_MAX=4;
 /* a lane's sfx (FXA.def in audio.js) and land music colour (FXA.defBiome); safe where the test recorder replaces FXA */

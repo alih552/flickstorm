@@ -16,7 +16,7 @@ const hasPend=()=>R&&(R.pendLv>0||R.pendChest>0||R.pendMys>0||R.pendBoon||R.pend
    and only while you have 4+ max hearts (you keep at least 3). R.bargW = wave of the last offer, R.bargN = bargains taken */
 const BARG_W0=6,BARG_GAP=8,BARG_MAX=2,BARG_PR=2;
 const bargPool=()=>Object.keys(CARDS).filter(id=>CARDS[id].k==='r'&&!R.cards[id]&&!(R.banned&&R.banned[id]));
-const bargOk=v=>!!(R&&v&&!R.hitWave&&!v.boss&&!v.lap&&!v.sp&&!R.rush&&!R.daily&&v.w>=BARG_W0&&(!R.bargW||v.w>=R.bargW+BARG_GAP)&&(R.bargN|0)<BARG_MAX&&S.maxHp>=4&&R.hp>0&&bargPool().length>=2);
+const bargOk=v=>!!(R&&v&&!R.hitWave&&!v.boss&&!v.lap&&!v.sp&&!v.tr&&!R.rush&&!R.daily&&v.w>=BARG_W0&&(!R.bargW||v.w>=R.bargW+BARG_GAP)&&(R.bargN|0)<BARG_MAX&&S.maxHp>=4&&R.hp>0&&bargPool().length>=2);
 const CALL={10:[N_('NICE!'),'#7ff6ff'],20:[N_('RAMPAGE!'),'#ffd25a'],35:[N_('UNSTOPPABLE!'),'#ff8a3c'],50:[N_('GODLIKE!'),'#ff5d8f'],75:[N_('SAVAGE!'),'#c58bff'],100:[N_('STORMBORN!'),'#ffffff'],150:[N_('BEYOND!'),'#9dff7a']};
 let callout=null;
 /* chain milestones: 5 (no words, just the hit) and every callout count; the hit grows with each step: a short hit-stop (35-85 ms),
@@ -359,6 +359,8 @@ function startWave(w){
   lsOpen=null;
   splCell=null;
   const boss=w%10===0,hk=1+HEAT_STEP.bud*R.heat;
+  /* lane T: a Trial wave (trials.js; rolled in rollSurp as R.spW/R.spK='tr_<id>'): the normal wave plus an objective */
+  const trK=!boss&&!door&&R.spW===w&&R.spK&&TRIAL[R.spK]&&typeof trBegin==='function'&&v2r('trials')?R.spK:null;
   R.pw=0;
   WV={w,boss,t:0,next:tempo()?.35:.7,spent:0,budget:boss?0:Math.round((12+w*5+w*w*.15)*hk*(w>=10?1.1:1)),dur:12+Math.min(w,26)*.5,eliteAt:[],eliteDone:[],golden:false,goldenAt:.5,goldenDone:false,phase:'fight',clearT:0,interT:0,bossDead:false,boss0:null};
   /* waves 1-5 are the warm-up: the first group comes at once and the crowd is a little bigger (the spawner sends it in fewer, fuller groups) */
@@ -394,6 +396,7 @@ function startWave(w){
       WV.dare=door.dare?1:0
     }
     else if(forceEv||w>=3&&w%5!==0&&rnd()<.32)WV.ev=forceEv||pick(Object.keys(EVT).filter(k=>k!=='blast'&&k!=='echo'&&!(w<5&&(k==='giant'||k==='royal'))));
+    if(trK)WV.ev=null;/* a Trial has no random event (the draw above still happens) */
     if(door&&(door.k==='risk'||door.k==='myst'&&om('doors')))WV.budget=Math.round(WV.budget*1.2);
     if(WV.ev==='swarm')WV.budget=Math.round(WV.budget*1.6);
     if(WV.ev==='giant'){
@@ -425,6 +428,7 @@ function startWave(w){
     WV.budget=Math.round(Math.min(WV.budget*1.3,130));
     WV.next=.4
   }
+  if(trK)trBegin(trK);/* WV.tr and the kind's begin(WV); WV.sp stays null, so the elites, Pressure and every !WV.sp system stay */
   {
     const P=prLv();
     WV.pr=P;
@@ -449,6 +453,7 @@ function startWave(w){
     mus('setBiome',b)
   }
   FSH.emit('arena',w,boss,sp);
+  if(WV.tr)trArena();/* the kind's arena(WV), after buildObs, arena.js, intent.js and the forts */
   if(boss){
     const bb=BOSSES[(w/10-1)%BOSSES.length];
     if(!(G.seen||{})['boss_'+bb.id])setTimeout(()=>toast(ico('skull')+' <b>'+esc(T(bb.name))+'</b>: '+esc(T(bb.d)),4200),1600);
@@ -472,6 +477,7 @@ function startWave(w){
     }
   }
   if(sp)banner=surpBanner(sp,w);
+  if(WV.tr)banner=trBanner(w,newRegion?b:-1);
   if(lap){
     const RH={ice:T('ice fields let you glide'),vent:T('lava vents erupt on anything slow'),portal:T('portals teleport your comet')},hz=HAZ[0]&&HAZ[0].k;
     banner={t:0,life:3.4,tag:(newRegion?T(BIOMES[b].name).toUpperCase()+' · ':'')+T('WAVE {0}',w),txt:T('VICTORY LAP'),sub:T('A crowd of weak enemies. Mow them down!'),sub2:newRegion&&hz?RH[hz]:'',col:'#9dff7a'};
@@ -883,6 +889,10 @@ function waveCleared(){
     if(SURP[v.sp].rw==='card')R.pendBoon=3;
     if(g)rw.push(g)
   }
+  if(v.tr){/* lane T: the prize only when met (grantRew), else MISSED; never a door on a Trial wave */
+    const g=trClear(v);
+    if(g)rw.push(g)
+  }
   FSH.emit('cleared',v);
   banner={t:0,txt:v.boss?T('BOSS DOWN'):T('WAVE CLEAR'),sub:T('+{0} GOLD',bonus)+(rw.length?' · '+rw.join(' · '):'')+(!R.hitWave?' · '+T('FLAWLESS'):'')+prS,col:v.boss?'#ffd25a':'#9dff7a'};
   paceClear(v);
@@ -984,12 +994,12 @@ function rollSurp(w){
   ensureSurp();
   R.spW=0;
   R.spK=null;
-  if(!spOk(w)||R.spLast===w-1||R.lapW===w)return null;
+  if(!spOk(w)||R.spLast===w-1||R.lapW===w)return typeof trRoll==='function'?trRoll(w):null;/* lane T: no surprise, maybe a Trial */
   const x=G.sx;
   const hit=!x.n&&R.spG?w>=R.spG:rnd()<surpChance(x.dry);
   if(!hit){
     x.dry++;
-    return null
+    return typeof trRoll==='function'?trRoll(w):null
   }
   const un=SP_IDS.filter(k=>!x.k[k]&&k!==x.last),k=pick(un.length?un:SP_IDS.filter(k=>k!==x.last));
   R.spW=w;
@@ -1177,7 +1187,9 @@ function updComet(c,dt){
     c.y+=c.vy*h;
     if(c.blaze)c.dist+=sp0*h;
     let wall=0;
-    if(c.x<c.r){
+    const trT=trEC&&(c.x<c.r||c.x>AW-c.r||c.y<c.r||c.y>AH-c.r)&&trEC(c);/* lane T: a Trial may take over this bounce */
+    if(trT){}
+    else if(c.x<c.r){
       c.x=c.r;
       c.vx=Math.abs(c.vx);
       wall=1
@@ -1186,7 +1198,8 @@ function updComet(c,dt){
       c.vx=-Math.abs(c.vx);
       wall=2
     }
-    if(c.y<c.r){
+    if(trT){}
+    else if(c.y<c.r){
       c.y=c.r;
       c.vy=Math.abs(c.vy);
       wall=3
@@ -1360,7 +1373,7 @@ function cometHit(c,e,nx,ny){
     }
     else bounceOff(c,e.x,e.y,nx,ny,e.r,e.boss?.8:.74);
     if(!e.boss){
-      const k=320/e.mass;
+      const k=320/e.mass*trKB;/* lane T: a Trial's knockback (row.kb), 1 otherwise */
       e.kx-=nx*k;
       e.ky-=ny*k
     }
@@ -1621,7 +1634,7 @@ function dmgEnemy(e,amt,crit,c,src){
   }
   e.hp-=amt;
   e.flash=1;
-  e.lht=wT;
+  e.lht=wT;e.lsk=sk;/* e.lsk: the last damage's source (lane T kinds: POCKETS counts only the player's knocks) */
   if(amt>=S.power*.3){e.sq=1;e.sqn=v2('squash');e.sqa=c&&c.x!=null?Math.atan2(e.y-c.y,e.x-c.x):sqB?Math.atan2(e.y-sqB.y,e.x-sqB.x):null}/* e.sqa: the hit squash's line (drawing only, squash.js) */
   if(crit&&!e.boss&&!e.flood&&lv('midas')&&rnd()<.4)drop('gold',e.x,e.y,Math.max(1,(1+WV.w*.1)*S.gold*.5));
   if(G.set.nums&&amt>=.5)num(e.x,e.y-e.r,amt,crit);
@@ -2231,6 +2244,7 @@ function updEnemy(e,dt){
       if(OBS.length||BLK.length)obsPush(e);
       e.x=clamp(e.x,e.r,AW-e.r);
       e.y=clamp(e.y,e.r,AH-e.r);
+      if(trEE&&(e.x<=e.r||e.x>=AW-e.r||e.y<=e.r||e.y>=AH-e.r))trEE(e);
       return
     }
       const want=Math.atan2(dy,dx)+Math.sin(e.t*2.6+e.seed)*.55;
@@ -2435,6 +2449,7 @@ function updEnemy(e,dt){
   if(OBS.length||BLK.length)obsPush(e);
   e.x=clamp(e.x,e.r,AW-e.r);
   e.y=clamp(e.y,e.r,AH-e.r);
+  if(trEE&&(e.x<=e.r||e.x>=AW-e.r||e.y<=e.r||e.y>=AH-e.r))trEE(e);/* lane T: an enemy touching a wall */
   if(HAZ.length&&om('warp'))portalE(e);
 }
 /* Warp Rift omen: an enemy that walks into a portal comes out of the other one (not bosses or linked Convoy segments) */
