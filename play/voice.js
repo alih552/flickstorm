@@ -180,9 +180,11 @@ function vDraw(b,L){const lo=lowFx(),a=b.fa*(b.t>b.life-V_OUT?Math.max(0,(b.life
   cx.fillStyle=INK;cx.textAlign='center';cx.textBaseline='middle';cx.letterSpacing='0px';cx.font='400 '+L.px+'px '+FT;
   for(let i=0;i<L.lines.length;i++)cx.fillText(L.lines[i],L.x,L.y+.5+(i-(L.lines.length-1)/2)*L.lh);
   cx.restore();VC.drawn++;VC.last={s:L.s,k:b.k,bid:b.e.bid,x:L.x,y:L.y,w:L.w,h:L.h,up:L.up,px:L.px,n:L.lines.length,lo,fa:b.fa}}
-FSH.on('drawAirFx',rdt=>{if(!VC.bub.length||!vOn())return;
+/* on the frame the share card copies the arena (card916.js) the bubbles wait and are drawn right after the copy, in the same frame */
+FSH.on('drawAirFx',rdt=>{if(!VC.bub.length||!vOn())return;if(typeof c9Late==='function'&&c9Late(()=>vBubs(rdt)))return;vBubs(rdt)});
+function vBubs(rdt){
   if(state==='over')vAge(rdt>0?rdt:0);/* the run-ending line: the world is still drawn under the run-over screen */
   const Z=vZones();
   const dt=rdt>0?Math.min(rdt,.1):0;
   for(const b of VC.bub){const L=vLay(b,Z),k=vThreat(L)?V_FADE:1;b.fa+=(k-b.fa)*Math.min(1,dt/.15*2.3);if(Math.abs(k-b.fa)<.01)b.fa=k;
-    vDraw(b,L);Z.push([L.x-L.w/2-4,L.y-L.h/2-4,L.x+L.w/2+4,L.y+L.h/2+4])}});
+    vDraw(b,L);Z.push([L.x-L.w/2-4,L.y-L.h/2-4,L.x+L.w/2+4,L.y+L.h/2+4])}}

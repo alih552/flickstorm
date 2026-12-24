@@ -487,6 +487,11 @@ body.wide button.heroline{padding-left:0;font-size:15px}
 .mrw .mpick .dot{position:absolute;top:2px;right:2px;min-width:20px;height:20px;border-radius:10px;padding:0 4px;font:800 11px/16px var(--ft);color:#fff;background:linear-gradient(#ff5aa8,#d8207a);border:2px solid var(--ink)}
 .mrw .heatrow{margin:2px 8px 6px;justify-content:space-between}
 .mrw .qsw{width:calc(100% - 16px);margin:6px 8px 4px}
+.c9s{display:flex;flex-direction:column;align-items:center;gap:12px}.c9p{height:min(calc(var(--vh)*100 - 300px),620px);aspect-ratio:9/16;border-radius:16px;border:3px solid var(--ink);background:#1846c8;overflow:hidden;box-shadow:0 4px 0 var(--ink)}.c9p img{display:block;width:100%;height:100%}.c9p img[hidden]{display:none}.c9s .hbtns{width:100%;max-width:420px;margin:0}
+body.wide .c9s{flex-direction:row;justify-content:center;align-items:center;gap:28px}body.wide .c9p{height:min(calc(var(--vh)*100 - 240px),760px);flex:0 0 auto}body.wide .c9s .hbtns{max-width:300px}body.wide .c9s .row{flex-direction:column}
+.tbn{margin:2px 8px 6px;padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:linear-gradient(180deg,#ff8fc0,#d8397f);box-shadow:inset 0 -4px 0 #9c1f5c,inset 0 2px 0 rgba(255,255,255,.3);color:#fff;text-align:left}
+.tbn b{display:block;font:400 15.5px/1.25 var(--fd);letter-spacing:.02em;text-shadow:var(--ts1)}.tbn span{display:block;font:700 12.5px/1.35 var(--ft);text-shadow:0 1px 0 var(--ink)}.tbn .btn{width:100%;margin:8px 0 3px;min-height:calc(44px / var(--ui,1))}
+.tbl b{color:#ffa9d0}.mdone.tbgot{display:flex;align-items:center;gap:8px;border-left-color:#7ff0c4}.tbgot i{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--ink);box-shadow:inset -3px -4px 0 rgba(10,90,80,.35),inset 3px 3px 0 rgba(255,255,255,.5)}.tbgot span{flex:1;min-width:0}.tbgot .btn{flex:0 0 auto;width:auto;min-height:36px;padding:6px 12px;font-size:14px}
 :where(:lang(ru)) .mchip .mct{font-size:16px}:where(:lang(ru)) .mrw .mtx b{font-size:17px}
 .tcache{display:block;width:100%;position:relative;text-align:left;font-size:18px;padding:12px 16px;margin-bottom:6px}
 .tcache .ico{font-size:22px;margin-right:4px}
@@ -916,48 +921,61 @@ html:lang(ru) :is(#hearts .hn,#waveT,#goldT,#stormBtn small,.logo,.cash,.btn,.bt
 <div id="toast"></div>
 <div id="dlg" hidden></div>
 <div id="rot" data-t="Turn your phone upright to play">Turn your phone upright to play</div>
-<script src="audio.js?v=152"></script>
-<script src="icons.js?v=152"></script>
-<script src="core.js?v=152"></script>
-<script src="lang-pt.js?v=152"></script>
-<script src="lang-es.js?v=152"></script>
-<script src="lang-id.js?v=152"></script>
-<script src="lang-ru.js?v=152"></script>
-<script src="content.js?v=152"></script>
-<script src="toy.js?v=152"></script>
-<script src="game.js?v=152"></script>
-<script src="render.js?v=152"></script>
-<script src="desk.js?v=152"></script>
-<script src="depth.js?v=152"></script>
-<script src="winter.js?v=152"></script>
-<script src="wreck.js?v=152"></script>
-<script src="super.js?v=152"></script>
-<script src="boss2.js?v=152"></script>
-<script src="quirkb.js?v=152"></script>
-<script src="flood.js?v=152"></script>
-<script src="voice.js?v=152"></script>
-<script src="arena.js?v=152"></script>
-<script src="squads.js?v=152"></script>
-<script src="trials.js?v=152"></script>
-<script src="trpock.js?v=152"></script>
-<script src="trgate.js?v=152"></script>
-<script src="call.js?v=152"></script>
-<script src="curtain.js?v=152"></script>
-<script src="marks.js?v=152"></script>
-<script src="mason.js?v=152"></script>
-<script src="hangar.js?v=152"></script>
-<script src="mat.js?v=152"></script>
-<script src="open.js?v=152"></script>
-<script src="squash.js?v=152"></script>
-<script src="apart.js?v=152"></script>
-<script src="smooth.js?v=152"></script>
-<script src="bmus.js?v=152"></script>
-<script src="breath.js?v=152"></script>
-<script src="rematch.js?v=152"></script>
-<script src="fly.js?v=152"></script>
-<script src="stock.js?v=152"></script>
-<script src="heft.js?v=152"></script>
-<script src="intent.js?v=152"></script>
-<script src="ui.js?v=152"></script>
+<script src="audio.js?v=158"></script>
+<script src="icons.js?v=158"></script>
+<script src="core.js?v=158"></script>
+<script src="lang-pt.js?v=158"></script>
+<script src="lang-es.js?v=158"></script>
+<script src="lang-id.js?v=158"></script>
+<script src="lang-ru.js?v=158"></script>
+<script src="content.js?v=158"></script>
+<script src="toy.js?v=158"></script>
+<script src="game.js?v=158"></script>
+<script src="render.js?v=158"></script>
+<script src="desk.js?v=158"></script>
+<script src="depth.js?v=158"></script>
+<script src="winter.js?v=158"></script>
+<script src="wreck.js?v=158"></script>
+<script src="super.js?v=158"></script>
+<script src="boss2.js?v=158"></script>
+<script src="quirkb.js?v=158"></script>
+<script src="flood.js?v=158"></script>
+<script src="voice.js?v=158"></script>
+<script src="arena.js?v=158"></script>
+<script src="squads.js?v=158"></script>
+<script src="trials.js?v=158"></script>
+<script src="trpock.js?v=158"></script>
+<script src="trgate.js?v=158"></script>
+<script src="trgoal.js?v=158"></script>
+<script src="call.js?v=158"></script>
+<script src="curtain.js?v=158"></script>
+<script src="marks.js?v=158"></script>
+<script src="mason.js?v=158"></script>
+<script src="hangar.js?v=158"></script>
+<script src="mat.js?v=158"></script>
+<script src="open.js?v=158"></script>
+<script src="squash.js?v=158"></script>
+<script src="apart.js?v=158"></script>
+<script src="smooth.js?v=158"></script>
+<script src="bmus.js?v=158"></script>
+<script src="breath.js?v=158"></script>
+<script src="rematch.js?v=158"></script>
+<script src="fly.js?v=158"></script>
+<script src="stock.js?v=158"></script>
+<script src="heft.js?v=158"></script>
+<script src="intent.js?v=158"></script>
+<script src="sup2.js?v=158"></script>
+<script src="lands.js?v=158"></script>
+<script src="landgate.js?v=158"></script>
+<script src="works.js?v=158"></script>
+<script src="engine.js?v=158"></script>
+<script src="climb.js?v=158"></script>
+<script src="climbui.js?v=158"></script>
+<script src="dclimb.js?v=158"></script>
+<script src="climbmus.js?v=158"></script>
+<script src="toybox.js?v=158"></script>
+<script src="card916.js?v=158"></script>
+<script src="board.js?v=158"></script>
+<script src="ui.js?v=158"></script>
 </body>
 </html>

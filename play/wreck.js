@@ -132,7 +132,9 @@ const flying=()=>!!(hero&&hero.blaze&&WV&&R);
 /* damage from the wreckage (a falling tower, a sliding ice block, a chunk). It is a normal enemy kill (XP, gold, STORM), but
    the comet did not make it, so it never steps the comet's chain or its focus charges (balance: PLAN-2.0 10 read the max
    profile easier while wreck kills fed the chain; blocks pay no chain, and now neither does what they knock down) */
-function wDmg(e,amt,src){if(!hero)return dmgEnemy(e,amt,false,null,src);const bz=hero.blaze;hero.blaze=false;try{return dmgEnemy(e,amt,false,null,src)}finally{hero.blaze=bz}}
+/* h.wbz keeps the comet's real speed state for explode() (game.js): the kill's own hostile blast (Chain Reaction, a Volatile elite) runs inside this call
+   and must not take a fast comet for a slow one */
+function wDmg(e,amt,src){if(!hero)return dmgEnemy(e,amt,false,null,src);const h=hero,bz=h.blaze,w0=h.wbz;h.wbz=bz||w0;h.blaze=false;try{return dmgEnemy(e,amt,false,null,src)}finally{h.blaze=bz;h.wbz=w0}}
 /* the stamps' points count only when the run score reads R.wsc (ui.js runScore, the integrator's line); until then no '+N' is
    shown, so the player is never shown points that do not count */
 let wscQ=-1;

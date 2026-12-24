@@ -16,7 +16,7 @@ const hasPend=()=>R&&(R.pendLv>0||R.pendChest>0||R.pendMys>0||R.pendBoon||R.pend
    and only while you have 4+ max hearts (you keep at least 3). R.bargW = wave of the last offer, R.bargN = bargains taken */
 const BARG_W0=6,BARG_GAP=8,BARG_MAX=2,BARG_PR=2;
 const bargPool=()=>Object.keys(CARDS).filter(id=>CARDS[id].k==='r'&&!R.cards[id]&&!(R.banned&&R.banned[id]));
-const bargOk=v=>!!(R&&v&&!R.hitWave&&!v.boss&&!v.lap&&!v.sp&&!v.tr&&!R.rush&&!R.daily&&v.w>=BARG_W0&&(!R.bargW||v.w>=R.bargW+BARG_GAP)&&(R.bargN|0)<BARG_MAX&&S.maxHp>=4&&R.hp>0&&bargPool().length>=2);
+const bargOk=v=>!!(R&&v&&!climbRun()&&!R.hitWave&&!v.boss&&!v.lap&&!v.sp&&!v.tr&&!R.rush&&!R.daily&&v.w>=BARG_W0&&(!R.bargW||v.w>=R.bargW+BARG_GAP)&&(R.bargN|0)<BARG_MAX&&S.maxHp>=4&&R.hp>0&&bargPool().length>=2);
 const CALL={10:[N_('NICE!'),'#7ff6ff'],20:[N_('RAMPAGE!'),'#ffd25a'],35:[N_('UNSTOPPABLE!'),'#ff8a3c'],50:[N_('GODLIKE!'),'#ff5d8f'],75:[N_('SAVAGE!'),'#c58bff'],100:[N_('STORMBORN!'),'#ffffff'],150:[N_('BEYOND!'),'#9dff7a']};
 let callout=null;
 /* chain milestones: 5 (no words, just the hit) and every callout count; the hit grows with each step: a short hit-stop (35-85 ms),
@@ -135,19 +135,23 @@ function hlSup(on){if(!v2('hlead'))return;try{const m=window.FXA&&FXA.music;if(m
 function newRun(heroId,snap,daily,rush,opt){
   if(daily)heroId=daily.hero;
   heroId=HEROES[heroId]?heroId:'nova';
-  R={hero:heroId,heat:daily||rush?0:G.heat|0,rush:rush?1:0,wave:0,level:1,xp:0,xpNext:xpFor(1),cards:{},order:[],hp:5,gold:0,kills:0,chain:0,bestChain:0,crits:0,bounces:0,chests:0,bosses:0,time:0,rerolls:0,banishes:2,banned:{},pendLv:0,pendChest:0,pendMys:0,pendT:0,hitWave:false,nohit:0,revived:false,siphonK:0,kc:0,holeK:0,aegisT:0,aegis:false,won:false,endless:false,dmgDealt:0,biome:-1,twinSide:1,storm:0,stormT:0,daily:daily?daily.key:null,dmod:daily?daily.mod:null,dmod2:daily&&daily.mod2||null,prac:daily&&G.dtry===daily.key?1:0,omen:null,quick:0};
+  const cm=!snap&&!daily&&!rush&&opt&&/climb$/.test(opt.mode||'')?opt.mode:'';/* lane C: a Climb (startClimb in climb.js); opt.mode wins over a queued omen / Quick Start */
+  R={hero:heroId,heat:daily||rush?0:G.heat|0,rush:rush?1:0,wave:0,level:1,xp:0,xpNext:xpFor(1),cards:{},order:[],hp:5,gold:0,kills:0,chain:0,bestChain:0,crits:0,bounces:0,chests:0,bosses:0,time:0,rerolls:0,banishes:2,banned:{},pendLv:0,pendChest:0,pendMys:0,pendT:0,hitWave:false,nohit:0,revived:false,siphonK:0,kc:0,holeK:0,aegisT:0,aegis:false,won:false,endless:false,dmgDealt:0,biome:-1,twinSide:1,storm:0,stormT:0,daily:daily?daily.key:null,dmod:daily?daily.mod:null,dmod2:daily&&daily.mod2||null,prac:daily&&(daily.tbp||G.dtry===daily.key)?1:0,omen:null,quick:0};
   if(!snap&&!daily&&!rush){
-    const o=OMENQ.omen||OMENQ.quick?OMENQ:opt||{};
+    const o=cm?{}:OMENQ.omen||OMENQ.quick?OMENQ:opt||{};
+    if(cm)R.mode=cm;
     if(o.omen&&OMEN[o.omen])R.omen=o.omen;
     if(o.quick)R.quick=1;
     /* stock (stock.js): the Workshop sits this run out */
-    if(v2('stock')&&G.stock&&quickOpen()&&!o.mode)R.stock=1
+    if(!cm&&v2('stock')&&G.stock&&quickOpen()&&!o.mode)R.stock=1
   }
   if(daily&&!snap&&!R.prac)G.dtry=daily.key;
   if(snap){
     Object.assign(R,JSON.parse(JSON.stringify(snap)));
     R.biome=-1;
-    R.stormT=0;/* a run saved before 1.2.2 may already hold a ready pair */
+    R.stormT=0;
+    delete R.gzT;delete R.pcT;if(R.core)delete R.core.dn;/* times on the page's own clock, which starts again at 0 */
+    /* a run saved before 1.2.2 may already hold a ready pair */
     fuseCheck()
   }
   hero=null;
@@ -214,13 +218,14 @@ function newRun(heroId,snap,daily,rush,opt){
       R.rerolls=Math.max(0,R.rerolls-(wsR().reroll||0))
     }
   }
+  if(typeof lnNewRun==='function')lnNewRun(snap);/* lands.js: the run's route (no rnd()); a Continue keeps R.route */
   resetArena();
   FSH.emit('newRun',opt,snap);
   hlHero(R.hero);
   state='play';
   showHUD(true);
   if(snap&&R.wave>0&&!R.door&&needDoor(R.wave+1)&&R.spW!==R.wave+1&&R.lapW!==R.wave+1){
-    R.biome=Math.floor((R.wave-1)/10)%4;
+    R.biome=landOf(R.wave);
     bgDirty=true;
     mus('setBiome',R.biome);
     mus('setMode','shop');
@@ -239,7 +244,7 @@ function newRun(heroId,snap,daily,rush,opt){
     updHUD(true);
     return
   }
-  G.run=snapshot();
+  G.run=climbRun()?null:snapshot();/* lane C: a Climb is not saved for resume (cycle 85) */
   save();
   startWave(nextW());
 }
@@ -442,11 +447,12 @@ function startWave(w){
       }
     }
   }
+  if(typeof lnEnsure==='function')lnEnsure(w);/* lands.js: a route slot nobody picked (no gate screen) takes the first offer, before the arena and hazards are built for it */
   computeStats();
   buildObs(w,boss);
   buildHaz(w,boss);
   if(sp)surpArena(sp,w);
-  const b=Math.floor((w-1)/10)%4,newRegion=b!==R.biome&&R.biome>=0&&!boss;
+  const b=landOf(w),newRegion=b!==R.biome&&R.biome>=0&&!boss;
   if(b!==R.biome){
     R.biome=b;
     bgDirty=true;
@@ -455,11 +461,11 @@ function startWave(w){
   FSH.emit('arena',w,boss,sp);
   if(WV.tr)trArena();/* the kind's arena(WV), after buildObs, arena.js, intent.js and the forts */
   if(boss){
-    const bb=BOSSES[(w/10-1)%BOSSES.length];
+    const bb=BOSSES[bossIdx(w)];
     if(!(G.seen||{})['boss_'+bb.id])setTimeout(()=>toast(ico('skull')+' <b>'+esc(T(bb.name))+'</b>: '+esc(T(bb.d)),4200),1600);
     spawnBoss(w)
   }
-  const bi=boss?BOSSES[(w/10-1)%BOSSES.length]:null;
+  const bi=boss?BOSSES[bossIdx(w)]:null;
   const ev=WV.ev&&EVT[WV.ev];
   banner={t:0,txt:boss?T(bi.name).toUpperCase():ev?T(ev.n):T('WAVE {0}',w),sub:boss?(hr(10)&&w===30?T('TWIN FINALE · WAVE 30'):T('BOSS · WAVE {0}',w)):ev?T('WAVE {0}',w)+' · '+T(ev.d):(w%5===0?T('ELITE WAVE · CHESTS INSIDE'):(R.prac?T('DAILY RIFT PRACTICE'):R.heat?'HEAT '+R.heat:'')),col:boss?'#ff5d8f':ev?ev.col:(w%5===0?'#ffd25a':'#7ff6ff')};
   if(newRegion){
@@ -504,7 +510,7 @@ function startWave(w){
 /* record chase (1.2.4): the wave that ties your best wave says so in its banner; starting the next one is a NEW RECORD moment
    with a STORM top-up, once per run. Never in Boss Rush, and only once a best of wave 5 exists. Draws no rnd(), so waves and the
    Daily Rift play out the same */
-function recWave(w){const b=G.best|0;if(!R||R.rush||b<5||!banner)return;
+function recWave(w){const b=G.best|0;if(!R||R.rush||climbRun()||b<5||!banner)return;
   if(w===b){banner.rec=T('YOUR BEST: WAVE {0}',b);return}
   if(w!==b+1||R.recD)return;R.recD=1;banner.rec=T('NEW RECORD');banner.recHot=1;banner.life=Math.max(banner.life||2.3,3);
   flash('255,208,48',.16);shake(4);haptic(50);RING.push({x:AW/2,y:AH*.36,r0:24,r1:AW*.62,t:0,life:.6,col:'#ffd25a',w:8});RING.push({x:AW/2,y:AH*.36,r0:10,r1:AW*.42,t:0,life:.45,col:'#fff3c4',w:4});
@@ -513,7 +519,7 @@ function buildObs(w,boss){
   OBS.length=0;
   let L=null;
   if(boss){
-    const k=Math.floor(w/10-1)%BOSSES.length;
+    const k=bossIdx(w);
     L=k===0?LAYOUTS[6]:k===2?[[86,210,15],[314,210,15],[86,520,15],[314,520,15]]:k===3?LAYOUTS[7]:om('pinball')?LAYOUTS[1]:null
   }
   else if(R.hero==='rico'||dm('pinball')||lv('bumpking')||w>=3&&rnd()<.85)L=pick(LAYOUTS);
@@ -530,10 +536,14 @@ function buildObs(w,boss){
   FSH.emit('obs',w,boss,L);/* 2.0q arena: a normal wave's table is generated from today's draws (arena.js, no rnd()) */
 }
 function buildHaz(w,boss){
-  HAZ.length=0;if(boss)return;let bi=w>=11?Math.floor((w-1)/10)%4:-1;if(w>40)bi=ri(1,3);else if(hr(5)&&w>=6)bi=ri(1,3);if(w>=2){if(dm('warp'))bi=3;else if(dm('lava'))bi=2}if(bi<1)return;
-  const place=(r,minD)=>{for(let k=0;k<60;k++){const x=rr(r+20,AW-r-20),y=rr(r+90,AH-r-90);if(OBS.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+18)&&HAZ.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+minD)&&(!hero||Math.hypot(hero.x-x,hero.y-y)>r+hero.r+24))return{x,y}}return null};
-  if(bi===1){const n=rnd()<.5?1:2;for(let i=0;i<n;i++){const r=rr(55,78),p=place(r,20);if(p)HAZ.push({k:'ice',x:p.x,y:p.y,r,t:0,hit:0,seed:rnd()*99})}}
-  else if(bi===2){const n=ri(2,3);for(let i=0;i<n;i++){const p=place(42,40);if(p)HAZ.push({k:'vent',x:p.x,y:p.y,r:42,t:0,hit:0,ph:0,c:rr(1.5,4)})}}
+  HAZ.length=0;if(boss)return;let bi=w>=11?landOf(w):-1;if(w>40)bi=ri(1,3);else if(hr(5)&&w>=6)bi=ri(1,3);if(w>=2){if(dm('warp'))bi=3;else if(dm('lava'))bi=2}if(bi<1)return;
+  /* lands (route on): the land's own hazard scales by its offset from home, count x clamp(1+0.2d,1,1.4) (an early land keeps its
+     home count: cycle 83 balance), at least 1 (identity: no change) */
+  const hzf=R.route&&w<=40&&w>=11&&bi===landOf(w)?clamp(1+.2*(slotOf(w)-bi),1,1.4):0,hzn=n=>hzf?Math.max(1,Math.round(n*hzf)):n;
+  const b4=R.route&&landOf(w)===4;/* cycle 84 Bumper Works: no hazard in the drain lane */
+  const place=(r,minD)=>{for(let k=0;k<60;k++){const x=rr(r+20,AW-r-20),y=rr(r+90,AH-r-90);if(OBS.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+18)&&HAZ.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+minD)&&(!hero||Math.hypot(hero.x-x,hero.y-y)>r+hero.r+24)&&!(b4&&y+r>540&&x+r>110&&x-r<290))return{x,y}}return null};
+  if(bi===1){const n=hzn(rnd()<.5?1:2);for(let i=0;i<n;i++){const r=rr(55,78),p=place(r,20);if(p)HAZ.push({k:'ice',x:p.x,y:p.y,r,t:0,hit:0,seed:rnd()*99})}}
+  else if(bi===2){const n=hzn(ri(2,3));for(let i=0;i<n;i++){const p=place(42,40);if(p)HAZ.push({k:'vent',x:p.x,y:p.y,r:42,t:0,hit:0,ph:0,c:rr(1.5,4)})}}
   else if(bi===3){for(let k=0;k<30;k++){const a=place(20,0),b=place(20,0);if(a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>260){const A={k:'portal',x:a.x,y:a.y,r:20,t:0,hit:0},B={k:'portal',x:b.x,y:b.y,r:20,t:0,hit:0};A.link=B;B.link=A;HAZ.push(A,B);break}}}
   const k0=HAZ[0]&&HAZ[0].k;if(k0&&!G.hints['hz_'+k0]){G.hints['hz_'+k0]=1;setTimeout(()=>toast(k0==='ice'?ico('frost')+' '+T('<b>Ice fields</b>: you glide farther and enemies slow down'):k0==='vent'?ico('heat')+' '+T('<b>Lava vents</b> erupt. Lure enemies in. They burn you only when you are slow'):ico('hole')+' '+T('<b>Portals</b>: fly into one, come out of the other'),3600),1200)}
 }
@@ -629,24 +639,40 @@ function formation(fm,n,t){const out=[],small=t==='mite'||t==='runner';
   else if(fm==='ring'&&n>=5&&small){const o=rnd()*TAU;for(let i=0;i<n;i++){const a=o+i*TAU/n,x=clamp(hero.x+Math.cos(a)*240,24,AW-24),y=clamp(hero.y+Math.sin(a)*240,24,AH-24);if(Math.hypot(x-hero.x,y-hero.y)>=150)out.push({x,y,d:i*.04})}if(out.length<n)packAt(edgePoint(170),n-out.length,out.length)}
   else packAt(edgePoint(170),n,0);
   return out}
+/* lands (PLAN-2.0 6): the four main bosses make the cycle; slotOf(w) = 0-based slot of wave w (endless wraps mod 4); landOf(w) =
+   the land playing wave w (identity: today's rule; route: R.route[slot], an unpicked slot -1 reads as its identity land);
+   bossIdx(w) = BOSSES index for boss wave w; landHas(haz[,w]) = the land of wave w has that hazard. R.route null = identity (2.0.16) */
+const MAIN_BOSSES=4,SLOT_HP=[380,480,640,780],LAND_HAZ=['','ice','vent','portal','pin'];
+function slotOf(w){return Math.floor(((w|0)-1)/10)%4}
+function landOf(w){const s=Math.floor(((w|0)-1)/10)%4;if(!R||!R.route)return s;const l=R.route[s];return l>=0?l:s}
+function bossIdx(w){if(!R||!R.route)return (w/10-1)%MAIN_BOSSES;return landBoss(landOf(w))}
+/* cycle 84 (lane W): land 4 Bumper Works fights The Flipper Engine (BOSSES row id 'engine', lane E) when that row exists, else
+   Prism Warden (the same home slot 1); bossHome(k) = the home slot of BOSSES[k] (the Engine's is 1) */
+function landBoss(l){if(l===4){const i=BOSSES.findIndex(b=>b.id==='engine');return i>=0?i:1}return l%MAIN_BOSSES}
+function bossHome(k){return BOSSES[k]&&BOSSES[k].id==='engine'?1:k}
+function landHas(haz,w){return LAND_HAZ[landOf(w==null?R.wave:w)]===haz}
 function spawnBoss(w,kk,hf,x){
   /* Heat 10 Twin Finale: wave 30 brings Eclipse and The Carrier together, each with less health */
   if(kk==null&&hr(10)&&w===30&&!R.endless){
-    spawnBoss(w,0,.75,AW*.3);
+    spawnBoss(w,R.route?landBoss(R.route[0]):0,.75,AW*.3);/* lands: the slot-0 boss and the slot-2 boss of this route */
     const t=WV.boss0;
-    spawnBoss(w,2,.75,AW*.7);
+    spawnBoss(w,R.route?landBoss(R.route[2]):2,.75,AW*.7);
     WV.twin=[t,WV.boss0];
     return
   }
-  const k=kk!=null?kk:Math.floor(w/10-1)%BOSSES.length,b=BOSSES[k],cyc=Math.floor((w/10-1)/BOSSES.length);
+  const k=kk!=null?kk:bossIdx(w),b=BOSSES[k],cyc=Math.floor((w/10-1)/MAIN_BOSSES);
+  const kh=bossHome(k),sl=R.route&&!R.rush?(landBoss(R.route[slotOf(w)])===k?slotOf(w):kh):-1,sd=sl<0?0:sl-kh;/* lands: the slot this boss fills, d = slot - home */
   const hm=hpMul(w)*loopHp(w)*S.enemyHp*(1+cyc*.5)*(hf||1)*(1+HEAT_STEP.hp*.5*R.heat)/(1+HEAT_STEP.hp*R.heat)*(R.cards.light?1.25:1);/* bosses take half the Heat health step */
   const e=mkEnemy('mite',x!=null?x:AW/2,AH*.28,false,0);
   const first=!(G.seen&&G.seen['boss_'+b.id]);/* 2.0: a first meeting, read before the boss is marked seen */
   if(G.seen)G.seen['boss_'+b.id]=1;
-  Object.assign(e,{type:'boss',bid:b.id,name:b.name,r:b.r,hp:b.hp*hm,maxHp:b.hp*hm,spd:b.spd,mass:30,ai:'boss',col:b.col,dmg:1,xp:40+w*2,gold:30+w*3,boss:true,spawnT:1.4,cd:2.5,cd2:4,cd3:6,tx:AW/2,ty:AH*.3,spin:0,tp:0,spiral:0,sT:0,sa:0});
+  Object.assign(e,{type:'boss',bid:b.id,name:b.name,r:b.r,hp:(sl<0||sd<0?b.hp:SLOT_HP[Math.min(sl,3)])*hm,maxHp:(sl<0||sd<0?b.hp:SLOT_HP[Math.min(sl,3)])*hm,spd:b.spd,mass:30,ai:'boss',col:b.col,dmg:1,xp:40+w*2,gold:30+w*3,boss:true,spawnT:1.4,cd:2.5,cd2:4,cd3:6,tx:AW/2,ty:AH*.3,spin:0,tp:0,spiral:0,sT:0,sa:0});
   if(R.cards.light)txt(e.x,e.y+e.r+30,T('LAST LIGHT: BOSS +25%'),'#ffe95c',15,2.2);
   if(b.id==='prism')e.crys=[0,1,2].map(i=>({a:i*TAU/3,lh:0}));
-  e.phS=0;/* slots later than home (drop b) */
+  e.phS=sd?Math.max(1,sd):0;/* off its home slot (lands): DESPERATION at 40%, OVERDRIVE at 25% */
+  if(sd)e.slk=1/Math.pow(.85,Math.abs(sd));/* lands: cooldowns x0.85^|d| off home (slk = the countdown rate). Cycle 83 balance: a boss
+     EARLIER than home keeps its home health (never SLOT_HP below it) and moves faster like a later one, not 1.15^-d slower
+     (ebot read the plan's softer early bosses easier than the band, see notes/cycle83/route) */
   e.ph=phOf(e);
   WV.boss0=e;
   FSH.emit('bossSpawn',e,w,first);
@@ -765,7 +791,7 @@ function waveCleared(){
   v.phase='clear';
   v.clearT=0;
   /* wave killcam: half a second of slow motion with a slight zoom on the last kill and a rising sound; the clear sting lands after it. A tap skips it */
-  if(!v.boss&&R.hp>0){
+  if(!v.boss&&R.hp>0&&!climbRun()){/* lane C: a Climb floor ends at the hatch, no killcam */
     const fs=fsHitW===v.w||(fsT>0&&fsE&&fsE.dead);
     fsHitW=-1;
     kcFS=fs?1:0;
@@ -900,16 +926,16 @@ function waveCleared(){
   mus('setMode','shop');
   computeStats();
   stormUI();
-  if(!R.rush)mbest('wave',v.w);
+  if(!R.rush&&!climbRun())mbest('wave',v.w);
   /* hot opening: every normal run gets a chest by wave 2, and that chest always lands at least a pair (3 cards) */
-  if(v.w===2&&!R.daily&&!R.rush&&!R.ch2){
+  if(v.w===2&&!R.daily&&!R.rush&&!R.ch2&&!climbRun()){
     R.ch2=1;
     R.chest3=1;
     drop('chest',clamp(lastKX,40,AW-40),clamp(lastKY,60,AH-60),1);
     sfx('chest')
   }
-  R.lapW=v.boss&&!R.rush&&!R.daily?v.w+1:0;
-  rollSurp(v.w+1);
+  R.lapW=v.boss&&!R.rush&&!R.daily&&!climbRun()?v.w+1:0;
+  if(!climbRun())rollSurp(v.w+1);
 }
 function grantRew(id,w){
   switch(id){
@@ -923,7 +949,7 @@ function grantRew(id,w){
     case 'storm':R.storm=100;stormUI();return T('STORM ready');
     case 'lvl':gainXp(Math.max(.01,R.xpNext-R.xp+.01));return T('+1 level');
   }return ''}
-const needDoor=n=>!(R&&R.rush)&&n>=((G.tot.ends|0)>0||G.best>0?2:3)&&n%5!==0;
+const needDoor=n=>!(R&&(R.rush||climbRun()))&&n>=((G.tot.ends|0)>0||G.best>0?2:3)&&n%5!==0;
 function waveFlow(rdt){
   if(FSH.claim('flow',rdt))return;
   const v=WV;
@@ -959,7 +985,7 @@ function waveFlow(rdt){
       }
       G.run=snapshot();
       save();
-      if(updatePending){
+      if(updatePending&&!(typeof TBX==='object'&&TBX.on)){/* a practice run is not saved: the update waits for the title (toybox.js) */
         location.reload();
         return
       }
@@ -988,7 +1014,7 @@ function loneWarden(){const v=WV;if(v.boss||v.spent<v.budget||(v.eliteDone&&v.el
   if(!last||last.lone||last.type!=='warden'||last.boss)return;last.lone=1;RING.push({x:last.x,y:last.y,r0:last.r,r1:last.r*2.4,t:0,life:.35,col:'#ffc46b',w:4});sparks(last.x+Math.cos(last.face)*last.r*1.2,last.y+Math.sin(last.face)*last.r*1.2,'#ffd9a0',8,200);txt(last.x,last.y-last.r-10,'WAVERING','#ffc46b',13,.8);sfx('shield',{vol:.4,pitch:.7});
   if(!G.hints.lw){G.hints.lw=1;toast(ico('shield')+' '+T('The last <b>Warden</b> of a wave is worn out: its shield turns slowly. Fly around it and hit it from behind.'),4200);save()}}
 function ensureSurp(){if(!G.sx||typeof G.sx!=='object'||Array.isArray(G.sx))G.sx={};const x=G.sx;x.dry=Math.max(0,Math.floor(+x.dry||0));x.n=Math.max(0,Math.floor(+x.n||0));if(!x.k||typeof x.k!=='object'||Array.isArray(x.k))x.k={};if(typeof x.last!=='string')x.last=''}
-const spOk=w=>!!R&&!R.daily&&!R.rush&&w>=6&&w%5!==0;
+const spOk=w=>!!R&&!R.daily&&!R.rush&&!climbRun()&&w>=6&&w%5!==0;
 const surpChance=dry=>dry>=SP_DRY?1:.03+.012*dry;
 function rollSurp(w){
   ensureSurp();
@@ -1187,7 +1213,7 @@ function updComet(c,dt){
     c.y+=c.vy*h;
     if(c.blaze)c.dist+=sp0*h;
     let wall=0;
-    const trT=trEC&&(c.x<c.r||c.x>AW-c.r||c.y<c.r||c.y>AH-c.r)&&trEC(c);/* lane T: a Trial may take over this bounce */
+    const trO=c.x<c.r||c.x>AW-c.r||c.y<c.r||c.y>AH-c.r,trT=trO&&(trEC&&trEC(c)||FSH.claim('cWall',c));/* lane T: a Trial may take over this bounce; 'cWall': a land (works.js drain) */
     if(trT){}
     else if(c.x<c.r){
       c.x=c.r;
@@ -1853,7 +1879,7 @@ function bossDeath(e){
   BUL.length=0;
   LAS.length=0;
   MRK.length=0;
-  if(!R.rush&&R.wave>=30&&!R.endless&&!R.won)R.won=true;
+  if(!R.rush&&!climbRun()&&R.wave>=30&&!R.endless&&!R.won)R.won=true;
   if(R.rush){if(R.wave>=40)R.rushDone=true;else R.pendLv+=2}
   if(om('heirloom')&&!R.heirB)R.heirB=1;/* Heirloom: the first boss gives no relic */
   else if(!R.rushDone&&Object.keys(CARDS).some(id=>CARDS[id].k==='r'&&!R.cards[id]))R.pendRelic=1;
@@ -1875,7 +1901,7 @@ function explode(x,y,r,dmg,src,hostile){
   const sb0=sqB;sqB={x,y};/* the blast centre, for the hit squash's line (drawing only) */
   try{for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.spawnT>0)continue;const dd=Math.hypot(e.x-x,e.y-y);if(dd<r+e.r){dmgEnemy(e,dmg*(e.boss?.5:1),false,null,src);if(!e.boss&&!e.dead){const k=200/e.mass;e.kx+=(e.x-x)/(dd||1)*k;e.ky+=(e.y-y)/(dd||1)*k}}}}finally{sqB=sb0;if(bl)casD--}
   if(top&&casN>=3)casEnd(casN);
-  if(hostile&&!hero.blaze&&Math.hypot(hero.x-x,hero.y-y)<r*.85+hero.r)hurt(1,x,y,bl?'blast':'bomb');
+  if(hostile&&!hero.blaze&&!hero.wbz&&Math.hypot(hero.x-x,hero.y-y)<r*.85+hero.r)hurt(1,x,y,bl?'blast':'bomb');
   if(src==='det'&&lv('inferno'))addFire(x,y,true);
   if(!quiet){sfx('explode',{size:Math.min(1,r/90),vol:bl?.55:.75});shake(bl?2.5:r/14)}
 }
@@ -2545,9 +2571,9 @@ function updBoss(e,dt,sm){
     }
   }
   const dk=e.desp?1.3:1;
-  e.cd-=dt*sm*dk*(e.cdk||1);/* 2.0 B: OVERDRIVE HANGAR DROP sets e.cdk 1.3 (The Carrier's Mote launches 30% faster) */
-  e.cd2-=dt*sm*dk;
-  e.cd3-=dt*sm*dk;
+  e.cd-=dt*sm*dk*(e.cdk||1)*(e.slk||1);/* 2.0 B: OVERDRIVE HANGAR DROP sets e.cdk 1.3 (The Carrier's Mote launches 30% faster); lands: e.slk the slot rate */
+  e.cd2-=dt*sm*dk*(e.slk||1);
+  e.cd3-=dt*sm*dk*(e.slk||1);
   /* breath (cycle 76): the Carrier's ring angle is drawn as its wind-up starts (still one rnd() per ring), so the bays can light toward it */
   if(e.bid==='queen'&&e.brO==null&&v2('breath')&&e.cd2>0&&e.cd2<=brW()*sm*dk)e.brO=rnd()*TAU;
   if(e.wuD&&!e.wu){
@@ -2726,13 +2752,20 @@ function updBoss(e,dt,sm){
   e.y=clamp(e.y,e.r,AH-e.r);
   e.face+=dt*.8;
 }
+/* the crowd's push-apart, every pair: the numbers are copied into flat arrays first (reading them off 200 toys of many shapes 20,000 times a
+   frame was the largest single cost of the update). Same pairs, same order, same arithmetic as before: runs play out identically */
+let SEPN=0,SEPX,SEPY,SEPR,SEPM;const SEPE=[],SEPC=[];
 function separate(){
-  const n=E.length;
-  for(let i=0;i<n;i++){const a=E[i];if(a.dead||a.spawnT>0||a.air)continue;
-    for(let j=i+1;j<n;j++){const b=E[j];if(b.dead||b.spawnT>0||b.air||a.ch&&a.ch===b.ch)continue;
-      const dx=b.x-a.x,dy=b.y-a.y,rs=a.r+b.r;if(dx>rs||dx<-rs||dy>rs||dy<-rs)continue;
-      const q=dx*dx+dy*dy;if(q>=rs*rs||q===0)continue;const dd=Math.sqrt(q),o=rs-dd,nx=dx/dd,ny=dy/dd,t=a.mass+b.mass;
-      a.x-=nx*o*b.mass/t;a.y-=ny*o*b.mass/t;b.x+=nx*o*a.mass/t;b.y+=ny*o*a.mass/t}}
+  const N=E.length;if(N>SEPN){SEPN=Math.max(64,N*2);SEPX=new Float64Array(SEPN);SEPY=new Float64Array(SEPN);SEPR=new Float64Array(SEPN);SEPM=new Float64Array(SEPN)}
+  const X=SEPX,Y=SEPY,Q=SEPR,M=SEPM;let n=0;
+  for(let i=0;i<N;i++){const e=E[i];if(e.dead||e.spawnT>0||e.air)continue;X[n]=e.x;Y[n]=e.y;Q[n]=e.r;M[n]=e.mass;SEPE[n]=e;SEPC[n]=e.ch||0;n++}
+  for(let i=0;i<n;i++){let ax=X[i],ay=Y[i];const ar=Q[i],am=M[i],ch=SEPC[i];
+    for(let j=i+1;j<n;j++){
+      const dx=X[j]-ax,dy=Y[j]-ay,rs=ar+Q[j];if(dx>rs||dx<-rs||dy>rs||dy<-rs||ch&&ch===SEPC[j])continue;
+      const q=dx*dx+dy*dy;if(q>=rs*rs||q===0)continue;const bm=M[j],dd=Math.sqrt(q),o=rs-dd,nx=dx/dd,ny=dy/dd,t=am+bm;
+      ax-=nx*o*bm/t;ay-=ny*o*bm/t;X[j]+=nx*o*am/t;Y[j]+=ny*o*am/t}
+    X[i]=ax;Y[i]=ay}
+  for(let i=0;i<n;i++){const e=SEPE[i];e.x=X[i];e.y=Y[i];SEPE[i]=null}
 }
 
 /* ---------- projectiles, hazards, player effects ---------- */

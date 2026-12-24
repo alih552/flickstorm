@@ -78,7 +78,7 @@ FSH.on('update',()=>{if(!IN.P.length)return;let left=0;
 function inPop(b){const s=clamp((b.t-b.pd)/IN_POP,0,1);if(s>=1)return 1;const u=s-1;return 1+2.4*u*u*u+1.4*u*u}
 /* dust rings as posts land (floorFx: after the posts): a soft ring in the floor's shade colour and its dust colour */
 FSH.on('drawFloorFx',()=>{if(!IN.ring||!OBS.length||!inOn())return;
-  let on=false;const f=FLOOR[Math.max(0,R.biome|0)%4];
+  let on=false;const f=FLOOR[Math.max(0,R.biome|0)%FLOOR.length];
   for(const b of OBS){if(b.pd==null)continue;const u=(b.t-b.pd-IN_POP*.45)/.3;if(u<0||u>=1)continue;
     if(!on){on=true;cx.save();cx.setLineDash([])}
     const r=b.r*(1.02+.85*u),a=(1-u)*(1-u);

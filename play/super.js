@@ -42,17 +42,24 @@ const SUP_RING=150,SUP_SPK=60;
 /* hero-specific numbers */
 const NOVA_R=60,NOVA_GAP=.25,NOVA_FALL=.4,EMB_STEP=28,EMB_MAX=40,EMB_R=34,EMB_K=.8,VOLT_MAX=12,VOLT_K=.6,VOLT_PULSE=.5,
   TITAN_R=150,TITAN_K=5,RICO_FX=[120,280],RICO_ZONE=30,RICO_CD=.4,RICO_K=.5,SAGE_WK=.35,SAGE_ST=.25,JINX_K=.6;
+/* Second Supers (drop b, sup2.js holds the rows and the hero-sheet choice): the swapped rule of each, read through SU.alt */
+const NOVA_BEAM=.4,EMB_R2=68,TITAN_R2=110,RICO_FX2=[24,176,224,376],SAGE_WK2=.5,SAGE_ST2=.35,JINX_K2=1;
 const RICO_BUMPS=[[110,190],[290,190],[200,292],[110,404],[290,404],[200,510]];
 
 function supFresh(){return{ph:'',t:0,L:0,h:'',row:null,n:0,cnt:0,ft:0,b:0,full:0,
   stars:[],lastStar:-9,fires:[],fN:0,fdist:0,flare:0,flOn:0,flN:0,nodes:[],arcs:[],pulse:0,pulseT:-9,
   tx:200,ty:350,drag:null,auto:0,sx:0,sy:0,crack:null,
-  flips:[{a:0,cd:0,sw:0},{a:0,cd:0,sw:0}],bumps:[],spd:0,riseT:0,
+  flips:[{a:0,cd:0,sw:0},{a:0,cd:0,sw:0},{a:0,cd:0,sw:0},{a:0,cd:0,sw:0}],bumps:[],spd:0,riseT:0,
   echo:new Map(),eT:-9,mir:[null,null,null],
+  alt:0,c2:0,beams:[],lastLand:null,q:0,
   pops:[],fly:null,rel:null,rdy:0,lastStorm:-1,hint:0,kills:0,keep:0}}
 let SU=supFresh();
 /* Super state that must survive a wave but not a run (the crater decal stays for its wave) */
-const supRow=()=>R&&v2r('super')?SUPERS[R.hero]||null:null;
+const supRow=()=>R&&v2r('super')?supPick(R.hero)||null:null;
+/* drop b: the run's Super. R.sA (1 = the hero's Second Super, set at the run's start from G.sup2 by sup2.js) picks the row
+   SUPERS[hero+'2']; off (flag sup2 off, Daily Rift, Boss Rush, no row) it is the first Super. supUI: the hero sheet's choice */
+function supPick(h){return R&&R.hero===h&&R.sA===1&&v2r('sup2')&&SUPERS[h+'2']||SUPERS[h]}
+function supUI(h){return v2('sup2')&&typeof sup2Sel==='function'&&sup2Sel(h)&&SUPERS[h+'2']||SUPERS[h]}
 
 /* ---------- sounds (FXA.def through sfxDef; the recorder's stub accepts them) ---------- */
 sfxDef('supSting',[.3,1,0,0],(t,q,K)=>{const P=q.P,g=q.g;
@@ -72,17 +79,17 @@ sfxDef('supFlip',[.06,0,.1,0],(t,q,K)=>{const P=q.P,g=q.g;K.tone(t,'square',330*
 sfxDef('supArc',[.08,0,.1,0],(t,q,K)=>{const g=q.g,P=q.P;K.steps(t,'sawtooth',[880*P,1320*P,700*P,1600*P,990*P,1450*P],.018,.028*g,.13,0,3600);K.noise(t,.03*g,.001,.1,'highpass',5000,0,.7,1.4)});
 
 /* ---------- starting a Super (the 'super' claim: activateStorm's first line) ---------- */
-function supDur(h){const row=SUPERS[h];let d=row?row.t:6;if(lv('thunder'))d*=1.5;if(lv('quickfuse'))d*=.75;return Math.min(lv('thunder')?9:6,d)}
+function supDur(h){const row=supPick(h);let d=row?row.t:6;if(lv('thunder'))d*=1.5;if(lv('quickfuse'))d*=.75;return Math.min(lv('thunder')?9:6,d)}
 function supIntroLen(){const s=G.set.supI||'auto';return s==='off'?0:s==='quick'?SUP_QUICK:s==='full'?SUP_FULL:(R.supN|0)<=1?SUP_FULL:SUP_QUICK}
 function activateSuper(){
-  const h=R.hero,row=SUPERS[h];
+  const h=R.hero,row=supPick(h);
   R.storm=0;
   R.stormT=R.stormMax=supDur(h);
   hero.charges=S.charges;
   R.sup=1;
   R.supN=(R.supN|0)+1;
   const keep=SU.crack;SU=supFresh();SU.crack=keep;
-  SU.h=h;SU.row=row;SU.ph='frz';SU.L=supIntroLen();SU.full=SU.L>=SUP_FULL;SU.t=0;SU.cnt=1;SU.ft=hero.ft;SU.b=hero.bounces;SU.lastStorm=0;
+  SU.h=h;SU.row=row;SU.alt=row.of?1:0;SU.ph='frz';SU.L=supIntroLen();SU.full=SU.L>=SUP_FULL;SU.t=0;SU.cnt=1;SU.ft=hero.ft;SU.b=hero.bounces;SU.lastStorm=0;
   /* a drag held when the Super starts is let go: the freeze and the aim take the pointer */
   if(aim){aim=null;mus('setSlowmo',false)}
   hero.dmgMul=row.mul/1.5;
@@ -109,20 +116,21 @@ function supBegin(){
     for(const e of E){if(e.dead||e.spawnT>0)continue;if(Math.hypot(e.x-hero.x,e.y-hero.y)<220){dmgEnemy(e,S.power*2,false,null,'storm');
       if(!e.dead&&!e.boss){const a=Math.atan2(e.y-hero.y,e.x-hero.x);e.kx+=Math.cos(a)*420/e.mass;e.ky+=Math.sin(a)*420/e.mass}}}}
   else{shake(5);RING.push({x:hero.x,y:hero.y,r0:hero.r,r1:hero.r+70,t:0,life:.35,col:supPal().mid,w:6})}
-  if(h==='sage'){WK=SAGE_WK;SU.eT=gT}
+  if(h==='sage'){WK=SU.alt?SAGE_WK2:SAGE_WK;SU.eT=gT}
   if(h==='rico')ricoRise();
 }
 const supPal=()=>HPAL[SU.h]||HPAL.nova;
 
 /* ---------- Titan: aim, slam, crater ---------- */
-function supAutoTarget(){/* the densest 150 u cluster: the live enemy with the most others within TITAN_R */
-  let bx=hero.x,by=hero.y,bn=-1;const L=E.filter(e=>!e.dead&&e.spawnT<=0);
-  for(const a of L){let n=0;for(const b of L){const dx=a.x-b.x,dy=a.y-b.y;if(dx*dx+dy*dy<TITAN_R*TITAN_R)n+=b.boss?3:1}if(n>bn){bn=n;bx=a.x;by=a.y}}
+const titR=()=>SU.alt?TITAN_R2:TITAN_R;
+function supAutoTarget(){/* the densest 150 u cluster (110 u for AFTERQUAKE): the live enemy with the most others within the slam */
+  let bx=hero.x,by=hero.y,bn=-1;const L=E.filter(e=>!e.dead&&e.spawnT<=0),TR=titR();
+  for(const a of L){let n=0;for(const b of L){const dx=a.x-b.x,dy=a.y-b.y;if(dx*dx+dy*dy<TR*TR)n+=b.boss?3:1}if(n>bn){bn=n;bx=a.x;by=a.y}}
   /* at least half the ring inside the arena: a cluster on a wall is still inside the 150 u slam */
   SU.ax=clamp(bx,TITAN_R*.5,AW-TITAN_R*.5);SU.ay=clamp(by,TITAN_R*.5,AH-TITAN_R*.5)}
 function supAimGo(){if(SU.ph!=='aim')return;SU.ph='slam';SU.t=0;SU.sx=hero.x;SU.sy=hero.y;SU.drag=null;hero.gone=true;hero.vx=hero.vy=0;sfx('flick',{size:1,pitch:.7})}
 function supSlamHit(){
-  const x=SU.tx,y=SU.ty;hero.gone=false;hero.x=x;hero.y=y;hero.vx=hero.vy=0;hero.trail.length=0;hero.bk=0;/* Bank First: the slam's relaunch is a new flight */
+  const x=SU.tx,y=SU.ty,TITAN_R=titR();if(SU.alt)SU.c2++;hero.gone=false;hero.x=x;hero.y=y;hero.vx=hero.vy=0;hero.trail.length=0;hero.bk=0;/* Bank First: the slam's relaunch is a new flight */
   sfx('supSlam',{vol:1});shake(16);haptic(60);hitstop=Math.max(hitstop,.09);flash('255,226,90',.3);
   RING.push({x,y,r0:20,r1:TITAN_R,t:0,life:.45,col:'#ffc21a',w:14},{x,y,r0:10,r1:TITAN_R*.6,t:-.06,life:.3,col:'#ff8ccc',w:8});
   shatter(x,y,'#c9a066',18,420);burst(x,y,'#ffc21a',22,380);
@@ -137,6 +145,8 @@ function supSlamHit(){
     else for(let i=BLK.length-1;i>=0;i--){const b=BLK[i];if(Math.hypot(b.x-x,b.y-y)<TITAN_R){debrisBurst(b.x,b.y,6,null,1);BLK.splice(i,1)}}}
   SU.crack={x,y,s:((x*7+y*13)|0)%997+1,w:WV?WV.w:0,t0:gT};
   ifrGo(x,y);
+  /* AFTERQUAKE: the first slam is followed at once by a second one on the densest crowd left (the comet rises again) */
+  if(SU.alt&&!SU.q&&!(WV&&WV.phase!=='fight')&&E.some(e=>!e.dead)){/* no second slam on an empty arena (cycle 82 review) */SU.q=1;supAutoTarget();SU.tx=SU.ax;SU.ty=SU.ay;SU.ph='slam';SU.t=0;SU.sx=x;SU.sy=y;hero.gone=true;return}
   SU.ph='run';SU.t=0;SU.ft=hero.ft;
   if(WV&&WV.phase!=='fight'){supEndBegin(1);return}
   /* the slam ends with the comet fast, aimed back up the screen */
@@ -145,7 +155,8 @@ function supSlamHit(){
 
 /* ---------- Rico: flippers and bumpers ---------- */
 function ricoRise(){SU.riseT=gT;SU.bumps.length=0;
-  for(const p of RICO_BUMPS){const r=15;
+  /* FLIPPER LINE: four flippers, no bumpers */
+  if(!SU.alt)for(const p of RICO_BUMPS){const r=15;
     if(OBS.some(o=>Math.hypot(o.x-p[0],o.y-p[1])<o.r+r+26))continue;
     if(BLK.some(b=>Math.hypot(b.x-p[0],b.y-p[1])<(b.r||18)+r+14))continue;
     if(Math.hypot(hero.x-p[0],hero.y-p[1])<hero.r+r+24)continue;
@@ -155,17 +166,18 @@ function ricoRise(){SU.riseT=gT;SU.bumps.length=0;
 function ricoSink(){if(!SU.bumps.length)return;for(const b of SU.bumps){RING.push({x:b.x,y:b.y,r0:b.r,r1:b.r+16,t:0,life:.25,col:'#9dff7a',w:3});burst(b.x,b.y,'#9dff7a',6,160)}
   filterInPlace(OBS,o=>!o.su);SU.bumps.length=0}
 /* flipper i: pivot on the outer end, tip toward the middle; rest angle tips down, a bat swings it up */
-const flipPivot=i=>i?{x:RICO_FX[1]+26,y:AH-40}:{x:RICO_FX[0]-26,y:AH-40};
+const flipPivot=i=>SU.alt?{x:RICO_FX2[i],y:AH-40}:i?{x:RICO_FX[1]+26,y:AH-40}:{x:RICO_FX[0]-26,y:AH-40};
+const flipN=()=>SU.alt?4:2;
 const FLIP_L=52,FLIP_REST=.42,FLIP_UP=-.5;
-function flipAng(i){const f=SU.flips[i],sw=f.sw>0?Math.sin(Math.min(1,f.sw/.14)*Math.PI):0,a=FLIP_REST+(FLIP_UP-FLIP_REST)*sw;return i?Math.PI-a:a}
+function flipAng(i){const f=SU.flips[i],sw=f.sw>0?Math.sin(Math.min(1,f.sw/.14)*Math.PI):0,a=FLIP_REST+(FLIP_UP-FLIP_REST)*sw;return i&1?Math.PI-a:a}
 function ricoTick(dt,rdt){
-  for(let i=0;i<2;i++){const f=SU.flips[i];if(f.cd>0)f.cd-=dt;if(f.sw>0){f.sw+=rdt;if(f.sw>.28)f.sw=0}
+  for(let i=0;i<flipN();i++){const f=SU.flips[i];if(f.cd>0)f.cd-=dt;if(f.sw>0){f.sw+=rdt;if(f.sw>.28)f.sw=0}
     if(f.cd>0)continue;const P=flipPivot(i),a=flipAng(i),ex=P.x+Math.cos(a)*FLIP_L,ey=P.y+Math.sin(a)*FLIP_L;
     for(const c of COM){if(c.dead||c.y<AH*2/3)continue;if(c.vy<-40&&c.blaze)continue;
       if(segDist(c.x,c.y,P.x,P.y,ex,ey)>RICO_ZONE+c.r)continue;
-      const mx=(P.x+ex)/2,ang=-Math.PI/2+clamp((c.x-mx)*.012,-.7,.7)+(i?-.12:.12),sp=S.vmax*(1+SU.spd);
+      const mx=(P.x+ex)/2,ang=-Math.PI/2+clamp((c.x-mx)*.012,-.7,.7)+(i&1?-.12:.12),sp=S.vmax*(1+SU.spd);
       c.vx=Math.cos(ang)*sp;c.vy=Math.sin(ang)*sp;c.blaze=true;
-      f.cd=RICO_CD;f.sw=.001;sfx('supFlip',{vol:c.ghost?.5:.9});haptic(15);
+      f.cd=RICO_CD;f.sw=.001;if(SU.alt)SU.c2++;sfx('supFlip',{vol:c.ghost?.5:.9});haptic(15);
       RING.push({x:c.x,y:c.y,r0:c.r,r1:c.r+26,t:0,life:.2,col:'#9dff7a',w:4});sparks(c.x,c.y,'#9dff7a',6,260);break}}
   for(const b of SU.bumps){if(b.lh!==b.slh&&b.lh>0){b.slh=b.lh;
     zap({x:b.x,y:b.y},1,S.power*RICO_K,'storm');SU.spd=Math.min(.4,SU.spd+.04);
@@ -176,9 +188,10 @@ function ricoTick(dt,rdt){
 function supFlick(){
   if(!SU.row.free&&hero.charges>0){hero.charges--;hero.chargeT=0}
   if(SU.h==='jinx'){const P=[[AW-hero.x,hero.y,-1,1],[hero.x,AH-hero.y,1,-1],[AW-hero.x,AH-hero.y,-1,-1]];
-    for(let i=0;i<3;i++){let g=SU.mir[i];if(!g||g.dead){g=mkFGhost(P[i][0],P[i][1]);SU.mir[i]=g;if(!g)continue}
+    /* DOUBLE TAKE: only the both-ways mirror, at full damage */
+    for(let i=SU.alt?2:0;i<3;i++){let g=SU.mir[i];if(!g||g.dead){g=mkFGhost(P[i][0],P[i][1]);SU.mir[i]=g;if(!g)continue}
       g.x=P[i][0];g.y=P[i][1];g.vx=hero.vx*P[i][2];g.vy=hero.vy*P[i][3];g.blaze=true;g.life=3;g.bounces=0;g.bk=0;g.trail.length=0;
-      g.dmgMul=JINX_K*SU.row.mul/1.5;g.tint='#c58bff';g.supM=1}
+      g.dmgMul=(SU.alt?JINX_K2:JINX_K)*SU.row.mul/1.5;g.tint=SU.alt?'#ff8ccc':'#c58bff';g.supM=1;if(SU.alt)SU.c2++}
     RING.push({x:AW/2,y:AH/2,r0:6,r1:40,t:0,life:.2,col:'#c58bff',w:3})}
 }
 
@@ -216,9 +229,10 @@ function supTick(dt,rdt){
   const h=SU.h,wdt=dt*WK;
   if(h==='nova'){
     for(const s of SU.stars){s.t+=wdt;if(s.t>=NOVA_FALL&&!s.done){s.done=1;novaLand(s)}}
-    filterInPlace(SU.stars,s=>s.t<NOVA_FALL+.35)}
+    filterInPlace(SU.stars,s=>s.t<NOVA_FALL+.35);if(SU.beams.length)filterInPlace(SU.beams,b=>gT-b.t<.45)}
   else if(h==='ember'){
-    if(hero.blaze&&SU.fN<EMB_MAX&&!SU.flOn&&hero.dist-SU.fdist>=EMB_STEP){SU.fdist=hero.dist;SU.fN++;addFire(hero.x,hero.y,false);const f=FIRE[FIRE.length-1];
+    if(SU.alt){/* FIRE RING: patches on bounces only (supPost) */}
+    else if(hero.blaze&&SU.fN<EMB_MAX&&!SU.flOn&&hero.dist-SU.fdist>=EMB_STEP){SU.fdist=hero.dist;SU.fN++;addFire(hero.x,hero.y,false);const f=FIRE[FIRE.length-1];
       f.life=Math.max(f.life,R.stormT+.6);f.sup=1;SU.fires.push({x:f.x,y:f.y,f})}
     else if(!hero.blaze)SU.fdist=hero.dist;
     if(!SU.flOn&&R.stormT<=SUP_END+.32&&SU.fires.length){SU.flOn=1;SU.flare=0;SU.flN=SU.fires.length}
@@ -234,24 +248,38 @@ function supTick(dt,rdt){
    === wT; one the hit killed is still in E (dead) until update() filters it, so it counts too */
 function supPost(){
   const h=SU.h;
-  if(h==='nova'){
+  if(h==='ember'&&SU.alt){/* FIRE RING: a patch twice the size on every bounce, none on the way */
+    if(hero.bounces<SU.b)SU.b=0;
+    if(hero.bounces>SU.b){SU.b=hero.bounces;if(SU.fN<EMB_MAX&&!SU.flOn){SU.fN++;SU.c2++;addFire(hero.x,hero.y,true);const f=FIRE[FIRE.length-1];
+      f.life=Math.max(f.life,R.stormT+.6);f.sup=1;SU.fires.push({x:f.x,y:f.y,f,big:1})}}}
+  else if(h==='nova'){
     if(hero.bounces<SU.b)SU.b=0;
     if(hero.bounces>SU.b){SU.b=hero.bounces;if(gT-SU.lastStar>=NOVA_GAP){SU.lastStar=gT;SU.stars.push({x:hero.x,y:hero.y,t:0})}}}
   else if(h==='volt'){
-    for(const e of E){if(e.spawnT>0||SU.nodes.length>=VOLT_MAX||!e.lh)continue;if(e.lh[hero.id]===wT&&!SU.nodes.some(n=>n.e===e)){
-      const n={e,x:e.x,y:e.y,t:gT};SU.nodes.push(n);const k=SU.nodes.length-1;
+    for(const e of E){if(e.spawnT>0||SU.nodes.length>=VOLT_MAX||!e.lh)continue;if(e.lh[hero.id]===wT&&!SU.nodes.some(n=>n.e===e||n.src===e)){
+      const k=SU.nodes.length,n=SU.alt?voltPin(e,k):{e,x:e.x,y:e.y,t:gT};SU.nodes.push(n);
+      if(SU.alt){SU.c2++;dmgEnemy(e,S.power*VOLT_K*(e.boss?.5:1),false,null,'storm')}
       for(let j=Math.max(0,k-3);j<k;j++){SU.arcs.push([j,k]);supArcHit(SU.nodes[j],n)}
       if(k)sfx('supArc',{vol:.7,pitch:1+k*.03});SU.pulseT=gT}}}
   else if(h==='sage'){
     for(const e of E){if(e.spawnT>0||!e.lh)continue;if(e.lh[hero.id]===wT&&SU.echo.size<80){
-      const d=strikeDmg(hero,e,S.vmax)*SAGE_ST,o=SU.echo.get(e);if(o){o.d+=d;o.x=e.x;o.y=e.y}else SU.echo.set(e,{e,x:e.x,y:e.y,d})}}}
+      const d=strikeDmg(hero,e,S.vmax)*(SU.alt?SAGE_ST2:SAGE_ST),o=SU.echo.get(e);if(SU.alt)SU.c2++;if(o){o.d+=d;o.x=e.x;o.y=e.y}else SU.echo.set(e,{e,x:e.x,y:e.y,d})}}}
   /* ghost comets made during a Super hit at its multiplier, not STORM's 1.5 (mirrors set their own) */
   for(const c of COM)if(c.ghost&&!c.sM){c.sM=1;if(!c.supM)c.dmgMul*=SU.row.mul/1.5}
 }
-function novaLand(s){const r=NOVA_R;RING.push({x:s.x,y:s.y,r0:8,r1:r,t:0,life:.3,col:'#ffd030',w:6});sparks(s.x,s.y,'#fff27a',8,260);
+function novaLand(s){const r=NOVA_R;
+  /* STAR CHAIN: each star links to the one before with a beam (0.4 x power to everything on the line, once per beam) */
+  const pv=SU.lastLand;if(SU.alt){SU.lastLand={x:s.x,y:s.y};if(pv){SU.c2++;SU.beams.push({ax:pv.x,ay:pv.y,bx:s.x,by:s.y,t:gT});
+    for(const e of E){if(e.dead||e.spawnT>0)continue;if(segDist(e.x,e.y,pv.x,pv.y,s.x,s.y)<e.r+8)dmgEnemy(e,S.power*NOVA_BEAM*(e.boss?.5:1),false,null,'storm')}}}RING.push({x:s.x,y:s.y,r0:8,r1:r,t:0,life:.3,col:'#ffd030',w:6});sparks(s.x,s.y,'#fff27a',8,260);
   sfx('supStar',{vol:.8,pitch:.9+((s.x*3+s.y)|0)%5*.05});shake(2.5);
   for(const e of E){if(e.dead||e.spawnT>0)continue;if(Math.hypot(e.x-s.x,e.y-s.y)<r+e.r)dmgEnemy(e,S.power*(e.boss?.5:1),false,null,'storm')}}
-function supArcHit(a,b){const L=[a,b];for(const n of L)if(n.e&&!n.e.dead)dmgEnemy(n.e,S.power*VOLT_K,false,null,'storm');
+/* STORM CAGE: a node pins to the wall nearest its enemy, every other one to the opposite wall through it, so the arcs cross the
+   arena; a pinned arc hits what is on its line (as a pulse does) */
+function voltPin(e,k){const d=[e.x,AW-e.x,e.y,AH-e.y];let w=0;for(let i=1;i<4;i++)if(d[i]<d[w])w=i;if(k&1)w^=1;const m=8;
+  return{e:null,src:e,pin:1,x:w===0?m:w===1?AW-m:clamp(e.x,m,AW-m),y:w===2?m:w===3?AH-m:clamp(e.y,m,AH-m),t:gT}}
+function supArcHit(a,b){if(a.pin||b.pin){for(const e of E){if(e.dead||e.spawnT>0)continue;if(segDist(e.x,e.y,a.x,a.y,b.x,b.y)<e.r+6)dmgEnemy(e,S.power*VOLT_K*(e.boss?.5:1),false,null,'storm')}
+    BOLT.push({ax:a.x,ay:a.y,bx:b.x,by:b.y,t:0,life:.18});return}
+  const L=[a,b];for(const n of L)if(n.e&&!n.e.dead)dmgEnemy(n.e,S.power*VOLT_K,false,null,'storm');
   BOLT.push({ax:a.x,ay:a.y,bx:b.x,by:b.y,t:0,life:.18})}
 function supPulse(){/* every live arc pulses: its two ends and anything touching the line take 0.6 x power, once each */
   const hit=new Set();for(const [i,j] of SU.arcs){const a=SU.nodes[i],b=SU.nodes[j];
@@ -260,10 +288,10 @@ function supPulse(){/* every live arc pulses: its two ends and anything touching
 function emberFlare(rdt){/* every patch goes off in the order it was written, 0.3 s (real time) from first to last */
   const n=SU.flN,step=.3/Math.max(1,n);SU.flare+=rdt;
   while(SU.fires.length&&SU.flare>=0){const f=SU.fires.shift();SU.flare-=step;const i=n-SU.fires.length;
-    RING.push({x:f.x,y:f.y,r0:6,r1:EMB_R,t:0,life:.28,col:'#ff8a1e',w:5});burst(f.x,f.y,'#ffb84a',lowFx()?3:6,220);
+    const ER=f.big?EMB_R2:EMB_R;RING.push({x:f.x,y:f.y,r0:6,r1:ER,t:0,life:.28,col:'#ff8a1e',w:f.big?7:5});burst(f.x,f.y,'#ffb84a',lowFx()?3:6,220);
     if(i%4===1)sfx('explode',{size:.4,vol:.45,pitch:1+i*.01});
     if(f.f)f.f.t=Math.max(f.f.t,f.f.life-.2);
-    for(const e of E){if(e.dead||e.spawnT>0)continue;if(Math.hypot(e.x-f.x,e.y-f.y)<EMB_R+e.r)dmgEnemy(e,S.power*EMB_K*(e.boss?.5:1),false,null,'storm')}}
+    for(const e of E){if(e.dead||e.spawnT>0)continue;if(Math.hypot(e.x-f.x,e.y-f.y)<ER+e.r)dmgEnemy(e,S.power*EMB_K*(e.boss?.5:1),false,null,'storm')}}
   if(!SU.fires.length)SU.flOn=0}
 /* the effect ends: Ember's last flares, Sage's echoes land, Rico's table sinks; then the hush and the RELEASE. carry: the wave
    was cleared mid-Super, so the invulnerable seconds left after the release are kept (SU.keep; the 'tail' phase after supBoom)
@@ -386,10 +414,10 @@ let SUPM=null;const supMeasure=()=>SUPM||(SUPM=document.createElement('canvas').
   document.head.appendChild(st)}
 
 /* ---------- hero sheet, Records, How to play ---------- */
-FSH.on('heroRows',(id,hx,own)=>{if(!v2('super'))return;const s=SUPERS[id];if(!s)return;const rb=G.rec&&G.rec.rel?G.rec.rel[id]|0:0;
+FSH.on('heroRows',(id,hx,own)=>{if(!v2('super'))return;const s=supUI(id);if(!s)return;const rb=G.rec&&G.rec.rel?G.rec.rel[id]|0:0;
   hx.push('<div class="supl"><b>'+ico(s.ic)+' '+esc(T('Super: {0}',T(s.n)))+'</b>'+esc(T(s.d))+(rb?' <em>'+esc(T('Biggest Release'))+': '+rb+(relKey(rb)?' · '+esc(T(relKey(rb))):'')+'</em>':'')+'</div>')});
 FSH.on('recRows',xr=>{if(!v2('super'))return;const rc=(G.rec&&G.rec.rel)||{};
-  xr.push('<div class="sect">'+esc(T('Biggest Release'))+'</div>'+Object.keys(HEROES).map(h=>{const n=rc[h]|0,s=SUPERS[h];
+  xr.push('<div class="sect">'+esc(T('Biggest Release'))+'</div>'+Object.keys(HEROES).map(h=>{const n=rc[h]|0,s=supUI(h);
     return'<div class="rrow'+(G.heroes[h]?'':' off')+'"><span>'+esc(HEROES[h].name)+(s?' · '+esc(T(s.n)):'')+'</span><b>'+(n?n+(relKey(n)?' · '+esc(T(relKey(n))):''):'-')+'</b></div>'}).join(''))});
 FSH.on('howPages',(hp,hw)=>{if(!v2('super'))return;
   hp.push(hw('supNova',T('<b>Supers:</b> when the STORM meter is full, the button shows your hero\'s own Super. Tap it: time stops for a moment, then the move runs.')));
@@ -430,7 +458,7 @@ function supCrackPaths(k){const rn=mulberry(k.s),pf=new Path2D(),pc=new Path2D()
 function supCrack(k){if(!k.pc)supCrackPaths(k);const age=gT-k.t0,a=age<.15?age/.15:1;cx.save();cx.lineCap=cx.lineJoin='round';cx.setLineDash([]);
   cx.globalAlpha=.3*a;cx.fillStyle='#fff6dc';cx.fill(k.pf);
   cx.strokeStyle='#1c1433';cx.lineWidth=3;cx.globalAlpha=.5*a;cx.stroke(k.pc);cx.strokeStyle='#fff6dc';cx.lineWidth=1.2;cx.globalAlpha=.55*a;cx.translate(-1.2,-1.2);cx.stroke(k.pc);cx.restore()}
-function supAimRing(){const x=SU.tx,y=SU.ty,r=TITAN_R,p=Math.min(1,SU.t/SUP_AIM),pat=supHatch();cx.save();cx.setLineDash([]);
+function supAimRing(){const x=SU.tx,y=SU.ty,r=titR(),p=Math.min(1,SU.t/SUP_AIM),pat=supHatch();cx.save();cx.setLineDash([]);
   /* clipped to the arena: a ring on a wall shows its inside half, not a stroke over the frame */
   cx.beginPath();cx.rect(0,0,AW,AH);cx.clip();
   /* the flight line from the comet to the spot: a dashed arc, so the drop reads before it happens */
@@ -445,7 +473,7 @@ function supAimRing(){const x=SU.tx,y=SU.ty,r=TITAN_R,p=Math.min(1,SU.t/SUP_AIM)
   cx.beginPath();for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;cx.moveTo(x+Math.cos(a)*10,y+Math.sin(a)*10);cx.lineTo(x+Math.cos(a)*26,y+Math.sin(a)*26)}inkStroke(cx,4.4,'#fff27a');
   cx.restore()}
 function drawFlippers(){const up=Math.min(1,(gT-SU.riseT)/.2),lf=lowFx();
-  for(let i=0;i<2;i++){const P=flipPivot(i),a=flipAng(i),y=P.y+(1-up)*40;cx.save();cx.translate(P.x,y);
+  for(let i=0;i<flipN();i++){const P=flipPivot(i),a=flipAng(i),y=P.y+(1-up)*40;cx.save();cx.translate(P.x,y);
     const bar=c=>{c.beginPath();c.arc(0,0,9,Math.PI/2,Math.PI*1.5);c.lineTo(FLIP_L,-5);c.arc(FLIP_L,0,5,-Math.PI/2,Math.PI/2);c.closePath()};
     toyFlat(cx,bar,{col:'#9dff7a',dark:'#3a9a2a',side:'#256b1a',lw:2.2,k:1.4,drop:lf?0:4,rot:a,fl:false});
     cx.beginPath();cx.arc(0,0,4,0,TAU);cx.fillStyle='#efe9ff';cx.fill();cx.strokeStyle='#1c1433';cx.lineWidth=1.4;cx.stroke();cx.restore()}}
@@ -458,6 +486,8 @@ FSH.on('drawOverFx',rdt=>{
     if(!lf){cx.beginPath();cx.moveTo(x+18,y-50);cx.lineTo(x,y);inkStroke(cx,5,'rgba(255,240,170,.85)',.8)}
     starPath(cx,x,y,ro+2,ro*.45+2,gT*3);cx.fillStyle='#1c1433';cx.fill();starPath(cx,x,y,ro,ro*.45,gT*3);cx.fillStyle='#ffd030';cx.fill();
     starPath(cx,x-1.2,y-1.4,ro*.6,ro*.27,gT*3);cx.fillStyle='#fff6b8';cx.fill()}
+  if(SU.h==='nova'&&SU.beams.length){/* STAR CHAIN beams: a gold bar from star to star, fading out */
+    for(const b of SU.beams){const a=Math.max(0,1-(gT-b.t)/.45);cx.beginPath();cx.moveTo(b.ax,b.ay);cx.lineTo(b.bx,b.by);inkStroke(cx,3+5*a,a>.6?'#fffbe0':'#ffd030',a)}}
   if(SU.h==='volt'&&SU.arcs.length){const pl=Math.max(0,1-(gT-SU.pulseT)/.18),q=Math.floor(gT*24);cx.beginPath();
     for(const [i,j] of SU.arcs){const a=SU.nodes[i],b=SU.nodes[j],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;cx.moveTo(a.x,a.y);
       for(let s=1;s<5;s++){const f=s/5,o=(sh01(i*7+j*13+s,q)-.5)*(lf?8:14);cx.lineTo(a.x+dx*f+nx*o,a.y+dy*f+ny*o)}cx.lineTo(b.x,b.y)}

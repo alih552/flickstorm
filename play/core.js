@@ -1,7 +1,7 @@
 'use strict';
 /* Flickstorm: shared helpers, save data, canvas sizing, audio shim. */
-const BUILD=152;
-const VERSION='2.0.15';
+const BUILD=158;
+const VERSION='2.0.21';
 const TEST=/[?&]test\b/.test(location.search);
 /* desktop build: the Electron shell exposes window.fsDesktop (file saves, fullscreen, quit, Steam achievements) */
 const FSD=window.fsDesktop||null;
@@ -43,6 +43,12 @@ const FSL={},N_=s=>s;
    Newest first. Every release adds one entry at the top: v = VERSION, at = when it was made (ISO with offset), t = a short
    title, b = 1-4 short bullets in player words. Titles and bullets are N_ keys: add them to the four language tables. */
 const UPDLOG=[
+{v:'2.0.21',at:'2026-12-23T21:35:30+03:00',t:N_('Your Top 10 and a picture to share'),b:[N_('Your Top 10: best runs, Daily Rifts, Boss Rushes, Daily and Weekly Climbs, kept on this device. Tap the gold chip after a run.'),N_('Share now makes a picture of your best moment, with your wave, kills and score, ready to send, save or copy.'),N_('Toy Box Week comes 15-28 January: finish any run then for a new comet colour, Peppermint. Until then, try "Practice the week" under PLAY.'),N_('Your progress is safer: a damaged save, full storage or a second browser tab no longer costs it, and ending a run early never loses a win.')]},
+{v:'2.0.20',at:'2026-12-23T18:24:10+03:00',t:N_('Daily and Weekly Climb'),b:[N_('Daily Climb and Weekly Climb: the same tower for everyone, today and this week, with a set hero and land order.'),N_('One counted run a day and a week pays a gold bonus by height (Weekly at Heat 3); later runs are practice. Strips in Records.'),N_('The Climb has its own music now: it builds floor by floor, a high line plays once you pass your best, and the flood hums as it nears.')]},
+{v:'2.0.19',at:'2026-12-23T15:29:00+03:00',t:N_('The Climb: a new way to play'),b:[N_('The Climb opens after your first boss: a tower, floor by floor. Knock out most of a floor and fly up through the trapdoor.'),N_('A red flood rises on every floor. Slow in it, you lose a heart; fast, you are safe. Every 10 floors a boss waits.'),N_('Calm Landings every 3 floors open your cards. Your best height in metres is kept in Records, with a pace ruler on the wall.')]},
+{v:'2.0.18',at:'2026-12-23T12:56:41+03:00',t:N_('Bumper Works and The Flipper Engine'),b:[N_('A new land, Bumper Works: flippers bat a slow comet back up, a drain between them costs a heart, and the bumpers sink toward it.'),N_('Its boss, The Flipper Engine: knock down its 3 targets to open the core, dodge its sliding pucks, then fight on with TRIPLE COMET.'),N_('After a first win, the first Land Gate offers Bumper Works next to Frozen Rift or Ember Wastes. Void Garden now always ends the road.')]},
+{v:'2.0.17',at:'2026-12-23T10:15:20+03:00',t:N_('Roads: choose your next land'),b:[N_('After your first win, lands stop coming in a fixed order: after the wave-10 and wave-20 bosses, a LAND GATE lets you pick where to go next.'),N_('The first gate offers Frozen Rift or Ember Wastes. Void Garden waits for the second gate or the end of the road.'),N_('A boss met away from its home land adapts: more health later in the run, faster moves, and it turns desperate sooner.'),N_('The run-over screen shows the road you took, and boss records count each boss per place on the road.')]},
+{v:'2.0.16',at:'2026-12-23T07:17:00+03:00',t:N_('Goals and Second Supers'),b:[N_('New Trial: GOALS. Knock the toy ball into the goal in the top wall twice in 40 s for a chest. Every goal blasts the toys near it.'),N_('Be quick: once the last toy of a GOALS wave falls, you have 3 seconds left to score.'),N_('New: Second Supers. Nova, Ember, Volt, Titan and Jinx can learn STAR CHAIN, FIRE RING, STORM CAGE, AFTERQUAKE and DOUBLE TAKE.'),N_('Unlock one on the Heroes screen for 2,500 gold, or free with that hero\'s Heat 10 mark, then switch between the two whenever you like.')]},
 {v:'2.0.15',at:'2026-12-22T07:18:04+03:00',t:N_('Trials: waves with a goal'),b:[N_('New: Trials. Now and then a wave comes with a goal. Meet it for a prize in place of the door; miss it and you get nothing.'),N_('POCKETS: knock toys into the four corner holes for a chest. Roll into a hole slowly yourself and it costs a heart.'),N_('GATES: fly fast through six rings in order before the clock runs out, and gain a full level.')]},
 {v:'2.0.14',at:'2026-12-22T01:14:37+03:00',t:N_('Heroes with weight, arenas with intent'),b:[N_('Every hero hits like itself: Titan lands heavy thuds and big shakes, Volt quick light ticks, Rico bounces with a rubber boing.'),N_('Every hero plays the melody on its own instrument, an octave higher during a Super. Tap a hero on the Heroes sheet to hear it.'),N_('Arenas build up piece by piece in front of you, vents, ice and portals light the floor, and a fort bumper guards its nearest tower.')]},
 {v:'2.0.13',at:'2026-12-21T21:33:00+03:00',t:N_('Hits fly, two new ways to play'),b:[N_('Smash a toy at speed and it flies off your hit like a pool ball, popping where it meets the wall. Sparks follow your flick.'),N_('New omen, Bank First: hits before you bank off a wall deal half damage, banked hits +10%. Your comet rims up once it has banked.'),N_('Stock comet: after your first win, turn the Workshop off for a factory-fresh comet. Your best Stock wave is kept for each hero.')]},
@@ -150,20 +156,47 @@ function defG(){return{v:1,gold:0,best:0,runs:0,wins:0,bestChain:0,bestLevel:0,h
   sv:2,wb:{},bw:{},rec:{},mk:{},titles:{},title:'',bdg:{},rh:[],dtry:''}}
 let G=defG(),LOADED=false;
 /* the desktop file and localStorage normally agree; if they differ (a cloud copy from another PC, a failed write) the one with more play time wins.
-   Anything that is not a version 1 save, or carries markup, is ignored */
-function readSave(){const ok=raw=>{if(!raw||/[<>]/.test(raw))return null;try{const s=JSON.parse(raw);return s&&s.v===1?s:null}catch(e){return null}};let a=null,b=null;if(FSD){try{a=ok(FSD.loadSave())}catch(e){}}try{b=ok(localStorage.getItem(SKEY))}catch(e){}
-  if(a&&b){const t=s=>+((s.tot||{}).time)||0;return t(b)>t(a)?b:a}return a||b}
+   Anything that is not a version 1 save is ignored; markup characters are never part of a save (saveText drops them), so they are dropped here too */
+const okSave=raw=>{if(!raw)return null;try{const s=JSON.parse(String(raw).replace(/[<>]/g,''));return s&&typeof s==='object'&&s.v===1?s:null}catch(e){return null}};
+const saveTime=s=>+((s&&s.tot||{}).time)||0;
+/* the newer of two saves: more play time, or as much and written later (sn counts the writes; saves from before it have none) */
+const newerSave=(a,b)=>{const d=saveTime(a)-saveTime(b);return d>0||d===0&&(a.sn|0)>(b.sn|0)};
+/* save safety (big push, 23 Dec): SBAK keeps the text of the last save that was read well at a start. A save that is there but cannot be read
+   (cut off, damaged) is put aside in SBAD and SBAK is used; before, the game started blank and wrote the blank save over it, and in the phone
+   app over the good copy in the app's preferences too. SBROKE tells the boot code (ui.js) to look at that copy. SRAW is the text this page
+   last read or wrote: another text in storage means another tab of the game has played since (web) */
+const SBAK=SKEY+'-bak',SBAD=SKEY+'-bad';let SBROKE=false,SRAW='';
+function readSave(){let a=null,b=null,raw=null;if(FSD){try{a=okSave(FSD.loadSave())}catch(e){}}try{raw=localStorage.getItem(SKEY)}catch(e){}b=okSave(raw);
+  if(b){SRAW=raw;try{if(localStorage.getItem(SBAK)!==raw)localStorage.setItem(SBAK,raw)}catch(e){}}
+  else if(raw){SBROKE=true;try{localStorage.setItem(SBAD,raw)}catch(e){}try{b=okSave(localStorage.getItem(SBAK))}catch(e){}}
+  if(a&&b)return newerSave(b,a)?b:a;return a||b}
+/* a saved run this version cannot play (its hero, wave, hearts or cards are gone or broken, a Climb without its tower) is put aside at the start,
+   so Continue never opens a dead run; door rows this version does not know (a run saved by a newer version) are drawn again */
+function runOk(r){const ob=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=v=>typeof v==='number'&&isFinite(v)&&v>=0;
+  if(!ob(r)||!HEROES[r.hero]||!num(r.wave)||!num(r.hp)||r.hp<=0||!ob(r.cards)||/climb$/.test(r.mode||'')&&!ob(r.climb))return false;
+  const bad=d=>!d||typeof d!=='object'||!!(d.ev&&!EVT[d.ev]||d.rew&&!DOOR_REW[d.rew]||d.rew2&&!DOOR_REW[d.rew2]);
+  if(r.doors&&(!Array.isArray(r.doors)||!r.doors.length||r.doors.some(bad)))r.doors=null;if(r.door&&bad(r.door))r.door=null;return true}
 function load(){try{const s=readSave();if(s&&s.v===1){const d=defG();G=Object.assign(d,s);G.set=Object.assign(defG().set,s.set||{});G.tot=Object.assign(defG().tot,s.tot||{});G.forge=Object.assign(defG().forge,s.forge||{});G.heroes=Object.assign({nova:1},s.heroes||{});G.ws=s.ws||{};G.hints=s.hints||{};G.ach=s.ach||{};G.seen=s.seen||{};if(!s.seen&&typeof EN!=='undefined'){const b=s.best|0;for(const k in EN)if(EN[k].wt&&EN[k].w0<=b)G.seen[k]=1;BOSSES.forEach((x,i)=>{if((i+1)*10<=b)G.seen['boss_'+x.id]=1})}G.skins=Object.assign({hero:1},s.skins||{});const d0=defG();for(const k in d0){const a=d0[k],b=G[k];if(a===null)continue;if(Array.isArray(a)?!Array.isArray(b):(typeof b!==typeof a||b===null||Array.isArray(b)||(typeof a==='number'&&!isFinite(b))))G[k]=a}
     if(typeof depthMigrate==='function')depthMigrate(s)}}catch(e){}}
-function save(){if(!LOADED)return;let j;try{j=JSON.stringify(G)}catch(e){return}try{localStorage.setItem(SKEY,j)}catch(e){}if(FSD){try{FSD.writeSave(j)}catch(e){}}if(NAT)natSave(j)}
+function saveText(){return JSON.stringify(G).replace(/[<>]/g,'')}
+/* a full storage: the queue of play statistics and the spare copy make room for the save. The progress another tab or window has made since is never written over */
+function save(){if(!LOADED)return;if(otherTab(document.hidden?1:2))return;let j;G.sn=(G.sn|0)+1;try{j=saveText()}catch(e){return}
+  for(const k of ['',TELQ,SBAK,SBAD]){try{if(k)localStorage.removeItem(k);localStorage.setItem(SKEY,j);SRAW=j;break}catch(e){}}
+  if(FSD){try{FSD.writeSave(j)}catch(e){}}if(NAT)natSave(j)}
+/* web: has another tab or window saved since this page last read or wrote the save? m 1: at all, 2: with more play time than here */
+function otherTab(m){if(NAT||FSD||!SRAW)return false;try{const c=localStorage.getItem(SKEY);if(!c||c===SRAW)return false;const s=okSave(c);return !!s&&(m===1||saveTime(s)>saveTime(G))}catch(e){return false}}
+/* back on this tab or window: newer progress is loaded; on the title any other save is (a purchase made there); in a run this tab goes on and its saves count again
+   (a Climb would be lost by a reload, and opening a second tab already writes a save) */
+function tabBack(){if(!LOADED||document.hidden||!otherTab(1))return false;if(otherTab(2)||state==='home'||typeof TBX==='object'&&TBX.on/* a Toy Box practice counts play time it gives back: never compare with it (toybox.js) */){LOADED=false;location.reload();return true}try{SRAW=localStorage.getItem(SKEY)}catch(e){}return false}
 /* a web copy that cannot write localStorage (sandboxed iframe, blocked third-party storage) plays but forgets every unlock on reload: the title screen says so (SPRINT funnel 5) */
 const NOSAVE=!NAT&&!FSD&&(/[?&]nosave=1/.test(location.search)||(()=>{try{const k='flickstorm-probe';localStorage.setItem(k,'1');localStorage.removeItem(k);return false}catch(e){return true}})());
 /* phone app: the save is also kept in the app's own preferences, in case the system empties the web view's storage */
-let natT=0,natJ='';
-function natFlush(){if(!NAT||!natJ)return;clearTimeout(natT);natT=0;const j=natJ;natJ='';nat('Preferences','set',{key:SKEY,value:j}).catch(()=>{})}
-function natSave(j){natJ=j;if(!natT)natT=setTimeout(natFlush,500)}
+/* natHold: while the boot code still waits for that copy, nothing is written over it */
+let natT=0,natJ='',natHold=false;
+function natFlush(){if(!NAT||!natJ||natHold)return;clearTimeout(natT);natT=0;const j=natJ;natJ='';nat('Preferences','set',{key:SKEY,value:j}).catch(()=>{})}
+function natSave(j){natJ=j;if(!natT&&!natHold)natT=setTimeout(natFlush,500)}
 /* never write before the real save was read: a script that failed to load must not replace the file with an empty save */
-if(FSD)addEventListener('beforeunload',()=>{if(!LOADED)return;try{FSD.writeSaveSync(JSON.stringify(G))}catch(e){}});
+if(FSD)addEventListener('beforeunload',()=>{if(!LOADED||(typeof TBX==='object'&&TBX.on))return;/* toybox.js: a practice run is never written */try{FSD.writeSaveSync(saveText())}catch(e){}});
 
 /* ---------- audio shim (audio.js may be missing or fail; never throw) ---------- */
 function sfx(n,o){if(!G.set.sfx)return;try{window.FXA&&window.FXA.sfx(n,o)}catch(e){}}
@@ -262,7 +295,7 @@ function telInit(){if(!telAvail())return;try{const s=JSON.parse(localStorage.get
    Dev host = file:, localhost/127.0.0.1/[::1], a LAN address or a trycloudflare tunnel (ui.js devHost without ?dev=1). On the
    public web and in the apps ?test does not switch 2.0 off. */
 /* 2.0a integration (Ia): drop a ships wreck, super, boss and home; lands, trials and climb are drop b stubs (no-ops) */
-const V2={wreck:1,super:1,boss:1,lands:1,trials:1,climb:1,home:1,quirk:1,flood:1,voice:1,arena:1,squads:1,call:1,curtain:1,marks:1,mason:1,mat:1,winter:1,open:1,squash:1,apart:1,smooth:1,bmus:1,breath:1,rematch:1,qspr:1,fly:1,bankf:1,stock:1,heft:1,hlead:1,intent:1};
+const V2={wreck:1,super:1,boss:1,lands:1,trials:1,climb:1,home:1,quirk:1,flood:1,voice:1,arena:1,squads:1,call:1,curtain:1,marks:1,mason:1,mat:1,winter:1,open:1,squash:1,apart:1,smooth:1,bmus:1,breath:1,rematch:1,qspr:1,fly:1,bankf:1,stock:1,heft:1,hlead:1,intent:1,toybox:1,toyprac:1,card916:1,board:1,sup2:1};
 const V2T=TEST&&(location.protocol==='file:'||/(^|\.)trycloudflare\.com$/.test(location.hostname)||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(location.hostname));
 const V2OFF=(()=>{if(!V2T&&location.protocol!=='file:')return '';const m=location.search.match(/[?&]v2off=([a-z0-9,]*)/);return m?','+m[1]+',':''})();
 const V2URL={};
@@ -270,8 +303,11 @@ for(const k in V2)V2URL[k]=!(V2OFF&&(V2OFF.indexOf(',all,')>=0||V2OFF.indexOf(',
 function v2(k){return !!V2[k]&&!!V2URL[k]}
 /* the run's mode: R.mode once the Climb lands (drop b); until then derived from the 1.2.60 flags */
 function rMode(){return !R?'':R.mode||(R.daily?'daily':R.rush?'rush':'normal')}
+/* lane C (The Climb, climb.js): true while the run is a Climb ('climb'; 'dclimb'/'wclimb' reserved); a Climb banks CLIMB_GOLD of its gold */
+function climbRun(){return !!R&&/climb$/.test(R.mode||'')}
+const CLIMB_GOLD=.6;
 /* run-aware: the Daily Rift stays on 1.2.60 rules; Boss Rush keeps classic STORM (lane B checks R.rush itself for OVERDRIVE) */
-function v2r(k){if(!v2(k))return false;const m=rMode();return m!=='daily'&&!(k==='super'&&m==='rush')}
+function v2r(k){if(!v2(k))return false;const m=rMode();return m!=='daily'&&!((k==='super'||k==='sup2')&&m==='rush')}
 /* the hook bus: on(name,fn) registers; emit calls every handler (no result); claim calls them in order and returns the first
    truthy result (0 when none), so a later handler cannot undo an earlier one. Nothing else may be named FSH (v2chk). */
 const FSH={h:{},on(n,f){(this.h[n]||(this.h[n]=[])).push(f)},

@@ -18,7 +18,7 @@
 const RM={n:0,go:0,log:[]},RM_GOLD='#ffc21a';
 const rmOn=()=>v2r('rematch')&&typeof b2odOn==='function'&&b2odOn()&&typeof b2rmGo==='function'&&!!R&&!!R.endless&&!R.rush&&!R.daily&&rMode()==='normal';
 /* the boss cycle of boss wave w: 0 = the first meeting (waves 10-40), 1 = the first return (50-80), 2+ = later */
-const rmCyc=w=>w>0&&w%10===0?Math.floor((w/10-1)/BOSSES.length):0;
+const rmCyc=w=>w>0&&w%10===0?Math.floor((w/10-1)/MAIN_BOSSES):0;
 FSH.on('bossSpawn',(e,w)=>{if(!rmOn()||!B2OLD[e.bid])return;const c=rmCyc(w);if(c<1)return;
   e.rmC=c;
   if(B2.card&&B2.card.w===w&&!B2.card.rm){B2.card.rm=T('REMATCH');RM.n++;if(RM.log.length<40)RM.log.push(w+':'+e.bid+':'+c)}});

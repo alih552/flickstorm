@@ -19,7 +19,7 @@ function stockBind(id,after){const b=$(id);if(!b)return;b.onclick=()=>{G.stock=G
 /* the small chip: k=0 the run-over line (' ' before), 1 the HUD wave label (' ' after), 2 the HUD's icon-only chip when the word does not fit */
 function stockChip(k){if(!R||!R.stock||!v2('stock'))return'';const c=k===2?'<span class="stkc ic">'+ico('wrench')+'</span>':'<span class="stkc">'+T('STOCK')+'</span>';return k?c+' ':' '+c}
 /* the record: the best wave of a Stock run per hero */
-FSH.on('runEnd',rows=>{if(!v2('stock')||!R||!R.stock||R.daily||R.rush)return;const r=G.rec;if(!isObj(r.stk))r.stk={};
+FSH.on('runEnd',rows=>{if(!v2('stock')||!R||!R.stock||R.daily||R.rush||qsNone())return;const r=G.rec;if(!isObj(r.stk))r.stk={};
   const h=R.hero,w=R.wave|0;if(HEROES[h]&&w>(r.stk[h]|0))r.stk[h]=w});
 FSH.on('recRows',xr=>{if(!v2('stock'))return;const st=G.rec&&isObj(G.rec.stk)?G.rec.stk:null,hs=st?Object.keys(HEROES).filter(h=>(st[h]|0)>0):[];if(!hs.length)return;
   xr.push(`<div class="sect">${T('Stock comet')}</div>`+hs.map(h=>`<div class="rrow"><span>${esc(HEROES[h].name)}</span><b>${T('Best Stock run: wave {0}',st[h]|0)}</b></div>`).join(''))});

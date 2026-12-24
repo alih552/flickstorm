@@ -31,7 +31,7 @@ const FLD={w:0,on:0,t:0,dur:0,next:0,gi:0,n:0,k:0,lit:0,box:null,cls:0,held:0,si
 const FL_LEAD=1.1,FL_SC=6,FL_SIDE=1.7,FL_MIN=170;
 const flWave=w=>w>=19&&w%10===9;
 /* every test reads state only: no rnd(), no side effects */
-function flOk(v){return !!v&&!!R&&!v.boss&&!v.sp&&!v.lap&&flWave(v.w)&&typeof v2r==='function'&&v2r('flood')&&!R.rush&&!R.daily&&!R.prac&&rMode()!=='rush'}
+function flOk(v){return !!v&&!!R&&!v.boss&&!v.sp&&!v.lap&&flWave(v.w)&&typeof v2r==='function'&&v2r('flood')&&!R.rush&&!R.daily&&!R.prac&&rMode()!=='rush'&&!climbRun()/* the Climb has its own rising flood (cycle 85) */}
 const flLive=()=>FLD.on===1&&!!WV&&FLD.w===WV.w;
 /* 0..1 through the stream (the lead counts as 0) */
 const flProg=()=>clamp((FLD.t-FL_LEAD)/(FLD.dur||1),0,1);

@@ -7,6 +7,8 @@ const BIOMES=[
   {name:'Ember Wastes',  bg:'#33191a',bg2:'#452224',acc:'#ff8552',dust:'#ffb347'},
   {name:'Void Garden',   bg:'#15301f',bg2:'#1e422b',acc:'#7ddc74',dust:'#c8ffd0'},
 ];
+/* lands (cycle 84): land 4, a route land after a first win (lane W; its floor is toy.js FLOOR[4]) */
+BIOMES[4]={name:'Bumper Works',  bg:'#172a38',bg2:'#213a4c',acc:'#ffc21a',dust:'#fff2b8'};
 
 /* enemy archetypes; hp is at wave 1 and scales with hpMul(wave) */
 const EN={
@@ -46,6 +48,8 @@ const BOSSES=[
   {id:'prism',  name:'Prism Warden',hp:480,r:38,col:'#7ff6ff',spd:24,d:'Crystal shields orbit it. Laser beams hurt even when you are fast.'},
   {id:'eclipse',name:'Eclipse',     hp:640,r:42,col:'#ff5d8f',spd:30,d:'Teleports and fires spirals.'},
   {id:'maw',    name:'The Vortex',  hp:780,r:50,col:'#ff4a3c',spd:22,d:'Endless mode. Pulls you in, then crushes slow comets. Takes +50% damage while pulling.'},
+  /* lane E (cycle 84): the Bumper Works boss, home slot 1 (engine.js); index 4 = its land; never in Boss Rush (MAIN_BOSSES stays 4) */
+  {id:'engine', name:'The Flipper Engine',hp:480,r:26,col:'#3d8bff',spd:0,home:1,d:'A toy machine behind shutters. Knock down its 3 targets with fast hits to open the core, smash its pucks, and use the triple comet.'},
 ];
 
 const HEROES={

@@ -88,9 +88,8 @@ function pkEnemy(e,dt){
     e.x=clamp(p[0]+nx*R0,e.r,AW-e.r);e.y=clamp(p[1]+ny*R0,e.r,AH-e.r);return}
   if(!e.elite){
     pkSink(e,i);
-    const hb=hero.blaze,n0=E.length;hero.blaze=false;/* no chain for a pocket kill (killEnemy chains only while the hero is fast) */
-    killEnemy(e,null,'pocket');
-    hero.blaze=hb;
+    const hb=hero.blaze,w0=hero.wbz,n0=E.length;hero.wbz=hb||w0;hero.blaze=false;/* no chain for a pocket kill (killEnemy chains only while the hero is fast) */
+    try{killEnemy(e,null,'pocket')}finally{hero.blaze=hb;hero.wbz=w0}
     for(let j=n0;j<E.length;j++)E[j].pkT=wT+.6;/* a Splitter's Motes burst out of the hole: they do not fall straight back in */
     trStep(pkPopX(i),pkPopY(i));
     return}

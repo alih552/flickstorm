@@ -32,7 +32,7 @@ const MARK_SKIN={nova:[N_('Pearl'),'#f4ecdc','#39cfc0'],ember:[N_('Flare'),'#f05
 for(const h in MARK_SKIN){const s=MARK_SKIN[h];SKINS['m_'+h]={n:s[0],col:s[1],pt:s[2],mark:h}}
 function markRw(h,L){return L===3?T('Title: {0}',MARK_TITLE[h]?T(MARK_TITLE[h]):''):L===6?T('Comet skin: {0}',MARK_SKIN[h]?T(MARK_SKIN[h][0]):''):T('Storm crown on {0}',HEROES[h]?HEROES[h].name:'')}
 function grantMark(h,L){G.mk[h+L]=1;if(L===3){G.titles['m_'+h]=1;if(!G.title)G.title='m_'+h}else if(L===6)G.skins['m_'+h]=1}
-const skinHow=k=>{const s=SKINS[k];return s&&s.mark?T('Win on Heat 6 with {0} to unlock this skin',HEROES[s.mark].name):T('Earn the matching trophy to unlock this skin')};
+const skinHow=k=>{const s=SKINS[k];return s&&s.how?s.how():s&&s.mark?T('Win on Heat 6 with {0} to unlock this skin',HEROES[s.mark].name):T('Earn the matching trophy to unlock this skin')};
 
 /* ---------- titles: shown under the hero name and on the share line ---------- */
 const TITLES={};
@@ -128,6 +128,8 @@ function bestAt(H,h){let b=0;for(const k of h?[h]:Object.keys(G.bw))b=Math.max(b
 function ensureDepth(){
   for(const k of ['wb','bw','rec','mk','titles','bdg'])if(!isObj(G[k]))G[k]={};
   if(!Array.isArray(G.rh))G.rh=[];
+  if(G.hist!==undefined)G.hist=Array.isArray(G.hist)?G.hist.filter(isObj):[];
+  for(const k of ['heat','heatMax'])G[k]=clamp(Math.floor(+G[k]||0),0,10);
   for(const k of ['wb','bw'])for(const h in G[k]){
     const a=G[k][h];
     if(!HEROES[h]||!Array.isArray(a)){
@@ -210,7 +212,7 @@ function riftRecord(){const k=R.daily;G.dtry=k;let e=G.rh.find(x=>x.k===k);
 const PACE_MAX=80;
 function paceFix(r){const o=r.spl;if(!isObj(o)||!Array.isArray(o.s)){r.spl={s:[],f:0,fw:0};return}
   o.s=Array.from(o.s.slice(0,PACE_MAX),x=>Math.max(0,Math.floor(+x||0)));o.f=Math.max(0,Math.floor(+o.f||0));o.fw=Math.max(0,Math.floor(+o.fw||0))}
-const paceOk=()=>!!R&&!R.daily&&!R.rush;
+const paceOk=()=>!!R&&!R.daily&&!R.rush&&!climbRun();
 function paceRec(){if(!isObj(G.rec))G.rec={};if(!isObj(G.rec.spl)||!Array.isArray(G.rec.spl.s))G.rec.spl={s:[],f:0,fw:0};return G.rec.spl}
 /* startWave, after the banner is set */
 function paceStart(w){if(!paceOk()||!banner)return;const fw=paceRec().fw;if(fw>=3&&w===fw&&!R.splAv&&!banner.sub2)banner.sub2=T('Your last run ended here')}
@@ -227,10 +229,10 @@ function paceEnd(){if(!paceOk())return;const S0=paceRec(),f=runScore();
   S0.fw=R.hp<=0?R.wave|0:0}
 /* 1.2.35 Boss record bar: dying on a boss wave keeps how much of the boss's health you took, best per boss wave (G.rec.bp,
    key 'w10', 'w20', ...; the Heat 10 Twin Finale is 'w30t'). The boss intro shows it, passing it mid-fight says so */
-const bpKey=v=>v&&v.boss?'w'+v.w+(v.twin?'t':''):'';
+const bpKey=v=>v&&v.boss?(typeof lnBpKey==='function'&&lnBpKey(v))||'w'+v.w+(v.twin?'t':''):'';/* lands: off its home slot a boss keys by boss and slot (lnBpKey) */
 function bossPct(v){if(!v||!v.boss)return -1;let hp=0,mx=0;for(const e of v.twin||[v.boss0]){if(!e)continue;mx+=e.maxHp;hp+=e.dead?0:Math.max(0,e.hp)}return mx>0?clamp(Math.floor(100*(1-hp/mx)+1e-6),0,99):-1}
 function bpBest(v){const r=G.rec&&G.rec.bp,k=bpKey(v);return r&&k&&typeof r[k]==='number'?r[k]:0}
-function bossName(v){const bs=(v.twin||[v.boss0]).filter(Boolean);return bs.length?bs.map(e=>T(e.name)).join(' + '):T(BOSSES[(v.w/10-1)%BOSSES.length].name)}
+function bossName(v){const bs=(v.twin||[v.boss0]).filter(Boolean);return bs.length?bs.map(e=>T(e.name)).join(' + '):T(BOSSES[bossIdx(v.w)].name)}
 /* Boss record bar (1.2.54): under the boss row, the boss that ended the run drawn as its health bar: the part taken this run,
    a gold tick at the best from before this run, notches where it turned ENRAGED (half health) and DESPERATION (a quarter
    left, or half at Heat 9+, where the two meet); the Twin Finale (two bosses on one bar) gets no notches. HTML only. */
@@ -245,7 +247,7 @@ function depthRunEnd(){
   paceEnd();
   if(normal){
     const b=heatArr('bw',h);
-    if(R.wave>b[H])b[H]=R.wave
+    if(R.wave>b[H]&&!qsNone())b[H]=R.wave
   }
   if(normal&&R.wave>30){
     if(R.wave>(G.rec.end|0)){

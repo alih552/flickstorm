@@ -15,7 +15,7 @@ function star(x,y,n,ro,ri2){cx.beginPath();for(let i=0;i<n*2;i++){const r=i%2?ri
 function poly(n,r,rot){cx.beginPath();for(let i=0;i<n;i++){const a=rot+i*TAU/n;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.closePath()}
 function disc(x,y,r){cx.beginPath();cx.arc(x,y,Math.max(.1,r),0,TAU)}
 /* the px size of the current canvas font (the text helpers size their INK stroke from it) */
-function fontPx(){const m=/([\d.]+)px/.exec(cx.font);return m?+m[1]:12}
+const FPX=new Map();function fontPx(){const f=cx.font;let v=FPX.get(f);if(v===undefined){const m=/([\d.]+)px/.exec(f);v=m?+m[1]:12;if(FPX.size>600)FPX.clear();FPX.set(f,v)}return v}
 /* text with an INK outline (no drop): damage numbers and small labels */
 function otext(s,x,y,col,lw){cx.lineJoin='round';cx.strokeStyle=INK;cx.lineWidth=lw||Math.max(3,fontPx()*.22);cx.strokeText(s,x,y);cx.fillStyle=col;cx.fillText(s,x,y)}
 /* text with an INK outline lw and a hard INK drop off units straight down (skipped on lowFx) */
@@ -119,6 +119,12 @@ function floorDraw(c,bi){
     for(let n=0;n<40;n++){const[x,y]=decalAt(rn,10),r=1.5+rn()*1.5;c.fillStyle='#a88a62';c.beginPath();c.arc(x,y+1,r,0,TAU);c.fill();c.fillStyle='#cfae80';c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
     c.strokeStyle='#b9a070';c.lineWidth=1.4;c.beginPath();
     for(let n=0;n<10;n++){const[x,y]=decalAt(rn,12);c.moveTo(x-3,y-2.6);c.lineTo(x-.8,y);c.lineTo(x+.4,y-3.6);c.moveTo(x+.8,y);c.lineTo(x+3.2,y-2.4)}c.stroke()}
+  else if(bi===4){
+    /* Bumper Works felt: faint stitched seams along tile edges and a few flat chrome screw heads (flat, under 4 u) */
+    c.strokeStyle='rgba(20,80,70,.22)';c.lineWidth=1.2;c.lineCap='butt';c.setLineDash([3,3]);c.beginPath();
+    for(let n=0;n<8;n++){const L=24+rn()*24;if(n%2){const x=8+32*Math.floor(rn()*12),y=30+rn()*(AH-80);c.moveTo(x,y);c.lineTo(x,y+L)}else{const y=30+32*Math.floor(rn()*21),x=20+rn()*(AW-60);c.moveTo(x,y);c.lineTo(x+L,y)}}c.stroke();c.setLineDash([]);
+    for(let n=0;n<14;n++){const[x,y]=decalAt(rn,14),a=rn()*Math.PI;c.fillStyle='rgba(14,52,46,.3)';c.beginPath();c.arc(x+.6,y+1,2.4,0,TAU);c.fill();
+      c.fillStyle='#c8d0e4';c.beginPath();c.arc(x,y,2.2,0,TAU);c.fill();c.strokeStyle='#5a6384';c.lineWidth=1.2;c.beginPath();c.moveTo(x-Math.cos(a)*1.5,y-Math.sin(a)*1.5);c.lineTo(x+Math.cos(a)*1.5,y+Math.sin(a)*1.5);c.stroke()}}
   else{
     /* lavender paving seams along tile edges keep the region's violet next to its lavender walls */
     c.strokeStyle='rgba(125,117,181,.25)';c.lineWidth=1.4;c.lineCap='butt';c.beginPath();
@@ -148,6 +154,8 @@ function wallDraw(c,f,wS){
   c.fillStyle=f.wHi;for(const x of[-wS,AW]){c.fillRect(x,-11,wS,7);c.fillRect(x,AH,wS,7)}
   /* gloss strips along the top faces */
   c.fillStyle='rgba(255,255,255,.5)';c.fillRect(1.5,-11+ow+.6,AW-3,2.2);c.fillRect(1.5,AH+iw+.6,AW-3,2.2);
+  /* Bumper Works (FLOOR[4].trim): a yellow rail trim along the field-facing edge of every wall top */
+  if(f.trim){c.fillStyle=f.trim;c.fillRect(-wS,-6.4,AW+2*wS,2.4);c.fillRect(-wS,AH+iw,AW+2*wS,2);if(wS>=6){c.fillRect(-iw-2,0,2,AH);c.fillRect(AW+iw,0,2,AH)}}
   /* block seams: dark line through top and front, light line beside it on the top face */
   const sd=f.seamD,sl=f.seamL;
   for(let i=1;i<10;i++){const x=i*40;c.fillStyle=sd;c.fillRect(x-.8,-11,1.6,11);c.fillRect(x-.8,AH,1.6,14);c.fillStyle=sl;c.fillRect(x+.8,-11+ow,1.6,7-ow);c.fillRect(x+.8,AH+iw,1.6,7-iw)}
@@ -178,7 +186,10 @@ const MOOD=[
   /* Ember Wastes: an ember glow from the bottom-left, the far side in smoky brown */
   {x:-10,y:720,r:800,mid:'#fff2e2',sh:'#eecab4',dk:'#dcb09a',pr:340,pc:'255,146,56',pa:.66},
   /* Void Garden: a violet night-light at the right, low, the far side in deep lavender */
-  {x:410,y:440,r:680,mid:'#f8eeff',sh:'#cec0ec',dk:'#b8a8de',pr:310,pc:'190,128,255',pa:.62}];
+  {x:410,y:440,r:680,mid:'#f8eeff',sh:'#cec0ec',dk:'#b8a8de',pr:310,pc:'190,128,255',pa:.62},
+  /* Bumper Works (cycle 84): a warm workshop lamp over the top middle, the far (drain) end in a cool steel violet that takes the
+     green out of the mint felt (moodchk: p1 about 53%, mean colour about 32 RGB from flag off) */
+  {x:200,y:-30,r:780,mid:'#fff8ee',sh:'#ccd2f0',dk:'#bcc4e8',pr:330,pc:'255,200,120',pa:.6}];
 function moodDraw(c,bi,x,y,w,h){const m=MOOD[bi];c.save();
   let g=c.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r);g.addColorStop(0,'#ffffff');g.addColorStop(.22,m.mid);g.addColorStop(.55,m.sh);g.addColorStop(1,m.dk);
   c.globalCompositeOperation='multiply';c.fillStyle=g;c.fillRect(x,y,w,h);
@@ -191,11 +202,11 @@ function pageDraw(c,w,h,d){
   c.save();c.scale(d,d);c.globalAlpha=.09;c.fillStyle='#ffffff';
   for(let j=0;j*78<h/d+40;j++)for(let i=-1;i*76<w/d+40;i++){polyAt(c,i*76+(j%2?38:0),j*78+10,18,-.35,BOLTP);c.fill()}c.restore()}
 function buildBg(){
-  const bi=(state==='home'||!R)?homeBiome:Math.max(0,R.biome),f=FLOOR[bi%4];
+  const bi=(state==='home'||!R)?homeBiome:Math.max(0,R.biome),f=FLOOR[bi%FLOOR.length];
   const w=Math.max(2,Math.round(AW*SC*DPR)),h=Math.max(2,Math.round(AH*SC*DPR)),k=w/AW;
   bgC=bgC||document.createElement('canvas');bgC.width=w;bgC.height=h;
-  const md=v2('arena')?bi%4:-1;
-  {const c=bgC.getContext('2d');c.setTransform(k,0,0,k,0,0);c.save();c.beginPath();c.rect(0,0,AW,AH);c.clip();floorDraw(c,bi%4);if(md>=0)moodDraw(c,md,0,0,AW,AH);c.restore()}
+  const md=v2('arena')?bi%FLOOR.length:-1;
+  {const c=bgC.getContext('2d');c.setTransform(k,0,0,k,0,0);c.save();c.beginPath();c.rect(0,0,AW,AH);c.clip();floorDraw(c,bi%FLOOR.length);if(md>=0)moodDraw(c,md,0,0,AW,AH);c.restore()}
   /* walls and island shadow: only the band is kept (small textures are much cheaper to blit every frame than one mostly empty
      field-sized canvas), in whole device pixels around the field origin so the pieces line up with bgC exactly. wallC holds the
      top band (field rows -pt..0) over the bottom band (rows h-1..h+pb); wallV the left column (cols -px..0) beside the right
@@ -211,7 +222,7 @@ function buildBg(){
   pageS=[cv.width,cv.height];
   if(lowFx())pageC=null;else{const pq=Math.min(DPR,1.5),pw=Math.max(2,Math.round(cv.width*pq/DPR)),ph=Math.max(2,Math.round(cv.height*pq/DPR));
     pageC=pageC||document.createElement('canvas');pageC.width=pw;pageC.height=ph;const c=pageC.getContext('2d');c.setTransform(1,0,0,1,0,0);pageDraw(c,pw,ph,pw/(cv.width/DPR))}
-  blobBuild(bi%4);
+  blobBuild(bi%FLOOR.length);
   bgDirty=false;
 }
 
@@ -291,6 +302,7 @@ function render(rdt){
     zx=clamp(zoomReq.x,AW*.25,AW*.75);
     zy=clamp(zoomReq.y,AH*.25,AH*.75)
   }
+  const cdy=FSH.h.climbDy?+FSH.claim('climbDy')||0:0;/* lane C (climb.js): the world's y offset during a floor slide, 0 otherwise */
   /* the floor (the walls are drawn after the world, unzoomed) */
   if(kz>1){
     cx.save();
@@ -299,6 +311,16 @@ function render(rdt){
     cx.clip();
     cx.setTransform(1,0,0,1,0,0);
     cx.drawImage(bgC,ox+k*zx*(1-kz),oy+k*zy*(1-kz),bgC.width*kz,bgC.height*kz);
+    cx.restore()
+  }
+  else if(cdy){/* lane C: the Climb's floor slide: the one floor image twice, the next floor above the old one */
+    cx.setTransform(1,0,0,1,0,0);
+    cx.save();
+    cx.beginPath();
+    cx.rect(Math.round(ox),Math.round(oy),Math.round(AW*k),Math.round(AH*k));
+    cx.clip();
+    cx.drawImage(bgC,Math.round(ox),Math.round(oy+cdy*k));
+    cx.drawImage(bgC,Math.round(ox),Math.round(oy+(cdy+AH)*k));
     cx.restore()
   }
   else{
@@ -310,6 +332,7 @@ function render(rdt){
   cx.beginPath();
   cx.rect(0,0,AW,AH);
   cx.clip();
+  if(cdy)cx.translate(0,cdy);
   if(kz>1){
     cx.translate(zx,zy);
     cx.scale(kz,kz);
@@ -379,7 +402,7 @@ function drawWallHits(dt){if(!WHIT.length)return;const wS=wallW(),wc=R&&Math.max
     cx.globalAlpha=a*.5;cx.strokeStyle=INK;cx.lineWidth=5*a+1.5+2.4;cx.stroke();cx.globalAlpha=a;cx.strokeStyle=wc;cx.lineWidth=5*a+1.5;cx.stroke()}
   cx.restore();cx.globalAlpha=1;filterInPlace(WHIT,w=>w.t<.35)}
 const DUST=[];
-function drawDust(dt){if(DUST.length<26)for(let i=0;i<26;i++)DUST.push({x:rnd()*AW,y:rnd()*AH,v:rr(4,16),s:rr(1.2,2.4),a:rr(.12,.34),p:rnd()*TAU});const bi=Math.max(0,R.biome)%4;
+function drawDust(dt){if(DUST.length<26)for(let i=0;i<26;i++)DUST.push({x:rnd()*AW,y:rnd()*AH,v:rr(4,16),s:rr(1.2,2.4),a:rr(.12,.34),p:rnd()*TAU});const bi=Math.max(0,R.biome)%FLOOR.length;
   cx.fillStyle=FLOOR[bi].dust;
   for(const d of DUST){d.p+=dt;let ox=Math.sin(d.p)*4;
     if(bi===1){d.y+=d.v*1.6*dt;d.x+=Math.sin(d.p*.8)*12*dt}else if(bi===2){d.y-=d.v*2.6*dt;ox=Math.sin(d.p*3)*3}else if(bi===3){d.x+=d.v*1.2*dt;d.y+=Math.sin(d.p*1.3)*10*dt;ox=0}else d.y-=d.v*dt;
@@ -443,7 +466,7 @@ function bumpCell(rk,hit){const R=rk+1,d=6;return tSpr('bump'+rk+(hit?'h':''),2*
 /* 2.0q arena: each land's own toy post (flag arena), same radius, hitbox, pop-in, swell and hit flash as bumpCell: the top face
    on the collision circle, a darker side band below, a fat INK outline, one highlight; the hit variant turns the face gold like
    the classic cap. Night Shallows: a crimped bottle cap; Frozen Rift: a frosted ice puck with a cube glint; Ember Wastes: a
-   brass hex nut; Void Garden: a violet glass marble with a swirl. Baked per land, radius and state into the toy atlas. */
+   brass hex nut; Void Garden: a violet glass marble with a swirl; Bumper Works: a chrome-ringed pop bumper. Baked per land, radius and state into the toy atlas. */
 function landBumpCell(bi,rk,hit){const R=rk+1,d=bi===3?3:6;return tSpr('bumpL'+bi+'_'+rk+(hit?'h':''),2*R+8,2*(R+d+4),c=>{
   const HIT=['#fff6b0','#ffd030','#c47a00'],O=(q,r)=>{q.beginPath();q.arc(0,0,r,0,TAU)},
     rad=(c0,c1,c2,r)=>{const g=c.createRadialGradient(-.35*r,-.45*r,0,-.35*r,-.45*r,1.4*r);g.addColorStop(0,c0);g.addColorStop(.55,c1);g.addColorStop(1,c2);return g},
@@ -469,6 +492,15 @@ function landBumpCell(bi,rk,hit){const R=rk+1,d=bi===3?3:6;return tSpr('bumpL'+b
     O(c,.34*R);c.fillStyle=hit?'#9a6414':'#3a2418';c.fill();c.strokeStyle=INK;c.lineWidth=1.6;c.stroke();
     c.beginPath();c.arc(0,0,.25*R,.2,2.4);c.strokeStyle='rgba(255,210,150,.55)';c.lineWidth=1.2;c.stroke();
     P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}
+  else if(bi===4){/* Bumper Works pop bumper: a chrome ring (light top-left), a yellow rail band, a red cap that turns gold when
+      hit, a small chrome centre button; four flat rivets on the ring. A toy machine part: no face, no lamp */
+    const P=()=>O(c,R);band(P,'#2e344c','#454d6c');P();c.fillStyle=rad('#f4f7ff','#c6cee2','#8e9ab8',R);c.fill();
+    c.fillStyle='#5a6384';for(let i=0;i<4;i++){const a=i*TAU/4+Math.PI/4;c.beginPath();c.arc(Math.cos(a)*.86*R,Math.sin(a)*.86*R,Math.max(.6,.06*R),0,TAU);c.fill()}
+    O(c,.74*R);c.fillStyle='#ffc21a';c.fill();c.strokeStyle=INK;c.lineWidth=1.4;c.stroke();
+    O(c,.6*R);c.fillStyle=hit?rad(...HIT,.6*R):rad('#ff8a90','#ff3d4a','#b81c2c',.6*R);c.fill();c.strokeStyle='rgba(28,20,51,.6)';c.lineWidth=1.2;c.stroke();
+    c.save();O(c,.6*R);c.clip();hiStroke(c,.6*R,.75);c.restore();
+    O(c,.24*R);c.fillStyle=rad('#ffffff','#dfe5f4','#8e9ab8',.24*R);c.fill();c.strokeStyle=INK;c.lineWidth=1.2;c.stroke();
+    P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}
   else{/* glass marble: a short dark rim below (it sits in a dimple), a violet sphere, a swirl ribbon and a big glint */
     const P=()=>O(c,R);band(P,'#3a1a6a','#4a2484');P();c.fillStyle=hit?rad(...HIT,R):rad('#f6eeff','#c4a2ff','#7a4ccc',R);c.fill();
     c.save();P();c.clip();c.lineCap='round';c.beginPath();c.moveTo(-.7*R,.5*R);c.bezierCurveTo(-.2*R,-.1*R,.3*R,.7*R,.8*R,.1*R);
@@ -477,7 +509,7 @@ function landBumpCell(bi,rk,hit){const R=rk+1,d=bi===3?3:6;return tSpr('bumpL'+b
     c.beginPath();c.ellipse(-.38*R,-.42*R,.26*R,.17*R,-.6,0,TAU);c.fillStyle='rgba(255,255,255,.9)';c.fill();
     c.translate(.3*R,.36*R);O(c,.09*R);c.fillStyle='rgba(255,255,255,.55)';c.fill();c.translate(-.3*R,-.36*R);
     P();c.strokeStyle=INK;c.lineWidth=2.2;c.stroke()}})}
-function drawObs(){if(!OBS.length)return;const lb=v2('arena')?Math.max(0,R.biome)%4:-1;
+function drawObs(){if(!OBS.length)return;const lb=v2('arena')?Math.max(0,R.biome)%FLOOR.length:-1;
   for(const b of OBS){const s=Math.min(1,b.t/.35),h=Math.max(0,b.hit/.3),r=b.r*(b.pd!=null?inPop(b):s<1?s*(1.3-.3*s):1)*(1+.14*h);if(r<=0)continue;/* b.pd: intent.js's piece-by-piece pop (drawing only) */
     const rk=Math.max(4,Math.round(b.r));tStamp(lb<0?bumpCell(rk,h>0):landBumpCell(lb,rk,h>0),b.x,b.y,r/rk)}}
 
@@ -508,7 +540,7 @@ function drawLasers(){for(const l of LAS){const ex=l.x+Math.cos(l.a)*l.len,ey=l.
 /* pickups (STYLE 4.4): every one a stamp from the toy atlas, baked once (gems 4 sizes, coins 4 spin frames per region because
    they carry their contact shadow, the heart, 10 star frames, the chest and its arrow); only the bob is live. Atlas keys are
    built once here, never per frame. */
-const COINF=[1,.8,.6,.45],COINK=COINF.map((f,i)=>[0,1,2,3].map(b=>'pkCoin'+i+'|'+b)),STARK=Array.from({length:10},(_,i)=>'pkStar'+i);
+const COINF=[1,.8,.6,.45],COINK=COINF.map((f,i)=>[0,1,2,3,4].map(b=>'pkCoin'+i+'|'+b)),STARK=Array.from({length:10},(_,i)=>'pkStar'+i);
 const GEMP=s=>c=>{c.beginPath();c.moveTo(0,-1.4*s);c.lineTo(s,0);c.lineTo(0,1.4*s);c.lineTo(-s,0);c.closePath()};
 function gemCell(s){return tSpr('pkGem'+s,2*s+4,2.8*s+6,c=>{const d=1.2;toyBody(c,GEMP(s),{r:s*1.2,col:'#22d3c5',hi:'#b5fff6',side:'#0f7f78',lw:1.2,d,spec:false,rim:false,y:d/2,fl:false});
   c.beginPath();c.moveTo(0,-1.4*s);c.lineTo(.42*s,-.12*s);c.lineTo(-s,0);c.closePath();c.fillStyle='#a6f6ee';c.fill();
@@ -546,7 +578,7 @@ function chestCell(){return tSpr('pkChest',34,30,c=>{
   box(c);c.strokeStyle=INK;c.lineWidth=1.8;c.stroke()})}
 function arrowCell(){return tSpr('pkArrow',16,14,c=>{c.beginPath();c.moveTo(-5,-4);c.lineTo(5,-4);c.lineTo(0,4);c.closePath();c.lineJoin='round';
   c.strokeStyle=INK;c.lineWidth=2.8;c.translate(0,1.2);c.stroke();c.fillStyle=INK;c.fill();c.translate(0,-1.2);c.stroke();c.fillStyle='#ffc21a';c.fill()})}
-function drawPickups(){if(!PK.length)return;const bi=Math.max(0,R.biome)%4;cx.globalAlpha=1;
+function drawPickups(){if(!PK.length)return;const bi=Math.max(0,R.biome)%FLOOR.length;cx.globalAlpha=1;
   for(const p of PK){
     if(p.t==='xp'){const s=2.8+Math.min(3,p.v*.4);tStamp(gemCell(clamp(Math.round(s),3,6)),p.x,p.y)}
     else if(p.t==='gold'){const q=Math.abs(Math.cos(gT*6+p.x));tStamp(coinCell(q>.875?0:q>.625?1:q>.375?2:3,bi),p.x,p.y)}
@@ -1094,7 +1126,9 @@ function drawEnemies(filter,alpha){
   if(alpha!=null)cx.globalAlpha=1;
 }
 /* a star of n points as a sub-path (no beginPath), for batching */
-function starP(c,x,y,n,ro,ri,rot){for(let i=0;i<n*2;i++){const r=i%2?ri:ro,a=(rot||0)+i*Math.PI/n-Math.PI/2;if(i)c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);else c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.closePath()}
+const STARQ=[];/* the unturned star's directions per point count (rot 0): the same values, worked out once */
+function starP(c,x,y,n,ro,ri,rot){if(!rot){let q=STARQ[n];if(!q){q=STARQ[n]=[];for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2;q.push(Math.cos(a),Math.sin(a))}}for(let i=0;i<n*2;i++){const r=i%2?ri:ro;if(i)c.lineTo(x+q[2*i]*r,y+q[2*i+1]*r);else c.moveTo(x+q[2*i]*r,y+q[2*i+1]*r)}c.closePath();return}
+  for(let i=0;i<n*2;i++){const r=i%2?ri:ro,a=(rot||0)+i*Math.PI/n-Math.PI/2;if(i)c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);else c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.closePath()}
 function drawSpark(e,r){const p=(gT*1.3)%1,a0=gT*1.6,q=Math.min(1,(e.spkT||0)/.25),R1=r+6+(1-q)*14;cx.lineJoin='round';
   disc(0,0,R1+4+p*18);inkStroke(cx,2.5,'#ffd030',.85*(1-p));disc(0,0,R1+1);inkStroke(cx,1.5,'#ffd030',.5);
   cx.beginPath();for(let i=0;i<4;i++){const a=a0+i*TAU/4,c=Math.cos(a),s=Math.sin(a),x=c*R1,y=s*R1;cx.moveTo(x,y);cx.lineTo(x+c*12-s*6,y+s*12+c*6);cx.lineTo(x+c*12+s*6,y+s*12-c*6);cx.closePath()}

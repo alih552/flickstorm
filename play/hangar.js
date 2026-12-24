@@ -63,7 +63,7 @@ function homeV2(){
   <div id="hdSlot"></div>
   <div class="hR">
     <div class="hhero">${many?`<button class="harr" id="hPrev" aria-label="${T('Previous hero')}">${ico('arrowR')}</button>`:''}<button class="heroline" id="bHeroes"><span class="orb${G.mk&&G.mk[G.hero+'10']?' crown':''}" style="color:${h.col}"></span><span class="hnm">${h.name}${G.best?' · '+T('best wave {0}',G.best):''}</span></button>${many?`<button class="harr nx" id="hNext" aria-label="${T('Next hero')}">${ico('arrowR')}</button>`:''}</div>
-    ${meta?'':`<div class="tag">${T('Fast, you are the weapon. Slow, you are the target.')}</div>`}${depthHomeTitle()}${meta?goalLine():''}
+    ${meta?'':`<div class="tag">${T('Fast, you are the weapon. Slow, you are the target.')}</div>`}${depthHomeTitle()}${meta?(typeof tbLine==='function'&&tbLine())||goalLine():''}
     <div class="hbtns">
     ${run?`<button class="btn big" id="bCont">${T('CONTINUE')}<small>${run.rush?'Boss Rush · ':''}${T('wave {0} · {1} · lv {2}',run.rush?run.wave+10:run.wave+1,HEROES[run.hero].name,run.level)} ${relIcons(Object.keys(run.cards||{}).filter(id=>CARDS[id]&&(CARDS[id].k==='r'||CARDS[id].k==='f')))}</small></button><button class="btn" id="bPlay">${T('New run')}<small>${md.id==='normal'?T('abandons the saved run'):md.name()+' · '+T('abandons the saved run')}</small></button>`:`<button class="btn big" id="bPlay">${T('PLAY')}${md.id!=='normal'?'<small>'+md.name()+'</small>':''}</button>`}
     ${meta?`<button class="mchip ${md.id}" id="bMode" aria-label="${T('Choose a mode')}"><span class="mci">${ico(md.icon)}</span><span class="mct"></span><span class="mcv">${ico('down')}</span>${mdot?'<span class="dot">'+mdot+'</span>':''}</button>`:''}
@@ -111,8 +111,9 @@ function openModes(){
     if(r.id==='normal'&&!lk&&G.heatMax>0)x+=`<div class="heatrow"><button id="hMinus" aria-label="${T('Lower Heat')}">−</button><button class="hmid" id="hRules">${ico('heat')} HEAT ${G.heat}<span class="hd">${G.heat?esc(T(HEAT_RULES[G.heat].n))+(G.heat>1?' '+TN('+ {n} more',G.heat-1):''):T('normal difficulty')} ${ico('info')}</span></button><button id="hPlus" aria-label="${T('Raise Heat')}">+</button></div>`;
     if(r.id==='normal'&&!lk&&quickOpen())x+=`<button class="qsw${G.qs?' on':''}" id="mQuick" role="switch" aria-checked="${G.qs?'true':'false'}"><span class="ic">${ico('next')}</span><span class="tx"><b>${T('Quick Start')}</b><small>${T('Begin at wave 11 with a burst draft')}</small>${qsPrLine()}</span><i></i></button>`;
     if(r.id==='normal'&&!lk&&typeof stockOpen==='function'&&stockOpen())x+=stockSw('mStock');
+    if(r.id==='daily'&&!lk&&typeof tbRow==='function')x+=tbRow();
     return x+'</div>'}).join('');
-  openSheet('Modes',`<div class="ovS mhint">${T('Choose a mode')}${n?' · '+T('Runs ready: {0}',n):''}</div><div class="mlist">${rows}</div>`);
+  openSheet('Modes',`<div class="ovS mhint">${T('Choose a mode')}${n?' · '+T('Runs ready: {0}',n):''}</div><div class="mlist">${rows}</div>${typeof boardModeRow==='function'?boardModeRow():''}`);
   document.querySelectorAll('#shB .mpick').forEach(b=>b.onclick=()=>{const r=modeRow(b.parentNode.dataset.m);if(r.lock()){sfx('deny');return}G.set.mode=r.id;save();sfx('pick');closeSheet()});
   const hb=(id,fn)=>{const el=$(id);if(el)el.onclick=()=>{sfx('ui');fn()}};
   hb('hMinus',()=>{G.heat=Math.max(0,G.heat-1);save();openModes()});
@@ -120,6 +121,7 @@ function openModes(){
   hb('hRules',()=>{hubBack=openModes;openHeat()});
   hb('mQuick',()=>{G.qs=G.qs?0:1;save();const b=$('mQuick');if(b){b.classList.toggle('on',!!G.qs);b.setAttribute('aria-checked',G.qs?'true':'false')}});
   if(typeof stockBind==='function')stockBind('mStock');
+  if(typeof tbBind==='function')tbBind();
 }
 
 /* ---------- Today: the Daily Cache and the Missions in one sheet ---------- */
@@ -193,7 +195,9 @@ function hgLayout(){
   return true
 }
 /* the land you last played: the saved run's, else the last finished run's, else the first */
-function hgBiome(){const w=G.run?G.run.wave+1:G.hist&&G.hist.length?G.hist[G.hist.length-1].w:1;return Math.max(0,Math.floor((Math.max(1,w|0)-1)/10))%4}
+function hgBiome(){const w=G.run?G.run.wave+1:G.hist&&G.hist.length?G.hist[G.hist.length-1].w:1,s=Math.max(0,Math.floor((Math.max(1,w|0)-1)/10))%4;
+  const rt=G.run&&Array.isArray(G.run.route)&&G.run.route.length===4?G.run.route[s]:-1;/* lands.js: a saved run on a route shows its own land */
+  return rt>=0&&rt<FLOOR.length?rt:s}/* cycle 84: land 4 (Bumper Works) shows its own floor */
 /* screen point (client px) -> diorama units */
 function hgPt(x,y){return{x:(x-HG.rect.x)/HG.k,y:(y-HG.rect.y)/HG.k}}
 /* no flick while a sheet, dialog or overlay is up, nor within 200 ms of one closing (wasOpen covers the frame before hgTick sees it) */

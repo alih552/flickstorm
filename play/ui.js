@@ -22,7 +22,7 @@ function updHUD(force){
   const boss=WV&&WV.boss;
   const ev=WV&&WV.phase==='fight'?(WV.sp?SURP[WV.sp]:WV.ev?EVT[WV.ev]:null):null;
   const rwI=WV&&WV.phase==='fight'?[WV.rew,WV.rew2].filter(Boolean).map(id=>ico(DOOR_REW[id].i)).join(''):'';
-  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):!boss&&WV&&WV.tr&&WV.phase==='fight'&&typeof trHud==='function'?' · '+trHud(WV):'',rwS=!boss&&rwI?' · '+rwI:'',htS=(!boss&&R.heat?' · '+ico('heat')+R.heat:'')+(!R.rush&&R.pr?' · <span class="prc">'+ico('up')+(R.pr|0)+(R.pr>=PR_THIN&&PR_ON&&!hr(4)?'<span class="prth">'+ico('heart')+'½</span>':'')+'</span>':''),label=pre+base+evS+rwS+htS,stk=R.stock&&typeof stockChip==='function'?stockChip(1):'';
+  const pre=(R.contract&&WV&&R.contract.w===R.wave&&WV.phase==='fight'?ico('contract')+' ':'')+(R.rush?ico('skull')+' ':'')+(R.daily?ico('sun')+' ':'')+(R.omen&&OMEN[R.omen]?'<span class="omi">'+ico(OMEN[R.omen].i)+'</span> ':''),base=climbRun()&&typeof climbHud==='function'?climbHud():boss?T('BOSS · W{0}',R.wave):T('WAVE {0}##hud',R.wave),evS=!boss&&ev?' · '+T(ev.n):!boss&&WV&&WV.tr&&WV.phase==='fight'&&typeof trHud==='function'?' · '+trHud(WV):'',rwS=!boss&&rwI?' · '+rwI:'',htS=(!boss&&R.heat?' · '+ico('heat')+R.heat:'')+(!R.rush&&R.pr?' · <span class="prc">'+ico('up')+(R.pr|0)+(R.pr>=PR_THIN&&PR_ON&&!hr(4)?'<span class="prth">'+ico('heart')+'½</span>':'')+'</span>':''),label=pre+base+evS+rwS+htS,stk=R.stock&&typeof stockChip==='function'?stockChip(1):'';
   if(wt.dataset.l!==label+stk){
     wt.dataset.l=label+stk;
     wt.innerHTML=label;
@@ -98,7 +98,7 @@ function eligible(id){const c=CARDS[id],cur=R.cards[id];
   if(id==='light'&&(R.rush||(WV&&WV.boss)))return false;
   if((id==='cap'||id==='pact')&&S.charges>=8)return false;
   if(id==='fuel'&&S.charges>=7)return false;
-  if(c.haz&&(!HAZ.some(h=>h.k===c.haz)||!(dm('warp')||dm('lava')||R.wave>=40||R.wave%10<9)))return false;
+  if(c.haz&&(!HAZ.some(h=>h.k===c.haz)||!(dm('warp')||dm('lava')||R.wave>=40||R.wave%10<9&&(!R.route||R.wave<=10||landHas(c.haz)))))return false;/* lands: a route offers a region card only in a land with its hazard */
   if(c.k==='h')return R.hp<S.maxHp;
   if(c.k==='m')return true;
   if(c.k==='s')return true;
@@ -146,7 +146,7 @@ function openPending(){
   resumePlay();
 }
 function hpTag(){return R&&S?` <span class="hpt">${ico('heart')} ${Math.max(0,R.hp)}/${S.maxHp}</span>`:''}
-function resumePlay(){closeOv();stormKey='';if(hero)hero.buf=null;if(hasPend()){openPending();return}state='play';ts=.15;if(hero)hero.inv=Math.max(hero.inv,.35);mus('setMode',WV&&WV.phase==='fight'?(WV.boss?'boss':'battle'):'shop');updHUD(true);stormUI()}
+function resumePlay(){closeOv();stormKey='';if(hero)hero.buf=null;if(hasPend()&&!tempoHold()){openPending();return}state='play';ts=.15;if(hero)hero.inv=Math.max(hero.inv,.35);mus('setMode',WV&&WV.phase==='fight'?(WV.boss?'boss':'battle'):'shop');updHUD(true);stormUI()}
 let curBoon=false;
 /* Skip waits (1.2.47): the Skip button arms after SKIP_ARM s (longer in a player's first 3 runs), so a stray thumb mid-flick can't throw away a level-up */
 const SKIP_ARM=.9,SKIP_ARM_NEW=1.6;
@@ -320,21 +320,22 @@ function buildChips(){const ids=Object.keys(R.cards).filter(id=>CARDS[id].k!=='h
 function chipDesc(id){const c=CARDS[id],o=R.cards[id];if(c.k==='s')return T('{0} (total)',c.d(o.m));if(c.k==='a')return c.d(o.n);return c.d()}
 function wireChips(){document.querySelectorAll('#ovc .chip').forEach(ch=>ch.onclick=()=>{document.querySelectorAll('#ovc .chip').forEach(x=>x.classList.remove('sel'));ch.classList.add('sel');$('chipd').textContent=T(CARDS[ch.dataset.id].n)+': '+chipDesc(ch.dataset.id);sfx('ui',{vol:.5})})}
 function openMenu(){
-  if(state!=='play')return;state='pause';aim=null;mus('setSlowmo',false);sfx('ui');
+  if(state!=='play')return;const tbp=typeof TBX==='object'&&TBX.on,cl=tbp||climbRun()&&typeof climbHud==='function';/* a Climb or a Toy Box practice is never saved: no "run is saved" exits, only End run (cycle 85 review) */state='pause';aim=null;mus('setSlowmo',false);sfx('ui');
   const st=`<div class="stats"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('best chain')}</span></div></div>`;
-  openOv(`<div class="ovT">${T('PAUSED')}</div><div class="ovS">${T('Wave {0} · Level {1}',R.wave,R.level)} · ${gd(R.gold)}</div>${omenRow()}
+  openOv(`<div class="ovT">${T('PAUSED')}</div><div class="ovS">${cl&&!tbp?climbHud():T('Wave {0} · Level {1}',R.wave,R.level)} · ${gd(R.gold)}</div>${omenRow()}
   <div class="hbtns" style="margin:0 auto"><button class="btn big" id="mRes">${T('RESUME')}</button>
-  <div class="row"><button class="btn" id="mWs">${T('Workshop')}<small>${T('run is saved')}</small></button><button class="btn" id="mHome">${T('Main menu')}<small>${T('run is saved')}</small></button></div>
+  ${cl?'':`<div class="row"><button class="btn" id="mWs">${T('Workshop')}<small>${T('run is saved')}</small></button><button class="btn" id="mHome">${T('Main menu')}<small>${T('run is saved')}</small></button></div>`}
   <div class="row"><button class="btn" id="mSnd">${ico(G.set.sfx?'sndOn':'sndOff')} ${G.set.sfx?T('Sound on'):T('Sound off')}</button><button class="btn" id="mMus">${ico('music')} ${G.set.music>0?T('Music on'):T('Music off')}</button></div>
-  <button class="btn red" id="mEnd">${T('End run')}<small>${T('collect your gold now')}</small></button></div>
-  ${st}${buildChips()}<div class="ovS" style="font-size:12px;margin-top:14px">${T('The run saves at the start of each wave. Resuming later restarts the current wave.')}</div>`);
+  <button class="btn red" id="mEnd">${T('End run')}<small>${tbp?T('practice'):T('collect your gold now')}</small></button></div>
+  ${st}${buildChips()}${cl?'':`<div class="ovS" style="font-size:12px;margin-top:14px">${T('The run saves at the start of each wave. Resuming later restarts the current wave.')}</div>`}`);
   wireChips();
   on('mRes',()=>{sfx('ui');resumePlay()});
-  on('mHome',()=>{sfx('ui');leaveRun();showHome()});
-  on('mWs',()=>{sfx('ui');leaveRun();showHome();openWorkshop()});
+  if(!cl){on('mHome',()=>{sfx('ui');leaveRun();showHome()});
+  on('mWs',()=>{sfx('ui');leaveRun();showHome();openWorkshop()})}
   on('mSnd',()=>{G.set.sfx=G.set.sfx?0:1;applyVol();save();state='play';openMenu()});
   on('mMus',()=>{G.set.music=G.set.music>0?0:.7;applyVol();save();state='play';openMenu()});
-  on('mEnd',()=>ask(T('End this run?'),T('You keep the gold you collected.'),T('End run'),T('Keep playing'),()=>{closeOv();state='play';gameOver()},true));
+  on('mEnd',()=>ask(T('End this run?'),tbp?T('A practice run gives nothing and changes nothing: no gold, records or missions.'):T('You keep the gold you collected.'),T('End run'),T('Keep playing'),()=>{closeOv();state='play';/* the last boss is down but its victory screen is still to come (the Collapse, the clear): show it now, or the win, its Heat and its bonus are lost */
+    if(R.rushDone&&!R.wonShown){R.wonShown=true;showRushWin()}else if(R.won&&!R.endless&&!R.wonShown){R.wonShown=true;showVictory()}else gameOver()},true));
 }
 function leaveRun(){closeOv();FSH.emit('leave');if(R&&R.rush&&G.run)G.run.rt=Math.max(G.run.rt||0,R.rt||0);save();state='home';aim=null}
 $('menuBtn').onclick=()=>{unlockAudio();openMenu()};$('shX').innerHTML=ico('x');
@@ -343,14 +344,14 @@ $('menuBtn').onclick=()=>{unlockAudio();openMenu()};$('shX').innerHTML=ico('x');
   sb.addEventListener('pointermove',e=>{if(!sp||e.pointerId!==sp.id)return;if(!sp.drag&&Math.hypot(e.clientX-sp.x,e.clientY-sp.y)>14){sp.drag=true;fwd('pointerdown',{pointerId:sp.id,clientX:sp.x,clientY:sp.y,pointerType:e.pointerType,isPrimary:e.isPrimary})}if(sp.drag)fwd('pointermove',e)});
   const end=(e,cancel)=>{if(!sp||e.pointerId!==sp.id)return;const s=sp;sp=null;try{sb.releasePointerCapture(e.pointerId)}catch(x){}if(s.drag)fwd(cancel?'pointercancel':'pointerup',e);else if(!cancel)activateStorm()};
   sb.addEventListener('pointerup',e=>end(e,false));sb.addEventListener('pointercancel',e=>end(e,true))}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')openMenu();if(R&&R.rush&&G.run)G.run.rt=Math.max(G.run.rt||0,R.rt||0);save();natFlush()}else checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')openMenu();if(R&&R.rush&&G.run)G.run.rt=Math.max(G.run.rt||0,R.rt||0);save();natFlush()}else if(!tabBack())checkUpdate()});addEventListener('focus',tabBack);
 {const mq=matchMedia('(orientation:landscape) and (max-height:500px)'),rotP=()=>{if(mq.matches&&state==='play')openMenu()};try{mq.addEventListener('change',rotP)}catch(e){try{mq.addListener(rotP)}catch(e2){}}}
 addEventListener('blur',()=>{if(state==='play')openMenu();if(aim&&aim.pad)aim=null});addEventListener('pagehide',()=>{if(state==='play')openMenu();save();natFlush()});
 
 /* ---------- game over / victory ---------- */
 const SRCN={hit:N_('Comet'),ghost:N_('Ghost comets'),arc:N_('Arc Coil'),fire:N_('Wildfire'),psn:N_('Toxin'),shard:N_('Splinters'),moon:N_('Moons'),hole:N_('Singularity'),det:N_('Detonator'),bomb:N_('Explosions'),blast:N_('Chain Reaction'),shock:N_('Impact Wave'),storm:N_('STORM blast'),revive:N_('Second Wind'),vent:N_('Lava vents'),pinball:N_('Pinball Wizard'),bump:N_('Bumper King')};
 /* final-blow names and tips for the six newer kinds and their attacks */
-const KNAME={blast:N_('a Chain Reaction blast'),front:N_('a Storm Front stone'),eye:N_('a Storm Eye orb'),sweep:N_('a Storm Sweep beam'),stomp:N_('a Lander impact'),shell:N_('a Mortar shell')};
+const KNAME={drain:N_('the drain'),pocket:N_('a corner pocket'),bumper:N_('a rising bumper'),puck:N_('a sliding puck'),stone:N_('a falling stone'),flood:N_('the flood'),blast:N_('a Chain Reaction blast'),front:N_('a Storm Front stone'),eye:N_('a Storm Eye orb'),sweep:N_('a Storm Sweep beam'),stomp:N_('a Lander impact'),shell:N_('a Mortar shell')};
 const KTIP={blast:N_('Tip: in a Chain Reaction wave every enemy bursts when it falls. Stay fast until the blasts die down.'),sweep:N_('Tip: at Pressure 20, a Seer\'s beam stays lit and turns after you. Keep flying ahead of it instead of doubling back.'),eye:N_('Tip: from Pressure 18, dark orbs bend toward you for a moment after they are fired. Turn hard across their path to slip them.'),front:N_('Tip: from Pressure 15, a Storm Front drops a marked stone where you are every few seconds. Keep moving, or be fast when it lands.'),stomp:N_('Tip: a Lander marks the ring where it will land. Leave the ring, or be fast when it comes down.'),
   shell:N_('Tip: a Mortar shell bursts on its marked circle after a second. Leave the circle, or be fast when it lands.'),
   'touch:crawler':N_('Tip: every Convoy segment can be smashed. Flick along the line while you are fast.'),
@@ -362,9 +363,11 @@ const KTIP={blast:N_('Tip: in a Chain Reaction wave every enemy bursts when it f
 const enPic=k=>{const u=typeof enIcon==='function'?enIcon(k,36):'';return u?'<img class="eni" src="'+u+'" alt="" width="36" height="36" style="display:block;width:36px;height:36px">':'<span class="orb" style="color:'+EN[k].col+';width:22px;height:22px"></span>'};
 function killTip(s){if(!s)return'';if(KTIP[s])return T(KTIP[s]);if(s==='touch:boss')return T('Tip: bosses hit for 2 hearts. Keep flicking so you are never slow next to one.');if(s==='touch:bomber')return T('Tip: a Bomber blast only hurts while you are slow. Keep moving after you pop one.');if(s.startsWith('touch:'))return T('Tip: enemies only hurt you while you are slow. Flick again before you stop.');const k={spiked:N_('Tip: a Spiked elite hurts you if your hit does not kill it. Hit harder, or let abilities finish it.'),thorn:N_('Tip: a Thorn hurts you if your hit does not kill it. Hit it at full power, or let abilities finish it.'),dark:N_('Tip: purple dark orbs hurt even at full speed. Steer around them.'),bullet:N_('Tip: a fast comet smashes enemy orbs. Flick through them instead of waiting.'),laser:N_('Tip: a beam shows a thin warning line first. Flick out of that line.'),bomb:N_('Tip: blasts only hurt while you are slow. Keep moving near Bombers.'),vent:N_('Tip: lava vents glow before they erupt. Never stop on a glowing vent.')}[s];return k?T(k):''}
 function killerName(s){if(!s)return'';if(KNAME[s])return T(KNAME[s]);if(s.startsWith('touch:')){const t=s.slice(6);return t==='boss'?(WV&&WV.boss0&&WV.boss0.name?T(WV.boss0.name):T('the boss')):(EN[t]?T(EN[t].name):t)}const k={spiked:N_('a Spiked elite'),dark:N_('a dark orb'),bullet:N_('an enemy orb'),laser:N_('a laser beam'),thorn:N_('Thorn spikes'),bomb:N_('an explosion'),vent:N_('a lava vent')}[s];return k?T(k):''}
-function runScore(){return Math.round((R.wave*1000+R.kills*6+R.bestChain*25+R.level*60+R.bosses*1500+(R.prSum|0)*150+(R.wsc|0))*(1+.25*(R.heat||0))*(1+omenSc()))}
+function runScore(){return Math.round(((climbRun()?((R.climb&&R.climb.m)|0)*10:R.wave*1000)+R.kills*6+R.bestChain*25+R.level*60+R.bosses*1500+(R.prSum|0)*150+(R.wsc|0))*(1+.25*(R.heat||0))*(1+omenSc()))}
 function dmgReport(){const db=R.dmgBy||{};const rows=Object.keys(db).filter(k=>SRCN[k]&&db[k]>0).sort((a,b)=>db[b]-db[a]).slice(0,5);if(rows.length<2)return'';const mx=db[rows[0]],tot=rows.reduce((t,k)=>t+db[k],0)||1;
   return`<div class="dmgr"><div class="sect" style="margin:6px 0 4px">${T('Damage by source')}</div>${rows.map(k=>`<div class="dr"><span>${T(SRCN[k])}</span><i><b style="width:${(db[k]/mx*100).toFixed(1)}%"></b></i><em>${Math.round(db[k]/tot*100)}%</em></div>`).join('')}</div>`}
+/* a Quick Start left before its first fight stands on wave 10 without having played it: that is no record */
+const qsNone=()=>!!R&&!!R.quick&&R.wave<=10;
 function gameOver(){
   if(state==='over')return;
   state='over';
@@ -386,6 +389,7 @@ function gameOver(){
     shake(16);
     haptic(90)
   }
+  if(typeof tbOver==='function'&&tbOver())return;/* toybox.js: a Toy Box Week practice run ends here and leaves no trace */
   let dBonus=0;
   if(R.daily){
     G.dailyBest=G.dailyBest||{};
@@ -394,8 +398,8 @@ function gameOver(){
     if(!R.prac)G.dailyBest[R.daily]=Math.max(G.dailyBest[R.daily]||0,R.wave);
     R.gold+=dBonus;
     if(dBonus){
-      const rf=G.rift||{n:0,s:0,last:''},gp=dayGap(rf.last);
-      rf.s=gp===1?(rf.s|0)+1:gp===0?(rf.s||1):1;
+      const rf=G.rift||{n:0,s:0,last:''},gp=dayGap(rf.last)-dayGap(R.daily);/* counted from the Rift's own day: one finished after midnight belongs to the day it started; a date moved back keeps the streak */
+      rf.s=gp===1?(rf.s|0)+1:gp<=0?(rf.s||1):1;
       rf.n=(rf.n|0)+1;
       rf.last=R.daily;
       G.rift=rf;
@@ -403,25 +407,27 @@ function gameOver(){
     }
   }
   if(R.rush){G.bestRush=Math.max(G.bestRush||0,R.bosses)}
-  const earned=Math.floor(R.gold),nb=!R.rush&&R.wave>G.best;
-  const score=runScore(),nbs=score>(G.bestScore||0)&&!R.daily&&!R.rush;
+  const cl=climbRun();/* lane C: a Climb writes no best wave, best score, best by hero, history or Heat records; it banks CLIMB_GOLD */
+  if(cl)FSH.emit('climbEnd',R.climb);
+  const earned=Math.floor(R.gold*(cl?CLIMB_GOLD:1))+(cl&&R.climb?R.climb.bon|0:0)/* 2.0.20 lane D: a counted Daily/Weekly Climb's bonus (dclimb.js) */,nb=!R.rush&&!cl&&R.wave>G.best;
+  const score=runScore(),nbs=score>(G.bestScore||0)&&!R.daily&&!R.rush&&!cl;
   if(nbs)G.bestScore=score;
   delete G.rushPay;
   G.gold+=earned;
   if(nb)G.best=R.wave;
   G.bestBy=G.bestBy||{};
-  if(!R.daily&&!R.rush&&R.wave>(G.bestBy[R.hero]||0))G.bestBy[R.hero]=R.wave;
+  if(!R.daily&&!R.rush&&!cl&&!qsNone()&&R.wave>(G.bestBy[R.hero]||0))G.bestBy[R.hero]=R.wave;
   const newHeroes=Object.keys(HEROES).filter(id=>!G.heroes[id]&&HEROES[id].ach(G)&&!G.hints['h_'+id]);
   newHeroes.forEach(id=>G.hints['h_'+id]=1);
   if(R.bestChain>G.bestChain)G.bestChain=R.bestChain;
   G.run=null;
   G.tot.ends=(G.tot.ends||0)+1;
-  {
+  if(!cl){
     const db=R.dmgBy||{},top=Object.keys(db).filter(k=>SRCN[k]).sort((a,b)=>db[b]-db[a])[0];
     const rel=Object.keys(R.cards).filter(id=>CARDS[id].k==='r'||CARDS[id].k==='f').join(',');
     G.hist=(G.hist||[]).concat([{w:R.wave,h:R.hero,lv:R.level,k:R.kills,ch:R.bestChain,g:Math.floor(R.gold),top:top||'',rel,d:R.daily?1:0,r:R.rush?1:0,heat:R.heat|0,o:R.omen||undefined,q:R.quick?1:undefined,t:Date.now()}]).slice(-12)
   }
-  const DX=depthRunEnd();
+  const DX=cl?(FSH.emit('runEnd',[]),''):depthRunEnd();
   const done=checkMissions();
   const achs=checkAch();
   save();
@@ -430,7 +436,8 @@ function gameOver(){
   const ups=WS.filter(w=>(G.ws[w.id]||0)<w.max&&wsCost(w,G.ws[w.id]||0)<=G.gold).length;
   const ovGo=()=>{
   const vo=FSH.claim('overRule')||{};/* 2.0q voice: the boss's phase rule and its parting line (voice.js) */
-  openOv(`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${R.stock&&typeof stockChip==='function'?stockChip(0):''}${omenRow()}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff9aa0">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)&&!vo.dup?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}${vo.h||''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
+  const cO=/climb$/.test(R.mode||'')&&typeof climbOverHtml==='function'?climbOverHtml({achs,DX,ups}):'';/* 2.0.19 Climb (lane U): its own run-over panel (climbui.js) */
+  openOv(cO||`${R.hp>0&&(R.won||R.rushDone)?`<div class="ovT gold">${R.rush?T('RUSH CLEARED'):T('VICTORY')}</div>`:'<div class="ovT red">'+T('RUN OVER')+'</div>'}<div class="ovS">${R.rush?T('Boss Rush · {0}/4 bosses · best {1}/4',R.bosses,G.bestRush||0)+' · ':''}${R.daily?(R.prac?T('Daily Rift practice (not counted)')+' · ':'Daily Rift · '):''}${T('Wave {0}',R.wave)} · ${(HEROES[R.hero]||HEROES.nova).name}${R.heat?' · Heat '+R.heat:''}${R.stock&&typeof stockChip==='function'?stockChip(0):''}${omenRow()}${typeof lgRoadRow==='function'?lgRoadRow():''}${dBonus?`<br><b>${T('{0} daily bonus',gd(dBonus,'+'))}</b>${G.rift&&G.rift.s>1?' · '+T('Rift day {0} in a row',G.rift.s):''}`:''}${R.hp<=0&&killerName(R.lastHit)?`<br><span style="color:#ff9aa0">${ico('skull')} ${T('Final blow: {0}',esc(killerName(R.lastHit)))}</span>${(G.tot.ends|0)<=25&&killTip(R.lastHit)&&!vo.dup?`<br><span style="font-size:12.5px">${killTip(R.lastHit)}</span>`:''}`:''}${vo.h||''}</div>${nb?'<div class="newbest">'+T('NEW BEST WAVE')+'</div>':!R.rush&&(G.best|0)>=5&&G.best-R.wave<=3?'<div class="nearbest">'+(R.wave===G.best?T('Tied your best wave'):T('So close! Your best is wave {0}',G.best))+'</div>':''}
   ${R.rush?"":`<div class="score">${T('SCORE')} <b>${fmt(score)}</b>${nbs?' <i>'+T('NEW HIGH SCORE')+'</i>':G.bestScore&&!R.daily?` <span>${T('best {0}',fmt(G.bestScore))}</span>`:''}</div>`}
   <div class="earn" id="earn">+0</div>
   <div class="stats s4"><div class="stat"><b>${R.kills}</b><span>${T('kills')}</span></div><div class="stat"><b>${R.bestChain}</b><span>${T('chain')}</span></div>${R.prMax?`<div class="stat"><b>${R.prMax}</b><span>${T('peak pressure')}</span>${FSH.claim('prPeak',R.prMax)||''}</div>`:`<div class="stat"><b>${R.level}</b><span>${T('level')}</span></div>`}<div class="stat"><b>${fmt(R.dmgDealt)}</b><span>${T('damage')}</span></div></div>
@@ -440,8 +447,8 @@ function gameOver(){
     })()}
   ${PUB&&(G.tot.ends|0)>=2?'<div class="foot" style="text-align:center;margin-top:10px">'+T('Playing in a browser? {0}: offline, no ads.',getApp('getAppO','over'))+'</div>':''}
   <div class="hbtns goB"><button class="btn big" id="goAgain">${T('PLAY AGAIN')}${R.daily?'<small>Daily Rift</small>':R.rush?'<small>Boss Rush</small>':''}</button>
-  <div class="row r3"><button class="btn ${ups?'gold':''}" id="goWs">${T('Workshop')}${ups?`<span class="dot">${ups}</span>`:''}</button>${DESK?'':'<button class="btn ghost" id="goShare">'+T('Share')+'</button>'}<button class="btn ghost" id="goHome">${T('Menu')}</button></div></div>`);
-  wireNextUp(true);
+  <div class="row r3"><button class="btn ${ups?'gold':''}" id="goWs">${T('Workshop')}${ups?`<span class="dot">${ups}</span>`:''}</button>${DESK&&!v2('card916')?'':'<button class="btn ghost" id="goShare">'+T('Share')+'</button>'}<button class="btn ghost" id="goHome">${T('Menu')}</button></div></div>`);
+  wireNextUp(true);FSH.emit('overPanel');/* board: the Top 10 chip (board.js) */
     maybeRate(R.hp>0&&(R.won||R.rushDone)?'win':nb&&R.wave>=10?'best':R.bosses>=1&&(G.tot.bosses|0)===R.bosses?'boss':'');
     remSync();
   let v=0;
@@ -461,7 +468,7 @@ function gameOver(){
       }
       sfx('ui');
       closeOv();
-      if(R.rush)newRun(G.hero,null,null,true);else if(R.daily)newRun(null,null,dailySpec());else startRun()
+      if(climbRun()&&typeof startClimb==='function')startClimb(R.mode);else if(R.rush)newRun(G.hero,null,null,true);else if(R.daily){const d=dailySpec();if(d.key!==R.daily){/* past midnight: a new counted Rift, asked for like on the title */showHome();startDaily()}else newRun(null,null,d)}else startRun()
     });
   on('goWs',()=>{
       sfx('ui');
@@ -474,12 +481,12 @@ function gameOver(){
       closeOv();
       showHome()
     });
-  on('goShare',shareRun);
+  on('goShare',()=>{if(!(typeof c9Open==='function'&&c9Open()))shareRun()});
   };
   if(!FSH.claim('overHold',ovGo))setTimeout(ovGo,650);/* 2.0q curtain: the Curtain Call holds the run-over screen (2.2 s in all, a tap opens it; curtain.js) */
 }
 function showRushWin(){
-  state='cards';G.rushWins=(G.rushWins||0)+1;const bonus=400;R.gold+=bonus;const tm=Math.round(R.rt||0),nbT=!G.rushTime||tm<G.rushTime;if(nbT)G.rushTime=tm;ensureDepth();{const rb=G.rec.rush[R.hero]||(G.rec.rush[R.hero]={b:0,t:0});rb.b=4;if(tm>0&&(!rb.t||tm<rb.t))rb.t=tm}G.run=null;G.rushPay=Math.floor(R.gold);save();
+  state='cards';G.rushWins=(G.rushWins||0)+1;const bonus=400;R.gold+=bonus;const tm=Math.round(R.rt||0),nbT=!G.rushTime||tm<G.rushTime;if(nbT)G.rushTime=tm;ensureDepth();{const rb=G.rec.rush[R.hero]||(G.rec.rush[R.hero]={b:0,t:0});rb.b=4;if(tm>0&&(!rb.t||tm<rb.t))rb.t=tm}G.run=null;G.rushPay=Math.floor(R.gold);if(typeof boardRun==='function')boardRun();save();
   const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   sfx('victory');flash('255,240,200',.6);
   openOv(`<div class="ovT gold">${T('RUSH CLEARED')}</div><div class="ovS">${T('All four bosses defeated in a row!')}<br>${T('Fight time')} <b>${mmss(tm)}</b>${nbT?' · <b class="g">'+T('NEW BEST')+'</b>':' · '+T('best {0}',mmss(G.rushTime))}<br>${T('{0} rush bonus',gd(bonus,'+'))}</div><div class="hbtns" style="margin:0 auto"><button class="btn big" id="vCash">${T('COLLECT')}</button></div>`);
@@ -498,6 +505,7 @@ function showVictory(){
 function forgeRate(l){return l?Math.round(14*l*Math.pow(1.32,l-1)):0}
 function forgeStored(){const l=G.forge.lvl;if(!l)return 0;if(!(G.forge.t<=Date.now()))G.forge.t=Date.now();const h=Math.min(10,(Date.now()-G.forge.t)/36e5);return Math.max(0,Math.floor(forgeRate(l)*h))}
 function showHome(){
+  if(typeof tbHome==='function')tbHome();
   if(updatePending){
     save();
     location.reload();
@@ -685,9 +693,9 @@ const isYesterday=k=>{const d=new Date();d.setDate(d.getDate()-1);return k===day
 /* the same date gives the same Rift everywhere: the seed is the calendar date as plain digits, and every list is frozen by id (RIFT_H, RIFT_M, RIFT_C in depth.js) */
 function dailySpec(dt){const key=dayKey(dt);let h=7;for(const ch of key)h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;const r=mulberry(h);const hs=RIFT_H,hero=hs[Math.floor(r()*hs.length)],mod=RIFT_M[Math.floor(r()*RIFT_M.length)];
   const pool=RIFT_C;const cards=[];while(cards.length<2){const id=pool[Math.floor(r()*pool.length)];if(!cards.includes(id))cards.push(id)}
-  let mod2=null;for(let i=0;i<20&&!mod2;i++){const m=RIFT_M[Math.floor(r()*RIFT_M.length)];if(m!==mod&&!RIFT_BAD[mod+','+m])mod2=m}return{key,hero,mod,mod2,cards}}
+  let mod2=null;for(let i=0;i<20&&!mod2;i++){const m=RIFT_M[Math.floor(r()*RIFT_M.length)];if(m!==mod&&!RIFT_BAD[mod+','+m])mod2=m}const s={key,hero,mod,mod2,cards};return typeof tbSpec==='function'?tbSpec(s):s/* Toy Box Week deals its own two twists (toybox.js) */}
 function startDaily(){const d=dailySpec(),prac=G.dtry===d.key,go=()=>{G.run=null;newRun(d.hero,null,d)};
-  ask(prac?T('Daily Rift practice'):'Daily Rift',`${T('<b>{0}</b>, starting with {1} and {2}.',HEROES[d.hero].name,esc(T(CARDS[d.cards[0]].n)),esc(T(CARDS[d.cards[1]].n)))}<br>${riftMods(d).map(m=>`<b>${esc(T(m.n))}</b>: ${esc(T(m.d))}`).join('<br>')}<br><br>${prac?T("Today's counted run is used. This run is <b>practice</b>: it is not recorded and pays no bonus."):T("This is today's <b>counted run</b>: its result goes into your Rift history. Later runs today are practice.")}${G.run?'<br>'+T('Your saved run will be lost.'):''}`,T('Start'),T('Cancel'),go,!!G.run)}
+  ask(prac?T('Daily Rift practice'):'Daily Rift',`${typeof tbDlg==='function'?tbDlg():''}${T('<b>{0}</b>, starting with {1} and {2}.',HEROES[d.hero].name,esc(T(CARDS[d.cards[0]].n)),esc(T(CARDS[d.cards[1]].n)))}<br>${riftMods(d).map(m=>`<b>${esc(T(m.n))}</b>: ${esc(T(m.d))}`).join('<br>')}<br><br>${prac?T("Today's counted run is used. This run is <b>practice</b>: it is not recorded and pays no bonus."):T("This is today's <b>counted run</b>: its result goes into your Rift history. Later runs today are practice.")}${G.run?'<br>'+T('Your saved run will be lost.'):''}`,T('Start'),T('Cancel'),go,!!G.run)}
 function dailyReady(){return !G.daily||G.daily.last!==dayKey()}
 function openDaily(){
   if(!dailyReady())return;
@@ -781,7 +789,7 @@ function openHow(){
     if(!G.seen[k])return`<div class="hw" style="opacity:.55"><div class="ic" style="color:var(--dim)">${ico('mystery')}</div><div><b>???</b> <span style="color:var(--dim);font-size:12px">${e.wt||e.lw?T('from wave {0}',e.w0):T('seldom seen')}</span><br>${T('Not met yet.')}</div></div>`;
     return`<div class="hw"><div class="ic">${enPic(k)}</div><div><b style="color:${e.col}">${T(e.name)}</b>${e.w0>1?` <span style="color:var(--dim);font-size:12px">${T('from wave {0}',e.w0)}</span>`:''}<br>${esc(T(e.d))}</div></div>`
   }).join('')}</details>
-  <details class="cdx"><summary class="sect">${T('Bosses · {0}/{1} met',BOSSES.filter(b=>G.seen['boss_'+b.id]).length,BOSSES.length)}</summary><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Below 25% health every boss enters a desperate final phase.')}</div>${BOSSES.map((b,i)=>!G.seen['boss_'+b.id]?`<div class="hw" style="opacity:.55"><div class="ic" style="color:var(--dim)">${ico('skull')}</div><div><b>???</b> <span style="color:var(--dim);font-size:12px">${T('wave {0}',(i+1)*10)}</span><br>${T('Not met yet.')}</div></div>`:`<div class="hw"><div class="ic" style="color:${b.col}">${ico('skull')}</div><div><b style="color:${b.col}">${T(b.name)}</b> <span style="color:var(--dim);font-size:12px">${T('wave {0}',(i+1)*10)}</span><br>${esc(T(b.d))}</div></div>`).join('')}</details>
+  <details class="cdx"><summary class="sect">${T('Bosses · {0}/{1} met',BOSSES.slice(0,MAIN_BOSSES).filter(b=>G.seen['boss_'+b.id]).length,MAIN_BOSSES)}</summary><div class="ovS" style="text-align:left;margin:0 0 6px">${T('Below 25% health every boss enters a desperate final phase.')}</div>${BOSSES.map((b,i)=>i>=MAIN_BOSSES&&!G.seen['boss_'+b.id]?'':!G.seen['boss_'+b.id]?`<div class="hw" style="opacity:.55"><div class="ic" style="color:var(--dim)">${ico('skull')}</div><div><b>???</b> <span style="color:var(--dim);font-size:12px">${T('wave {0}',(i+1)*10)}</span><br>${T('Not met yet.')}</div></div>`:`<div class="hw"><div class="ic" style="color:${b.col}">${ico('skull')}</div><div><b style="color:${b.col}">${T(b.name)}</b> <span style="color:var(--dim);font-size:12px">${T('wave {0}',((b.home!=null?b.home:i)+1)*10)}</span><br>${esc(T(b.d))}</div></div>`).join('')}</details>
   <details class="cdx"><summary class="sect">${T('Credits')}</summary><div class="ovS" style="text-align:left;margin:0">${T('Typeface: Rubik by Hubert and Fischer, Meir Sadan and Cyreal, under the SIL Open Font License 1.1. Icons: Phosphor Icons, MIT licence.')}</div></details></div>`);
 }
 function openSettings(){
@@ -790,7 +798,7 @@ function openSettings(){
   openSheet('Settings',`<button class="btn" id="sHow" style="width:100%;margin-bottom:12px">${ico('info')} ${T('How to play')}</button><button class="btn" id="sNews" style="width:100%;margin-bottom:12px">${ico('scroll')} ${T('Update log')}<small>${T('Version {0}',VERSION)}</small></button><div class="sect" style="margin-top:0">${ico('globe')} ${T('Language')}</div><div class="seg lgs">${[['auto',T('Auto')]].concat(LANGS.map(l=>[l,LNAME[l]])).map(([v,l])=>`<button data-lang="${v}" class="${lg===v?'on':''}">${l}</button>`).join('')}</div>
   ${DESK?`<div class="sect">${T('Display')}</div><div class="setrow">${T('Window')} <div class="seg"><button id="sFull" class="${full?'on':''}">${T('Fullscreen')}</button><button id="sWin" class="${full?'':'on'}">${T('Windowed')}</button></div></div>`:''}
   <div class="sect">${T('Sound')}</div><div class="setrow">${T('Sound effects')} ${seg('sfx',oo)}</div><div class="setrow">${T('Music')} ${seg('music',[[0,T('Off')],[.4,T('Low##music')],[.7,T('High##music')]])}</div>${IOSDEV?'<div class="ovS" style="text-align:left;margin:0 2px 10px">'+T('No sound? Check the silent switch on the side of your device, or Silent Mode in Control Centre. The game stays quiet when it is on.')+'</div>':''}
-  <div class="sect">${T('Play##settings')}</div><div class="setrow">${T('Aiming')} ${seg('aim',[['pull',T('Pull back')],['push',T('Push')]])}</div><div class="setrow">${T('Screen shake')} ${seg('shake',oo)}</div><div class="setrow">${T('Damage numbers')} ${seg('nums',oo)}</div><div class="setrow">${T('Screen flashes')} ${seg('flash',[[1,T('Full')],[0,T('Soft')]])}</div>${v2('super')?`<div class="setrow">${T('Super intro')} ${seg('supI',[['auto',T('Auto')],['full',T('Always full')],['quick',T('Quick')],['off',T('Off')]])}</div>`:''}<div class="setrow">${T('Graphics')} ${seg('gfx',[['auto',T('Auto')],['high',T('High##graphics')],['low',T('Low##graphics')]])}</div>${typeof winRow==='function'?winRow(seg,oo):''}${COARSE?`<div class="setrow">${T('Vibration')} ${seg('haptics',oo)}</div><div class="setrow">${T('STORM button')} ${seg('storm',[['L',T('Left')],['R',T('Right')]])}</div>`:''}${NAT?`<div class="setrow">${T('Daily reminder')} <div class="seg"><button id="sRemOn" class="${G.set.remind?'on':''}">${T('On')}</button><button id="sRemOff" class="${G.set.remind?'':'on'}">${T('Off')}</button></div></div>`:''}
+  <div class="sect">${T('Play##settings')}</div><div class="setrow">${T('Aiming')} ${seg('aim',[['pull',T('Pull back')],['push',T('Push')]])}</div><div class="setrow">${T('Screen shake')} ${seg('shake',oo)}</div><div class="setrow">${T('Damage numbers')} ${seg('nums',oo)}</div><div class="setrow">${T('Screen flashes')} ${seg('flash',[[1,T('Full')],[0,T('Soft')]])}</div>${v2('super')?`<div class="setrow">${T('Super intro')} ${seg('supI',[['auto',T('Auto')],['full',T('Always full')],['quick',T('Quick')],['off',T('Off')]])}</div>`:''}<div class="setrow">${T('Graphics')} ${seg('gfx',[['auto',T('Auto')],['high',T('High##graphics')],['low',T('Low##graphics')]])}</div>${typeof winRow==='function'?winRow(seg,oo):''}${typeof boardSetRow==='function'?boardSetRow():''}${COARSE?`<div class="setrow">${T('Vibration')} ${seg('haptics',oo)}</div><div class="setrow">${T('STORM button')} ${seg('storm',[['L',T('Left')],['R',T('Right')]])}</div>`:''}${NAT?`<div class="setrow">${T('Daily reminder')} <div class="seg"><button id="sRemOn" class="${G.set.remind?'on':''}">${T('On')}</button><button id="sRemOff" class="${G.set.remind?'':'on'}">${T('Off')}</button></div></div>`:''}
   <div class="sect">${T('Save backup')}</div><div class="ovS" style="text-align:left">${DESK?T('Your progress is saved on this computer. A save code is a text copy of it: use it as a backup, or to move progress between devices.'):NAT?T('Your progress is saved on this device. A save code is a text copy of it: use it as a backup, or to move progress to another device.'):T('On iPhone, tap Share then <b>Add to Home Screen</b> for full-screen play. The Home Screen app starts with its own empty save, so copy your save code here first and load it there.')}</div>
   <div class="row"><button class="btn" id="sExp">${T('Copy save code')}</button><button class="btn" id="sImp">${T('Load save code')}</button></div>
   <div class="sect">${T('Stats')}</div><div class="ovS" style="text-align:left">${[T('Runs {0}',G.tot.runs),T('Wins {0}',G.wins),T('Kills {0}',fmt(G.tot.kills)),T('Best chain {0}',G.bestChain),T('Bosses {0}',G.tot.bosses),T('Time played {0} min',Math.round(G.tot.time/60)),G.bestScore?T('Best score {0}',fmt(G.bestScore)):'',G.rushWins?T('Boss Rush clears {0}',G.rushWins)+(G.rushTime?' '+T('(best {0})',Math.floor(G.rushTime/60)+':'+String(G.rushTime%60).padStart(2,"0")):''):'',T('Perfect re-flicks {0}',fmt(G.tot.perfects||0))].filter(Boolean).join(' · ')}</div>
@@ -837,7 +845,7 @@ function openSettings(){
     save();
     let code='';
     try{
-      const u8=new TextEncoder().encode(JSON.stringify(G));
+      const u8=new TextEncoder().encode(saveText());
       let bs='';
       for(let i=0;i<u8.length;i++)bs+=String.fromCharCode(u8[i]);
       code='FS1:'+btoa(bs)
@@ -852,10 +860,11 @@ function openSettings(){
       const t=raw.trim();
       if(!t.startsWith('FS1:'))throw 0;
       const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(4).replace(/\s+/g,'')),ch=>ch.charCodeAt(0))));
-      if(!o||o.v!==1||typeof o.gold!=='number'||!isFinite(o.gold)||/[<>]/.test(JSON.stringify(o)))throw 0;
+      if(!o||o.v!==1||typeof o.gold!=='number'||!isFinite(o.gold)||/[<>]/.test(JSON.stringify(o)))throw 0;if(typeof boardImport==='function')boardImport(o);
       ask(T('Load this save?'),T('Best wave {0}, {1} gold. It replaces the progress on this device.',o.best|0,fmt(o.gold)),T('Load'),T('Cancel'),()=>{/* a loaded code replaces both copies outright, whatever their play time */
         LOADED=false;
         try{localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}
+        if(NAT){natHold=false;natJ=JSON.stringify(o);natFlush()}
         if(FSD){try{FSD.writeSaveSync(JSON.stringify(o))}catch(e){}}
         location.reload()
       },true)
@@ -892,15 +901,18 @@ function openSettings(){
   $('sReset').onclick=()=>ask(T('Erase all progress?'),T('Every unlock, upgrade and record will be deleted.'),T('Erase'),T('Cancel'),()=>ask(T('Are you sure?'),T('This cannot be undone.'),T('Erase everything'),T('Cancel'),()=>{
     G=defG();
     G.hints={intro:1};
+    try{SRAW=localStorage.getItem(SKEY)||''}catch(e){}/* erase means erase, whatever another tab has saved */
     save();
-    if(FSD){try{FSD.writeSaveSync(JSON.stringify(G))}catch(e){}}
+    if(NAT){natHold=false;natFlush()}/* the app's copy is blanked at once, or its longer play time would bring the old progress back */
+    if(FSD){try{FSD.writeSaveSync(saveText())}catch(e){}}
+    try{localStorage.removeItem(SBAK);localStorage.removeItem(SBAD)}catch(e){}
     LOADED=false;
     location.reload()
   },true),true);
 }
 
 /* ---------- trophies + skins ---------- */
-function checkAch(){const got=[];for(const a of ACH){if(G.ach[a.id])continue;let ok=false;try{ok=a.c(G)}catch(e){}if(!ok)continue;G.ach[a.id]=1;if(a.rw.gold)G.gold+=a.rw.gold;if(a.rw.skin)G.skins[a.rw.skin]=1;if(a.rw.title){G.titles=G.titles||{};G.titles[a.rw.title]=1}got.push(a);steamAch(a.id)}if(got.length)save();return got}
+function checkAch(){if(typeof tbTro==='function')tbTro();const got=[];for(const a of ACH){if(G.ach[a.id])continue;let ok=false;try{ok=a.c(G)}catch(e){}if(!ok)continue;G.ach[a.id]=1;if(a.rw.gold)G.gold+=a.rw.gold;if(a.rw.skin)G.skins[a.rw.skin]=1;if(a.rw.title){G.titles=G.titles||{};G.titles[a.rw.title]=1}got.push(a);steamAch(a.id)}if(got.length)save();return got}
 const achRw=a=>a.rw.skin?T('Skin: {0}',T(SKINS[a.rw.skin].n)):a.rw.title?T('Title: {0}',esc(T(TITLES[a.rw.title].n))):gd(a.rw.gold);
 function openTrophies(){checkAch();
   const own=Object.keys(SKINS).filter(k=>G.skins[k]),n=ACH.filter(a=>G.ach[a.id]).length;
@@ -957,7 +969,7 @@ function getApp(id,src){return'<a id="'+id+'" href="'+storeUrl(src)+'" target="_
 const STRK_MS={3:1.5,7:2,14:2.5,30:3,60:3,100:4};
 const dayGap=k=>{if(!k)return 99;const p=String(k).split('-').map(Number);if(p.length!==3||p.some(isNaN))return 99;const a=new Date(p[0],p[1]-1,p[2]),n=new Date();n.setHours(0,0,0,0);return Math.round((n-a)/864e5)};
 /* the Daily Cache streak forgives one missed day, at most once every five days of streak */
-function streakNext(){const d=G.daily;if(!d||!d.streak)return{s:1};const gp=dayGap(d.last),s=d.streak|0;if(gp===1)return{s:Math.min(999,s+1)};if(gp===2&&s>=2&&s-(d.fz||-9)>=5)return{s:Math.min(999,s+1),saved:1};return{s:1}}
+function streakNext(){const d=G.daily;if(!d||!d.streak)return{s:1};const gp=dayGap(d.last),s=d.streak|0;if(gp<0)return{s:Math.max(1,s)};/* the date went back (a flight west, a clock set right): keep the streak, no step up */if(gp===1)return{s:Math.min(999,s+1)};if(gp===2&&s>=2&&s-(d.fz||-9)>=5)return{s:Math.min(999,s+1),saved:1};return{s:1}}
 const HGOAL={ember:g=>[g.best,10],volt:g=>[g.bestChain,30],titan:g=>[Math.min(g.best,21),21],rico:g=>[g.tot.bounces|0,1500],sage:g=>[g.tot.relics|0,5],jinx:g=>[g.tot.chests|0,12]};
 /* what to aim for next: things that are ready first, then the goals closest to done */
 function nextGoals(skipRift){const out=[],meta=(G.tot.ends|0)>0||G.best>0;if(!meta)return out;
@@ -976,8 +988,8 @@ function nextGoals(skipRift){const out=[],meta=(G.tot.ends|0)>0||G.best>0;if(!me
 let NXL=[];
 function nextUpHtml(n,skipRift){NXL=nextGoals(skipRift).slice(0,n);if(!NXL.length)return'';return'<div class="nx"><div class="sect">'+T('Next up')+'</div>'+NXL.map((x,i)=>'<button class="nxr'+(x.rdy?' rdy':'')+'" id="nx'+i+'_'+x.k+'"><span class="ic">'+ico(x.ic)+'</span><span class="tx"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span>'+(x.rdy?'':'<span class="mbar"><i style="width:'+(x.p*100).toFixed(1)+'%"></i></span>')+'</span>'+(x.k==='play'||x.k==='win'?'':'<span class="go">'+ico('arrowR')+'</span>')+'</button>').join('')+'</div>'}
 function goalAct(k,over){const home=()=>{if(over){closeOv();showHome()}};sfx('ui');
-  if(k==='cache'){home();openDaily()}else if(k==='rift'){if(over){closeOv();state='home'}startDaily()}else if(k==='mis'){home();openMissions()}else if(k==='hero'){home();openHeroes()}else if(k==='ws'){home();openWorkshop()}else if(k==='forge'){home();openForge()}else if(k==='tro'){home();openTrophies()}else if(k==='heat'){home();openHeat()}else if(k==='mark'||k==='deep'||k==='rush'){home();openRecords()}}
-function wireNextUp(over){document.querySelectorAll(over?'#ovc .nxr':'#home .nxr,#home .goal').forEach(b=>{const k=(b.id||'').split('_')[1];if(k==='play'||k==='win'){b.disabled=true;return}b.onclick=()=>{if(over&&!ovReady())return;unlockAudio();goalAct(k,over)}})}
+  if(k==='tbw')openModes();else if(k==='cache'){home();openDaily()}else if(k==='rift'){home();startDaily()}else if(k==='mis'){home();openMissions()}else if(k==='hero'){home();openHeroes()}else if(k==='ws'){home();openWorkshop()}else if(k==='forge'){home();openForge()}else if(k==='tro'){home();openTrophies()}else if(k==='heat'){home();openHeat()}else if(k==='mark'||k==='deep'||k==='rush'){home();openRecords()}}
+function wireNextUp(over){document.querySelectorAll(over?'#ovc .nxr':'#home .nxr,#home .goal').forEach(b=>{const k=b.dataset.k||(b.id||'').split('_')[1];if(k==='play'||k==='win'){b.disabled=true;return}b.onclick=()=>{if(over&&!ovReady())return;unlockAudio();goalAct(k,over)}})}
 /* one line on the home screen: the goal closest to done */
 function goalLine(){const x=nextGoals(true).filter(q=>!q.rdy&&q.k!=='ws')[0];if(!x)return'';return'<button class="goal" id="gl0_'+x.k+'"><b>'+T('Next goal')+'</b> '+esc(x.t)+' <i>'+esc(x.s.split(' · ')[0])+'</i></button>'}
 /* Run Strip (1.2.52): the run wave by wave, from R.ws plus a cross where the run fell */
@@ -985,11 +997,13 @@ function stripMarks(){const s=String(R.ws||'')+(R.hp<=0?'x':'');return s.length>
 function stripHtml(){const m=stripMarks();if(m.s.length<2)return'';const nm={c:T('clean wave'),h:T('one heart lost'),H:T('two or more hearts lost'),B:T('boss down'),x:T('fell here')};
   return'<div class="runst" aria-label="'+esc(T('Your run, wave by wave'))+'"><div class="rsT">'+T('Your run, wave by wave')+'</div><div class="rsR">'+(m.cut?'<i class="rsN">+'+m.cut+'</i>':'')+[...m.s].map((k,i)=>'<i class="rs rs'+k+'" title="'+T('Wave {0}',m.cut+i+1)+': '+nm[k]+'"></i>').join('')+'</div></div>'}
 function stripTxt(){const m=stripMarks();if(m.s.length<2)return'';const ch={c:'\u2588',h:'\u2593',H:'\u2591',B:'\u25c6',x:'\u2715'};let o=m.cut?'\u2026':'';[...m.s].forEach((k,i)=>{if(i&&i%10===0)o+=' ';o+=ch[k]});return o}
-function shareRun(){const h=(HEROES[R.hero]||HEROES.nova).name,sc=runScore();let url=SITE,head='Flickstorm';
+function shareRun(get){/* get 1: only hand back the text and the link (card916.js) */const h=(HEROES[R.hero]||HEROES.nova).name,sc=runScore();let url=SITE,head='Flickstorm';
   if(R.daily){const p=String(R.daily).split('-'),iso=p[0]+'-'+String(p[1]).padStart(2,'0')+'-'+String(p[2]).padStart(2,'0');head='Flickstorm Daily Rift '+iso;url=SITE+'?rift='+iso+'&h='+encodeURIComponent(h)+'&w='+R.wave+'&s='+sc}
   const tn=titleName(),nb=(R.badges||[]).length,tw=R.daily?riftName({mod:R.dmod,mod2:R.dmod2}):'';
-  const body=head+(R.prac?' '+T('(practice)'):'')+'\n'+TN('{0} · wave {1} · chain ×{2} · {3} points',sc,h+(tn?' ('+tn+')':'')+(tw?' · '+tw:'')+(R.heat?' · Heat '+R.heat:''),R.wave,R.bestChain+(nb?' · '+TN('{n} badge|{n} badges',nb):''),sc.toLocaleString('en-US'))+(stripTxt()?'\n'+stripTxt():'')+'\n'+T('Can you beat it?');
-  tel('share',{mode:R.rush?'rush':R.daily?'daily':'normal',wave:R.wave});
+  let body=head+(R.prac?' '+T('(practice)'):'')+'\n'+TN('{0} · wave {1} · chain ×{2} · {3} points',sc,h+(tn?' ('+tn+')':'')+(tw?' · '+tw:'')+(R.heat?' · Heat '+R.heat:''),R.wave,R.bestChain+(nb?' · '+TN('{n} badge|{n} badges',nb):''),sc.toLocaleString('en-US'))+(stripTxt()?'\n'+stripTxt():'')+'\n'+T('Can you beat it?');
+  if(climbRun()&&R.climb){/* a Climb shares its height and sends nothing (cycle 85 review) */const bc=T('Floor {0} · {1}',R.climb.n,T((BIOMES[R.climb.land]||BIOMES[0]).name));const cb='Flickstorm · '+T('The Climb')+'\n'+h+(R.heat?' · Heat '+R.heat:'')+' · '+T('{0} m',R.climb.m)+' · '+bc+'\n'+T('Can you beat it?');body=cb}
+  else if(get!==1)tel('share',{mode:R.rush?'rush':R.daily?'daily':'normal',wave:R.wave});
+  if(get===1)return{body,url};
   const copy=()=>{const all=body+'\n'+url;try{navigator.clipboard.writeText(all).then(()=>toast(ico('check')+' '+T('Copied. Paste it anywhere.'),2000,true),()=>askText(T('Share'),T('Copy this text:'),all,T('Copy')))}catch(e){askText(T('Share'),T('Copy this text:'),all,T('Copy'))}};
   if(NAT){nat('Share','share',{title:'Flickstorm',text:body,url,dialogTitle:T('Share your run')}).catch(e=>{if(!/cancel/i.test(String(e&&e.message||e)))copy()});return}
   try{if(navigator.share){navigator.share({title:'Flickstorm',text:body,url}).catch(()=>{});return}}catch(e){}
@@ -1041,12 +1055,16 @@ function checkUpdate(){if(DESK||NAT||location.protocol==='file:')return;try{fetc
 /* ---------- boot ---------- */
 document.addEventListener('touchend',unlockAudio,{passive:true});document.addEventListener('click',unlockAudio);cv.addEventListener('pointerup',unlockAudio);
 load();LOADED=true;setLang();
-/* phone app: if the web view's storage came back empty, restore the copy kept in the app's preferences */
-if(NAT){let has=false;try{has=!!localStorage.getItem(SKEY)}catch(e){}if(!has)nat('Preferences','get',{key:SKEY}).then(r=>{const v=r&&r.value;if(!v||/[<>]/.test(v))return;let s=null;try{s=JSON.parse(v)}catch(e){}if(!s||s.v!==1)return;try{if(sessionStorage.fsNatR)return;sessionStorage.fsNatR='1'}catch(e){return}LOADED=false;try{localStorage.setItem(SKEY,v)}catch(e){return}location.reload()}).catch(()=>{})
+/* phone app: the copy kept in the app's preferences is restored when the web view's storage came back empty or unreadable, or when it is the newer one
+   (the app was killed before the web view wrote its last save to disk). Nothing is written over it until it has answered (natHold): with no good save here
+   that copy may be the only one, so the hold stays for as long as it takes and a failed read is tried again; with a good save here it ends after 12 s */
+if(NAT){let has=false,n=0;try{has=!!localStorage.getItem(SKEY)&&!SBROKE}catch(e){}const g0={tot:{time:saveTime(G)},sn:G.sn|0};/* as loaded, before the boot's own saves */natHold=true;const go=()=>{if(!natHold)return;natHold=false;if(natJ)natSave(natJ)},fail=()=>{if(has)go();else if(++n<40&&natHold)setTimeout(ask,Math.min(15000,500*n))};if(has)setTimeout(go,12000);
+  function ask(){nat('Preferences','get',{key:SKEY}).then(r=>{const s=okSave(r&&r.value);if(!natHold)return;if(!s||(has?!newerSave(s,g0):newerSave(g0,s)||saveTime(s)<saveTime(G)))return go();try{if(sessionStorage.fsNatR)return go();sessionStorage.fsNatR='1'}catch(e){return go()}
+    try{localStorage.setItem(SKEY,r.value)}catch(e){return go()}LOADED=false;natJ='';location.reload()}).catch(fail)}ask();
   /* Android back button: close what is open, pause a run, otherwise leave the app in the background */
   {const onBack=()=>{if(state==='cards'&&$('dlg').hidden&&$('sheet').hidden)return;if(!backAction())nat('App','minimizeApp').catch(()=>{})};try{const C=window.Capacitor,A=C.Plugins&&C.Plugins.App;if(A&&A.addListener)A.addListener('backButton',onBack);else if(C.addListener)C.addListener('App','backButton',onBack)}catch(e){}}}
 if(G.rushPay){G.gold+=G.rushPay;delete G.rushPay;save()}ensureMissions();applyGfx();
-if(G.run&&!HEROES[G.run.hero])G.run=null;
+if(G.run&&!runOk(G.run))G.run=null;
 showHome();remInit();
 /* web: a link ending in ?rift=1 offers today's Daily Rift straight away */
 if(!NAT&&!DESK&&/[?&]rift=/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}const d=dailySpec();tel('rift_link',{});ask('Daily Rift',T('Everyone gets the same run today: <b>{0}</b> with {1}. How far can you get?',HEROES[d.hero].name,esc(riftName(d)))+(G.run?'<br>'+T('Your saved run will be lost.'):''),T('Start'),T('Not now'),()=>{G.run=null;newRun(d.hero,null,d)})}
@@ -1088,7 +1106,7 @@ setInterval(()=>{if(state==='home'&&$('sheet').hidden&&$('dlg').hidden&&!documen
   wrap('showRushWin',null,()=>rt('rush_win',{hero:R.hero,dur:Math.round(R.rt||R.time||0)}));
   wrap('leaveRun',()=>{rt('run_leave',{wave:R?R.wave|0:0,state:state});return 1},null);
   wrap('openSheet',null,(c,a)=>{if(SCR_OK.has(String(a[0]||'')))tel('screen',{name:String(a[0]||'').slice(0,24)})});
-  document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button[id],a[id]');if(b&&b.id&&b.id!=='shX'&&(TAP_OK.has(b.id)||TAP_RE.test(b.id)))tel('tap',{id:b.id,state:state})},true);
+  document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button[id],a[id]');if(b&&b.id&&b.id!=='shX'&&!climb()&&(TAP_OK.has(b.id)||TAP_RE.test(b.id)))tel('tap',{id:b.id,state:state})},true);
   telInit();G.ns=(G.ns|0)+1;/* bot-proof visitor counting (SPRINT funnel 3): automation, iframe, pointer kind, tab visibility and blocked saving on app_open, and one first_input per session on the first tap or key. Game state only, no new personal data. */
   let fIn=0;const fI=e=>{if(fIn)return;fIn=1;document.removeEventListener('pointerdown',fI,true);document.removeEventListener('keydown',fI,true);tel('first_input',{sec:Math.round(performance.now()/100)/10,kind:e.type==='keydown'?'key':(e.pointerType||'pointer'),state:state})};document.addEventListener('pointerdown',fI,true);document.addEventListener('keydown',fI,true);
   let inFr=0;try{inFr=window.top!==window?1:0}catch(e){inFr=1}

@@ -16,7 +16,7 @@ const TC={ink:'#1c1433',page:'#1846c8',pageA:'#2f8bff',pageC:'#1638a8',white:'#f
   yel:'#ffc21a',red:'#ff3d4a',redD:'#8c1222',teal:'#22d3c5',blue:'#3d8bff',frost:'#9fe8ff',ice:'#dcf8ff',tele:'#ff4a50'};
 /* "white" for enemy, boss, bumper and floor details; pure #ffffff belongs to the comet, pickups, hit flash and text (rule 13) */
 const ENW='#efe9ff';
-/* one entry per region (bi = R.biome 0..3): floor tiles a/b, court line colour, contact-shadow tint 'r,g,b', dust, and the walls
+/* one entry per region (bi = R.biome 0..4): floor tiles a/b, court line colour, contact-shadow tint 'r,g,b', dust, and the walls
    (top face, top highlight, front face, front face dark, block seams dark/light; moss only for region 3) */
 const FLOOR=[
   {a:'#86dc56',b:'#78d24c',line:'rgba(235,255,200,.30)',sh:'18,48,14',dust:'#f4ffc0',
@@ -26,7 +26,12 @@ const FLOOR=[
   {a:'#f0dcb4',b:'#e8d0a4',line:'rgba(255,252,240,.50)',sh:'90,50,20',dust:'#ffb347',
    wTop:'#7d5a52',wHi:'#a8847a',wFront:'#4a2e2a',wFrontD:'#2e1a18',seamD:'rgba(30,16,14,.8)',seamL:'rgba(200,170,160,.6)'},
   {a:'#f2c8dc',b:'#eabfd3',line:'rgba(255,246,252,.55)',sh:'90,30,70',dust:'#c9a7ff',
-   wTop:'#d3cdea',wHi:'#f0ecff',wFront:'#7d75b5',wFrontD:'#5a5290',seamD:'rgba(90,82,144,.75)',seamL:'rgba(248,246,255,.8)',moss:'#6fcf7a'}];
+   wTop:'#d3cdea',wHi:'#f0ecff',wFront:'#7d75b5',wFrontD:'#5a5290',seamD:'rgba(90,82,144,.75)',seamL:'rgba(248,246,255,.8)',moss:'#6fcf7a'},
+  /* 4 Bumper Works (cycle 84): a pale mint toy felt (the PLAN's #5fc9b6/#55bdaa sat on the Lander's #17b3a0, dE 8.5: paled until
+     dE76 >= 25 to every enemy and boss main colour, tools/floorde.cjs), chrome-grey walls, a yellow rail trim along the walls'
+     inner edge (trim: render.js wallDraw) */
+  {a:'#b2d8c4',b:'#a8d1bc',line:'rgba(240,255,250,.45)',sh:'14,52,46',dust:'#fff2b8',
+   wTop:'#8e9ab8',wHi:'#e2e8f8',wFront:'#454d6c',wFrontD:'#2e344c',seamD:'rgba(36,40,62,.8)',seamL:'rgba(226,232,248,.75)',trim:'#ffc21a'}];
 /* the page print bolt (the sampler's BOLT with x/y swapped; BOLT itself is a game.js array): unit points for polyAt */
 const BOLTP=[[-1,.2],[.12,-.52],[.12,-.06],[1,-.22],[-.2,.54],[-.2,.08]];
 /* the fixed light: unit direction (x,y) it comes FROM, and its angle a (rad) for facetTone */

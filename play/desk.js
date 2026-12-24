@@ -46,7 +46,7 @@ function defaultAction(strong){
   if(!$('dlg').hidden){const y=$('dYes');if(y&&!y.classList.contains('red')){y.click();return true}return false}
   if(!$('sheet').hidden)return false;
   if(!$('ov').hidden){/* the start screen: the choice made last time */const pre=$('oPre')||($('oNone')&&$('oNone').dataset.pre&&$('oNone'));if(vis(pre)){pre.click();return true}
-    for(const id of ['mRes','dGo','mGo','myOk','vEnd','vCash','chOk','dOk'].concat(strong?['goAgain']:[])){const b=$(id);if(vis(b)){b.click();return true}}
+    for(const id of ['mRes','dGo','mGo','myOk','vEnd','vCash','chOk','dOk'].concat(strong?['goAgain','tbAgain']:[])){const b=$(id);if(vis(b)){b.click();return true}}
     if(document.querySelector('#ovc .reels,#ovc .flips')){$('ovc').click();return true}return false}
   if(state==='home'){const b=$('bCont')||$('bPlay');if(b){b.click();return true}}
   return false}
@@ -142,7 +142,7 @@ addEventListener('gamepadconnected',()=>{try{toast(ico('pad')+' '+T('Controller 
 /* ---------- desktop shell ---------- */
 function isFull(){try{return FSD?!!FSD.isFullscreen():!!document.fullscreenElement}catch(e){return false}}
 function setFull(on){try{if(FSD)FSD.setFullscreen(!!on);else if(on)document.documentElement.requestFullscreen();else document.exitFullscreen()}catch(e){}}
-function quitGame(){save();try{if(FSD){FSD.writeSaveSync(JSON.stringify(G));FSD.quit()}}catch(e){}}
+function quitGame(){save();try{if(FSD){FSD.writeSaveSync(saveText());FSD.quit()}}catch(e){}}
 /* 2.0 (PLAN 8): only achievements that exist in Steamworks are sent; the list matches flickstorm-steam/steam/achievements.md.
    Trophies added later (the 1.2.x Pressure/record trophies, the 2.0 ones) are sent once the owner adds them there and their id here. */
 const STEAM_ACH=new Set('first chain25 boss1 risk fusion w20 bounce chests chain60 relics lv25 kills win roster codex rush heat3'.split(' '));

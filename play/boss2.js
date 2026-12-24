@@ -388,7 +388,7 @@ FSH.on('update',(wdt,rdt,dt)=>{if(!b2on())return;
     if(e.b2p&&!e.od&&!e.wuO&&e.desp&&!(e.wu>0)&&e.b2d>=1&&e.spawnT<=0)b2odTell(e);
     if(e.wuO){e.odW-=wdt;if(e.odW<=0)b2odGo(e)}
     if(!e.od&&!e.rm)continue;odb=true;e.odT+=wdt;
-    if(e.bid==='queen'&&!(e.wu>0)){e.b2h-=wdt;if(e.b2h<=0){e.b2h=b2half(e)?2*B2_DROP:B2_DROP;b2drop(e,e.od?rnd:e.rmM)}}
+    if(e.bid==='queen'&&!(e.wu>0)){e.b2h-=wdt*(e.slk||1);if(e.b2h<=0){e.b2h=b2half(e)?2*B2_DROP:B2_DROP;b2drop(e,e.od?rnd:e.rmM)}}
     else if(e.bid==='prism'&&e.odc)b2refract(e,wdt);
     else if(e.bid==='eclipse'&&b2dark(e))dark=true}
   for(let i=B2.drops.length-1;i>=0;i--){const d=B2.drops[i];d.t+=wdt;if(d.t>=d.T){B2.drops.splice(i,1);b2land(d)}}
@@ -405,7 +405,7 @@ FSH.on('update',(wdt,rdt,dt)=>{if(!b2on())return;
 FSH.on('reset',()=>{B2.ent.length=0;B2.card=null;B2.col=null;B2.parts.length=0;B2.pOut=-1;B2.vic=[];B2.stamp=null;B2.odc=null;B2.dk=0;B2.ban=null;B2.banRef=null;B2.drops.length=0;B2.crush.length=0;B2.blast=null;B2.chips.length=0;
   if(B2.musCut){B2.musCut=0;try{applyVol()}catch(x){}}});
 /* Ia: leaving to the title in the Collapse's music cut (0.6-1.6 s) brings the music back there (the title has no update step) */
-FSH.on('leave',()=>{if(B2.musCut){B2.musCut=0;try{applyVol()}catch(x){}}});
+FSH.on('leave',()=>{if(B2.musCut){B2.musCut=0;try{applyVol()}catch(x){}}});FSH.on('runEnd',()=>{if(B2.musCut){B2.musCut=0;try{applyVol()}catch(x){}}});
 
 /* ---------- drawing ---------- */
 /* TOTAL's dark: one baked 512 px radial sprite (clear to 150 u, INK at its rim) round the comet and 4 fills round it */

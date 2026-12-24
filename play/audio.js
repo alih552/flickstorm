@@ -10,7 +10,7 @@
  *   music.start() / stop()    start is idempotent (~1.2s fade-in); stop fades out (~0.8s).
  *   music.setMode(m)          'menu' | 'battle' | 'boss' | 'shop'. Switches on the next beat.
  *   music.setIntensity(v)     0..1, smoothed. Battle layers: drums > .25, bass > .45, lead + 16th arp > .7.
- *   music.setBiome(i)         0..3 (violet nebula, ice, ember, void). Switches on the next bar.
+ *   music.setBiome(i)         0..4 (violet nebula, ice, ember, void, Bumper Works). Switches on the next bar.
  *   music.setSlowmo(on)       Lowpass (~500Hz) + small dip on the music bus only. SFX stay unfiltered.
  *   music.setLastHeart(on)    Last Heart (1.2.36): the music goes muffled (~1.2kHz lowpass) and a soft heartbeat
  *                             plays on beats 1 and 3, in time with the music.
@@ -1365,13 +1365,21 @@
       boss: [ch(0, [0, 3, 7, 12, 15]), ch(-6, [-2, 1, 6, 10, 13]), ch(0, [0, 3, 7, 12, 15]), ch(1, [-4, 1, 5, 8, 13])],    // Em Bb Em F
       arpW: 'triangle', leadW: ['sine', 'triangle'], leadDet: 18, padW: 'sawtooth', padDet: 22, bassW: 'square',
       bright: 0.7, spark: 0.05, sparkOct: 12, verb: 0.85, fb: 0.75, dirt: 0.4, vib: 35, sour: 14, bell: 0, lvl: 0.95
+    },
+    { // 4 Bumper Works (lands, cycle 84): land 0's theme (same key, chords and voices), brighter, +4 bpm in every mode (MODES)
+      root: 69, maj: 0,
+      calm: [ch(-4, [-4, 0, 3, 7, 10]), ch(-2, [-2, 2, 5, 7, 12]), ch(-5, [-5, -2, 2, 5, 7]), ch(0, [0, 3, 7, 10, 14])],   // Fmaj9 G6/9 Em7 Am9
+      drive: [ch(0, [0, 3, 7, 12, 15]), ch(-4, [-4, 0, 3, 8, 12]), ch(3, [-2, 3, 7, 10, 15]), ch(-2, [-2, 2, 5, 10, 14])], // Am F C G
+      boss: [ch(0, [0, 3, 7, 12, 15]), ch(-4, [-4, 0, 3, 8, 12]), ch(5, [-7, -4, 0, 5, 8]), ch(-5, [-5, -1, 2, 7, 11])],   // Am F Dm E
+      arpW: 'square', leadW: ['square', 'sawtooth'], leadDet: 6, padW: 'sawtooth', padDet: 10, bassW: 'sawtooth',
+      bright: 1.2, spark: 0.1, sparkOct: 24, verb: 0.5, fb: 0.5, dirt: 0, vib: 10, sour: 0, bell: 0, lvl: 1.12
     }
   ];
   var MODES = {
-    menu: { bpm: [90, 88, 92, 86], prog: 'calm', arpOct: 0, leadOct: 0, pats: [0, 1, 0, 5] },
-    battle: { bpm: [124, 122, 128, 120], prog: 'drive', arpOct: -12, leadOct: 0, pats: [6, 6, 7, 3] },
-    boss: { bpm: [140, 138, 144, 136], prog: 'boss', arpOct: -12, leadOct: -12, pats: [6, 7, 6, 2] },
-    shop: { bpm: [80, 78, 82, 76], prog: 'calm', arpOct: 0, leadOct: 0, pats: [0, 5, 1, 5] }
+    menu: { bpm: [90, 88, 92, 86, 94], prog: 'calm', arpOct: 0, leadOct: 0, pats: [0, 1, 0, 5] },
+    battle: { bpm: [124, 122, 128, 120, 128], prog: 'drive', arpOct: -12, leadOct: 0, pats: [6, 6, 7, 3] },
+    boss: { bpm: [140, 138, 144, 136, 144], prog: 'boss', arpOct: -12, leadOct: -12, pats: [6, 7, 6, 2] },
+    shop: { bpm: [80, 78, 82, 76, 84], prog: 'calm', arpOct: 0, leadOct: 0, pats: [0, 5, 1, 5] }
   };
   /* Hero lead (2.0, flag hlead; music.setHero): the land keeps its key, chords, arp, pad and bass, the LEAD is the hero's.
      Nova has no row (the land's own lead, exactly as before). w: the two lead oscillators; det: their detune (+-cents);
@@ -1821,7 +1829,7 @@
     M.next = chordAt(M.bar + 1);
     M.tones = M.chord.t;
     M.pat = PATS[((M.bar & 7) >= 4 && R() < 0.2) ? (R() * PATS.length) | 0 : mo.pats[M.bar & 3]];
-    M.lv = layers(M.mode, layerI(M.mode, M.I, M.drive));
+    M.lv = layers(M.mode, tsFloor(M, layerI(M.mode, M.I, M.drive)));   // TOWER SCORE: the floor minimum (0 = as before)
     // crash on phrase starts and when a layer enters
     M.crash = M.lv.drums >= 0.5 && ((M.barIdx > 0 && (M.barIdx & 7) === 0) ||
       (old.drums < 0.5 && M.mode === 'battle') || (old.lead < 0.5 && M.lv.lead >= 0.5 && M.mode !== 'menu'));
@@ -2038,6 +2046,7 @@
       if (M.step === 0) beginBar(t);
       if ((M.step & 3) === 0) params(t);
       try { stepMusic(M.step, t); } catch (er) {}
+      if (M.tsC || M.tsCB >= 0) { try { tsCtr(M.step, t); } catch (er) {} }   // TOWER SCORE: the counter-line
       M.catchK = false;
       if (M.low && M.on && (M.step === 0 || M.step === 8)) { try { heartM(t, 0.36); } catch (er) {} }
       M.nextT = t + 15 / M.bpm;
@@ -2072,6 +2081,7 @@
       M.I += (M.tI - M.I) * (1 - Math.exp(-dt / (M.tI > M.I ? 0.35 : 1.4)));
       S = e; e.cur = null;
       if (M.fading && now >= M.stopAt) { M.fading = false; releasePad(now); stopTimer(e); return; }
+      try { tsLiveTick(e, now); } catch (er) {}   // TOWER SCORE: the riser and the keepalive (before the hidden-page return)
       if ((typeof document !== 'undefined' && document.hidden) || ac.state !== 'running') return;
       // Fell behind (hidden tab, stalled main thread, clock jump): restart on a fresh bar, never catch up.
       if (M.nextT < now + 0.015 || M.nextT > now + 5) { releasePad(now); M.nextT = now + 0.08; M.step = 0; }
@@ -2110,6 +2120,7 @@
     M.on = false; M.fading = true; M.stopAt = t + FADE_OUT;
     hold(p, t); p.linearRampToValueAtTime(0, t + FADE_OUT);
     S = e; secReset(t);   // bmus: no key lift or breath while the music is off (the sfx key goes back at once)
+    try { tsRiserOff(e, t); } catch (er) {}   // TOWER SCORE: the riser goes with the music
   }
   function musicMode(e, m) {
     var M = e.M;
@@ -2171,6 +2182,93 @@
     } catch (er) {}
   }
 
+  /* ===== TOWER SCORE (2.0.20, cycle 86 lane S; PLAN-2.0 7b "Tower score"; climbmus.js and climbui.js drive it) =====
+     Three voices for The Climb, all on the music bus (Music Off, the music volume, slowmo and Last Heart muffles apply):
+     - the floor minimum (M.fmin, 0 = off): battle layers are chosen from max(layerI, fmin), so a floor can bring the drums,
+       bass or lead in; the rest of the music (arp density, filters) still follows the real intensity. 0 = as before.
+     - the counter-line (M.tsC): a quiet two-bar figure in the chord tones, an octave above the lead, on the battle music's
+       16th grid (pump), from the first bar after it is switched on; battle music only (not boss, shop or menu).
+     - the riser (e.tsR): one sustained Shepard-Risset voice, four sines an octave apart from 110 Hz with raised-cosine
+       weights, the pitch gliding up one octave per 16 bars of the playing tempo and wrapping (the top sine, silent, moves
+       to the bottom), so it never seems to arrive. Level and pitch hold while asked to hold; off = a 0.3 s fade, then stop.
+     Live engine: setCounter / setRiser are a keepalive; with no call for TS_LIVE s (pause, cards, run over, leave, a hidden
+     page) the counter stops and the riser fades out. Music stop and a hidden page stop the riser too. */
+  var TS_LIVE = 0.3, TS_FADE = 0.3, TS_RG = 0.2, TS_RF = 110, TS_CV = 0.014;   // levels: 6 dB under the hit on the phone model (tscorechk)
+  var TS_FIG = [[[0, 3, 4], [3, 3, 3], [6, 2, 2], [8, 6, 3], [14, 2, 1]], [[0, 4, 2], [4, 4, 3], [8, 6, 4], [14, 2, 5]]];
+  var tsW = { fmin: 0, ctr: false, lvl: 0, hold: false, wall: -1e9 };   // what the game asked for (kept across engine rebuilds)
+  var tsLog = null;                                                  // test: counter-line notes and riser starts/stops
+  function tsFloor(M, x) { return M.mode === 'battle' && M.fmin > 0 ? Math.max(x, M.fmin) : x; }
+  function tsInit(e) { e.M.fmin = tsW.fmin; e.M.tsC = tsW.ctr; e.M.tsCB = -1; }
+  function tsCtr(k, t) {   // from pump(), after stepMusic: one counter-line step
+    var M = S.M;
+    if (!M.tsC || !M.on || M.mode !== 'battle' || M.pMode || !M.tones) { M.tsCB = -1; return; }
+    if (k === 0) M.tsCB++;
+    if (M.tsCB < 1) return;   // the first whole bar after it was switched on
+    var bar = TS_FIG[M.barIdx & 1], i, ev = null, B = BIOMES[M.biome], tn = M.tones;
+    for (i = 0; i < bar.length; i++) if (bar[i][0] === k) { ev = bar[i]; break; }
+    if (!ev) return;
+    var m = B.root + M.ks + MODES.battle.leadOct + 12 + tn[ev[2] % 5] + 12 * Math.floor(ev[2] / 5);
+    while (m > 100) m -= 12;
+    var f = mtof(m), len = ev[1] * 15 / M.bpm, v = TS_CV * (k === 0 ? 1.1 : 1);
+    mPluck(M.sparkBus, 'sine', f, t, v, 0.012, len * 1.4, 0);
+    mPluck(M.sparkBus, 'triangle', f, t, v * 0.3, 0.012, len, 6);
+    if (tsLog && tsLog.length < 4000) tsLog.push({ k: 'ctr', t: t, f: f, live: !S.offline });
+  }
+  function tsRiserMake(e, t) {
+    var ac = e.ac, M = e.M, r = { ph: 0, rot: 0, t: t, o: [], g: [], out: gn(ac, 0), dying: false, stopAt: 0 }, i;
+    r.out.connect(M.lowLP);
+    for (i = 0; i < 4; i++) {
+      var o = ac.createOscillator(), g = gn(ac, 0);
+      o.type = 'sine'; o.frequency.setValueAtTime(TS_RF * Math.pow(2, i), t);
+      o.connect(g); g.connect(r.out); o.start(t);
+      r.o.push(o); r.g.push(g);
+    }
+    e.tsR = r; e.tsN = (e.tsN || 0) + 1;
+    if (tsLog && tsLog.length < 4000) tsLog.push({ k: 'rOn', t: t, live: !e.offline });
+    return r;
+  }
+  function tsRiserOff(e, t) {
+    var r = e.tsR, i;
+    if (!r || r.dying) return;
+    r.dying = true; r.stopAt = t + TS_FADE + 0.05;
+    hold(r.out.gain, t); r.out.gain.linearRampToValueAtTime(0, t + TS_FADE);
+    for (i = 0; i < 4; i++) { try { r.o[i].stop(r.stopAt); } catch (er) {} }
+    r.o[0].onended = function () { r.o[0].onended = null; for (var j = 0; j < 4; j++) { cut(r.o[j]); cut(r.g[j]); } cut(r.out); };
+    if (tsLog && tsLog.length < 4000) tsLog.push({ k: 'rOff', t: t, live: !e.offline });
+  }
+  // the riser, every engine tick (live) or every 80 ms of an offline render: lvl 0..0.05 (the game's clRiseLevel), hold = the
+  // flood pauses (level and pitch stay), off = fade out and stop
+  function tsRiser(e, t, lvl, hld, off) {
+    var r = e.tsR, M = e.M, i;
+    if (r && r.dying) { if (t < r.stopAt) return; e.tsR = r = null; }   // one voice at a time: a new one after the old has stopped
+    if (off || !M.on || !(lvl >= 0)) { if (r) tsRiserOff(e, t); return; }
+    if (!r) { if (!(lvl > 0.0005)) return; r = tsRiserMake(e, t); }
+    var dt = clamp(t - r.t, 0, 0.5); r.t = t;
+    if (!hld) {
+      r.ph += dt / (64 * 60 / (M.bpm || 120));   // one octave per 16 bars (64 beats)
+      if (r.ph >= 1) { r.ph -= 1; r.rot = (r.rot + 1) & 3; }
+    }
+    for (i = 0; i < 4; i++) {
+      var k = (i + r.rot) & 3, x = (k + r.ph) / 4, w = Math.pow(Math.sin(Math.PI * x), 2), f = TS_RF * Math.pow(2, k + r.ph), fp = r.o[i].frequency;
+      if (k === 0 && r.ph < 0.05 && (r.o[i].tsK === 3)) { fp.cancelScheduledValues(t); fp.setValueAtTime(f, t); }   // the wrap: silent top -> bottom
+      else fp.setTargetAtTime(f, t, 0.05);
+      r.o[i].tsK = k;
+      r.g[i].gain.setTargetAtTime(w / 2, t, 0.06);   // the four weights always add up to 2
+    }
+    r.out.gain.setTargetAtTime(clamp(lvl, 0, 0.05) * TS_RG, t, 0.12);
+    r.lvl = lvl;
+  }
+  function tsLiveTick(e, now) {   // from tick(): the keepalive and the hidden page
+    var hid = typeof document !== 'undefined' && document.hidden, dead = performance.now() - tsW.wall > TS_LIVE * 1000;
+    if (dead && e.M.tsC) e.M.tsC = false;
+    if (e.tsR || (!dead && tsW.lvl > 0.0005)) tsRiser(e, now, tsW.lvl, tsW.hold, dead || hid);
+  }
+  function tsOffTo(e, u) {   // offline renders: the riser moves in 80 ms steps up to time u (nothing when it was never asked)
+    if (!e.tsO) return;
+    for (var g = 0; g < 20000 && e.tsO.t + 0.08 <= u; g++) { e.tsO.t += 0.08; tsRiser(e, e.tsO.t, e.tsO.lvl, e.tsO.hold, false); }
+  }
+  /* ===== end TOWER SCORE ===== */
+
   /* ============================== public API ============================== */
   var KIT = { tone: tone, noise: noise, fmv: fmv, fm: fm, steps: steps, sawSweep: sawSweep, choir: choir, bell: bell, shard: shard, rpan: rpan, semi: semi, mtof: mtof, R: R };
   var NAMES = [];
@@ -2185,6 +2283,7 @@
           var ac;
           try { ac = new ACtor({ latencyHint: 'interactive' }); } catch (er) { ac = new ACtor(); }
           E = mkEngine(ac, ac.destination, false);
+          tsInit(E);   // TOWER SCORE
           listen();
         }
         var c = E.ac;
@@ -2284,6 +2383,14 @@
       setSuper: function (on) {   // hlead: while a Super runs, battle and boss music double the lead an octave up
         try { on = !!on; if (on === want.sup) return; want.sup = on; if (E) E.M.sup = on; } catch (er) {}
       },
+      /* TOWER SCORE (2.0.20 lane S): the Climb's own build-up; see the block above tsFloor */
+      setFloorMin: function (x) { try { x = +x; x = x > 0 ? clamp(x, 0, 1) : 0; tsW.fmin = x; if (E) E.M.fmin = x; } catch (er) {} },
+      setCounter: function (on) { try { tsW.ctr = !!on; tsW.wall = performance.now(); if (E) E.M.tsC = tsW.ctr; } catch (er) {} },
+      setRiser: function (lvl, hld) { try { lvl = +lvl; tsW.lvl = lvl > 0 ? clamp(lvl, 0, 0.05) : 0; tsW.hold = !!hld; tsW.wall = performance.now(); } catch (er) {} },
+      tsOff: function () {   // leave / run over / a normal run: everything off at once
+        try { tsW.fmin = 0; tsW.ctr = false; tsW.lvl = 0; tsW.wall = -1e9; if (E) { E.M.fmin = 0; E.M.tsC = false; tsRiserOff(E, E.ac.currentTime); } } catch (er) {}
+      },
+      get tower() { try { var r = E && E.tsR; return { fmin: tsW.fmin, ctr: tsW.ctr, want: tsW.lvl, hold: tsW.hold, voice: r && !r.dying ? 1 : 0, dying: r && r.dying ? 1 : 0, lvl: r ? r.lvl || 0 : 0, ph: r ? r.ph : 0, made: E ? E.tsN || 0 : 0, gain: r ? r.out.gain.value : 0 }; } catch (er) { return null; } },
       get hero() { return want.hero || 'nova'; },
       get superOn() { return want.sup; },
       get preview() { try { return E ? E.M.hpv : 0; } catch (er) { return 0; } },
@@ -2353,6 +2460,9 @@
 
     /* ---- debug / test helpers (not needed by the game) ---- */
     _names: NAMES.slice(),
+    _tsMix: function (md, I, d, fm) { return layers(md, tsFloor({ mode: md, fmin: +fm || 0 }, layerI(md, I, d))); },   // TOWER SCORE test hook
+    get _tsLog() { return tsLog; },
+    set _tsLog(a) { tsLog = a && typeof a.push === 'function' ? a : null; },
     _gearMix: function (md, I, d) { var gx = gearX(md, d); return { gx: gx, lv: layers(md, layerI(md, I, d)), hat: md === 'battle' ? ghostHat(I, gx) : 0, fill: fillBars(gx) }; },
     get _voices() { try { return E ? load(E, E.ac.currentTime) : 0; } catch (er) { return 0; } },
     // Render offline: cfg {dur, sr, music: bool, mode, biome, intensity, noFade, events: [[t, kind, a, b]]}
@@ -2369,12 +2479,14 @@
         if (cfg.stats) { cfg.stats.played = e.played = {}; cfg.stats.mvLog = e.mvLog = []; }   // test: sounds that played, variants
         M.hero = typeof cfg.hero === 'string' && HAS.call(HLEAD, cfg.hero) ? cfg.hero : null; M.sup = !!cfg.sup;   // hlead: Nova unless asked
         if (cfg.mute) for (i = 0; i < cfg.mute.length; i++) if (M[cfg.mute[i]] && M[cfg.mute[i]].gain) M[cfg.mute[i]].gain.value = 0;
+        e.M.fmin = +cfg.floorMin > 0 ? clamp(+cfg.floorMin, 0, 1) : 0; e.M.tsC = !!cfg.counter; e.M.tsCB = -1;   // TOWER SCORE
         if (cfg.music) {
           musicStart(e, 0, cfg.mode || 'battle', cfg.biome || 0, cfg.intensity || 0);
           if (cfg.noFade) { M.out.gain.cancelScheduledValues(0); M.out.gain.setValueAtTime(MUS_OUT, 0); }
         }
         var pumpTo = function (u) {   // pump() caps steps per call; offline needs to cover long spans
           for (var g = 0; g < 1000 && (M.on || M.fading) && M.nextT < u; g++) { S = e; pump(Math.min(u, M.nextT + 4)); }
+          if (e.tsO) { S = e; tsOffTo(e, u); }   // TOWER SCORE: the riser
         };
         for (i = 0; i < evs.length; i++) {
           var ev = evs[i], t = ev[0];
@@ -2391,6 +2503,10 @@
           else if (ev[1] === 'breath') musicBreath(e, !!ev[2]);
           else if (ev[1] === 'hero') { var h = typeof ev[2] === 'string' && HAS.call(HLEAD, ev[2]) ? ev[2] : null; if (h !== M.hero) M.lastF = 0; M.hero = h; M.hpv = ev[3] ? 9 : 0; }
           else if (ev[1] === 'super') M.sup = !!ev[2];
+          else if (ev[1] === 'floorMin') M.fmin = +ev[2] > 0 ? clamp(+ev[2], 0, 1) : 0;   // TOWER SCORE events
+          else if (ev[1] === 'counter') M.tsC = !!ev[2];
+          else if (ev[1] === 'riser') { if (!e.tsO) e.tsO = { t: t - 0.08 }; e.tsO.lvl = +ev[2] || 0; e.tsO.hold = !!ev[3]; tsOffTo(e, t); }
+          else if (ev[1] === 'riserOff') { if (e.tsO) { tsRiserOff(e, t); e.tsO = null; } }
           else if (ev[1] === 'stop') musicStop(e, t);
           else if (ev[1] === 'start') musicStart(e, t, cfg.mode || 'battle', cfg.biome || 0, M.I);
         }

@@ -28,7 +28,7 @@
       cream), at the contact point, for 0.12 s of drawn real time; at most FLY_STARS 8 (the oldest is reused); its turn comes
       from a hash of the point. lowFx: no outline, 4 points.
    Rules: v2('fly') (drawing only: the Daily Rift too). No rnd(), rr() or Math.random anywhere here. Ghost, clone and star
-   objects are pooled; a ghost's 70% saturation bake is a pooled canvas per ghost slot (getImageData once per ghost, in the draw).
+   objects are pooled; the 70% saturation bakes share one page (flyCell, no pixel read-back).
    Hooks: kill, killPose (put first, before squash.js), update, newRun, reset, leave, arena (bus); WORLD_LAYERS; wraps killEnemy
    (the frame of each kill), burst, shatter, sfx and cometHit. Nothing is saved. v2off=fly: every wrapper passes straight through. */
 
@@ -120,21 +120,31 @@ function flyStar(x,y){let s=null,o=null;for(const q of FLY.stars){if(!q.on){s=q;
   s.on=1;s.x=x;s.y=y;s.t=0;s.a=((Math.imul(Math.round(x*8),73856093)^Math.imul(Math.round(y*8),19349663))>>>0)%628/100;FLY.starN=(FLY.starN|0)+1}
 
 /* ---------- drawing ---------- */
-/* the ghost's body: its sprite (the kill frame's pose) copied once into the slot's canvas at 70% saturation */
+/* the ghost's body: its sprite (the kill frame's pose) at 70% saturation, kept in one shared page and reused by every ghost with the same
+   sprite. 70% saturation = 70% of the colour + 30% of its grey. The grey comes from the canvas 'saturation' blend with a grey fill (a scratch
+   canvas), laid over the sprite inside its own shape: no pixels are read back, which stalled the graphics card in the middle of a kill
+   spree (getImageData, 3 to 60 ms per ghost). The fill is INK's grey, so the soft outline pixels keep their colour */
+const FLY_PG=1024,FLY_SC=512,FLY_GREY='#1a1a1a';let flyP=null,flyT=null,flyX=0,flyY=0,flyH=0,flyGen=1;const flyM=new Map();
+function flyCell(s){let o=flyM.get(s);if(o)return o;const w=Math.ceil(s.w),h=Math.ceil(s.h);if(w>FLY_SC||h>FLY_SC)return null;
+  if(!flyP){const mk=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c.getContext('2d')};flyP=mk(FLY_PG);flyT=mk(FLY_SC)}
+  if(flyX+w+2>FLY_PG){flyX=0;flyY+=flyH;flyH=0}
+  if(flyY+h+2>FLY_PG){flyP.clearRect(0,0,FLY_PG,FLY_PG);flyM.clear();flyX=flyY=flyH=0;flyGen++}
+  const x=flyX+1,y=flyY+1,t=flyT,c=flyP;flyX+=w+2;flyH=Math.max(flyH,h+2);
+  t.globalCompositeOperation='source-over';t.clearRect(0,0,w,h);t.drawImage(s.c,s.x,s.y,s.w,s.h,0,0,s.w,s.h);t.globalCompositeOperation='saturation';t.fillStyle=FLY_GREY;t.fillRect(0,0,w,h);
+  c.globalCompositeOperation='source-over';c.globalAlpha=1;c.drawImage(s.c,s.x,s.y,s.w,s.h,x,y,s.w,s.h);
+  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.globalCompositeOperation='source-atop';c.globalAlpha=.3;c.drawImage(flyT.canvas,0,0,w,h,x,y,w,h);c.restore();
+  o={x,y};flyM.set(s,o);return o}
 function flyBake(g){const e=g.e,C=CR[g.type];pose(e,C);const r=g.r;let af=0,s;
   if(C.a){af=((Math.round(PA/A16)%16)+16)%16;s=spr(g.type,C,r,af+16*PF,PV,0)}else s=spr(g.type,C,r,PF,PV,0);
-  g.bk=1;g.qa=af*A16;if(!s||!(s.w>0&&s.h>0))return;const w=Math.ceil(s.w),h=Math.ceil(s.h);
-  const cv=g.cv||(g.cv=document.createElement('canvas'));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-  const c=cv.getContext('2d',{willReadFrequently:true});c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.drawImage(s.c,s.x,s.y,s.w,s.h,0,0,s.w,s.h);
-  try{const d=c.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const L=.299*a[i]+.587*a[i+1]+.114*a[i+2];
-      a[i]=L+.7*(a[i]-L);a[i+1]=L+.7*(a[i+1]-L);a[i+2]=L+.7*(a[i+2]-L)}c.putImageData(d,0,0)}catch(x){}
-  g.sw=s.w;g.sh=s.h;g.ox=s.ox;g.oy=s.oy;g.aw=s.aw;g.ah=s.ah;g.bk=2}
-function flyGhostDraw(g){const e=g.e,C=CR[g.type];if(!e||!C)return;if(!g.bk)flyBake(g);if(g.bk!==2)return;
+  g.bk=1;g.qa=af*A16;if(!s||!(s.w>0&&s.h>0))return;const o=flyCell(s);
+  if(o){g.cv=flyP.canvas;g.cx0=o.x;g.cy0=o.y}else{g.cv=s.c;g.cx0=s.x;g.cy0=s.y}/* a toy larger than the page keeps its full colour */
+  g.gen=flyGen;g.sw=s.w;g.sh=s.h;g.ox=s.ox;g.oy=s.oy;g.aw=s.aw;g.ah=s.ah;g.bk=2}
+function flyGhostDraw(g){const e=g.e,C=CR[g.type];if(!e||!C)return;if(!g.bk||g.bk===2&&g.gen!==flyGen)flyBake(g);if(g.bk!==2)return;
   pose(e,C);const r=g.r,x=BK*g.x+BX,y=BK*(g.y-PZ)+BY,look=hero?Math.atan2(hero.y-g.y,hero.x-g.x):0;
   if(!(typeof shB==='function'&&shB(C,PV)))shadowAt(cx,BK*(g.x+.1*r)+BX,BK*(g.y+.62*r)+BY,BK*r*.95,BK*r*.45,.3);/* one shadow: most kinds bake theirs into the sprite */
   if(PA){const c=Math.cos(PA)*BK,sn=Math.sin(PA)*BK;cx.setTransform(c*PX,sn*PX,-sn*PY,c*PY,x,y)}else cx.setTransform(BK*PX,0,0,BK*PY,x,y);
-  if(C.a){cx.rotate(-g.qa);cx.drawImage(g.cv,0,0,g.sw,g.sh,g.ox,g.oy,g.aw,g.ah);cx.rotate(g.qa)}
-  else{if(C.u)C.u(e,r,false);cx.drawImage(g.cv,0,0,g.sw,g.sh,g.ox,g.oy,g.aw,g.ah)}
+  if(C.a){cx.rotate(-g.qa);cx.drawImage(g.cv,g.cx0,g.cy0,g.sw,g.sh,g.ox,g.oy,g.aw,g.ah);cx.rotate(g.qa)}
+  else{if(C.u)C.u(e,r,false);cx.drawImage(g.cv,g.cx0,g.cy0,g.sw,g.sh,g.ox,g.oy,g.aw,g.ah)}
   if(C.l)C.l(e,look,r,false)}
 function flyDrawG(){if(FLY.dn||!FLY.gh.length||!flyOn()||!FLY.wm)return;FLY.dn=1;const m0=cx.getTransform(),ga=cx.globalAlpha;cx.save();
   try{cx.setTransform(FLY.wm);baseT();

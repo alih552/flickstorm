@@ -86,7 +86,11 @@ const AR_P=[
 ];
 /* the last generated table (tests and the lane's own record): w, land, piece ids, lane segment, budget */
 let ARN=null,arGenW=0;
-const arLand=w=>Math.floor((w-1)/10)%4;
+const arLand=w=>landOf(w);/* lands: the land playing wave w (identity: Math.floor((w-1)/10)%4) */
+/* cycle 84, Bumper Works (land 4): it borrows Night Shallows' pieces (AR_LIB), and its flippers (pivots (48,640), (352,640)) and
+   drain gap need the bottom band clear: no bumper reaches below AR_DRAIN there (AR_MY already keeps every table above
+   AH-165 = 535; this is the land's own guard). Only land 4 changes; other lands draw the same mulberry stream as before */
+const AR_LIB=l=>l===4?0:l,AR_DRAIN=540;
 /* On for players (cycle 70). Held in cycle 67 (32 paired seeds read +14.6%), but cycle 68 showed that reading was mostly the
    split random stream; against a null control that splits the stream at the same wave (master + one rnd() at each wave >= 3),
    seeds 1-64 passed the one-sided gate (average wave 23.53 -> 22.30, cap runs 16 -> 14); a second block (seeds 65-128) failed it
@@ -100,9 +104,10 @@ const arKeep=boss=>boss||!WV||WV.boss||!!WV.sp||!!WV.lap||!R||R.hero==='rico'||d
 function arLane(hx,hy){let tx=AW/2,ty=AH*.36;if(Math.hypot(hx-tx,hy-ty)<170)ty=AH*.6;return[hx,hy,tx,ty]}
 function arSegD(px,py,L){const dx=L[2]-L[0],dy=L[3]-L[1],q=dx*dx+dy*dy||1,t=clamp(((px-L[0])*dx+(py-L[1])*dy)/q,0,1);return Math.hypot(px-L[0]-dx*t,py-L[1]-dy*t)}
 /* every fairness rule on the whole table B ([{x,y,r}]); cr = comet radius, L = lane. Returns '' or the broken rule */
-function arFair(B,cr,L){
+function arFair(B,cr,L,land){
   for(const b of B){
     if(b.x-b.r<AR_MX||b.x+b.r>AW-AR_MX||b.y-b.r<AR_MY||b.y+b.r>AH-AR_MY)return 'margin';
+    if(land===4&&b.y+b.r>AR_DRAIN)return 'drain';
     if(arSegD(b.x,b.y,L)<b.r+cr*3)return 'lane'}
   for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],c=B[j];if(Math.hypot(a.x-c.x,a.y-c.y)-a.r-c.r<cr*2+AR_GAP)return 'gap'}
   return arPocket(B,cr)?'pocket':''}
@@ -124,7 +129,7 @@ function arSeed(w,L){let h=(2166136261^Math.imul(w|0,2654435761))>>>0;const mix=
   mix(LAYOUTS.indexOf(L)+1);mix(L.length);for(const o of OBS){mix(Math.round(o.x*1000));mix(Math.round(o.y*1000))}mix(w*7919);return h}
 /* build the table for wave w (L = today's pick) from the comet at (hx,hy) with radius cr; pure: returns {B,ids,lane,budget,drop} */
 function arGen(w,L,hx,hy,cr,seed){
-  const rng=mulberry(seed),land=arLand(w),lib=AR_P.filter(p=>p.land===land),lane=arLane(hx,hy);
+  const rng=mulberry(seed),land=arLand(w),lib=AR_P.filter(p=>p.land===AR_LIB(land)),lane=arLane(hx,hy);
   const budget=L.length;let rem=budget,slots=0,drop=0;const B=[],ids=[];
   for(let tries=0;tries<14&&slots<4&&rem>0;tries++){
     const maxN=rem-(slots===0&&budget>=2?1:0);
@@ -138,7 +143,7 @@ function arGen(w,L,hx,hy,cr,seed){
       for(const q of pc.b){const dx=q[0]*mx,dy=q[1]*my;x0=Math.max(x0,AR_MX+q[2]-dx);x1=Math.min(x1,AW-AR_MX-q[2]-dx);y0=Math.max(y0,AR_MY+q[2]-dy);y1=Math.min(y1,AH-AR_MY-q[2]-dy)}
       if(x1<x0||y1<y0)continue;
       const ax=x0+rng()*(x1-x0),ay=y0+rng()*(y1-y0),add=pc.b.map(q=>({x:ax+q[0]*mx,y:ay+q[1]*my,r:q[2]}));
-      if(!arFair(B.concat(add),cr,lane))placed=add}
+      if(!arFair(B.concat(add),cr,lane,land))placed=add}
     if(!placed){drop++;continue}
     B.push(...placed);ids.push(pc.id);rem-=pc.b.length;slots++}
   return{B,ids,lane,budget,drop,land}}
